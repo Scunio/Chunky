@@ -195,6 +195,17 @@ final class ComicTextIndex: ObservableObject {
         try? FileManager.default.removeItem(at: url)
     }
 
+    /// Keeps a comic's index when its row is recreated in the other store (see
+    /// `ComicEntity.recreate`): the pages are the same, only the identifier changed.
+    static func moveIndex(fromComicIdentifier oldIdentifier: String, toComicIdentifier newIdentifier: String) {
+        guard let source = storageURL(forComicIdentifier: oldIdentifier),
+              let destination = storageURL(forComicIdentifier: newIdentifier),
+              FileManager.default.fileExists(atPath: source.path)
+        else { return }
+        try? FileManager.default.removeItem(at: destination)
+        try? FileManager.default.moveItem(at: source, to: destination)
+    }
+
     private static func storageURL(forComicIdentifier identifier: String) -> URL? {
         guard let support = try? FileManager.default.url(
             for: .applicationSupportDirectory, in: .userDomainMask, appropriateFor: nil, create: true

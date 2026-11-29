@@ -48,7 +48,11 @@ extension LibraryViewModel {
             request.shouldRefreshRefetchedObjects = true
             guard let comics = try? context.fetch(request) else { return }
 
-            for (path, group) in Dictionary(grouping: comics, by: { $0.relativePath ?? "" }) where group.count > 1 {
+            // Grouped by folder too: a comic kept on this device and an iCloud one may share a name
+            // and be two different files — merging them would delete one comic outright.
+            let groups = Dictionary(grouping: comics) { DuplicateKey(path: $0.relativePath ?? "", storedOnDevice: $0.isStoredOnDevice) }
+            for (key, group) in groups where group.count > 1 {
+                let path = key.path
                 // Niente grazia temporale sui letti di recente: era un livelock — ogni fetch del
                 // sync esplicito scrive un `dateLastOpened` fresco su ogni duplicato, quindi il
                 // gruppo risultava "recente" per sempre e non si fondeva mai. La freschezza è già
@@ -130,17 +134,23 @@ extension LibraryViewModel {
     private func duplicateRelativePaths(in context: NSManagedObjectContext) -> [String]? {
         let request = NSFetchRequest<NSDictionary>(entityName: "ComicEntity")
         request.resultType = .dictionaryResultType
-        request.propertiesToFetch = ["relativePath"]
+        request.propertiesToFetch = ["relativePath", "storedOnDevice"]
         // Same exclusion as `deduplicateComics`: remote-account records are never duplicates.
         request.predicate = NSPredicate(format: "sourceAccountID == nil")
         guard let rows = try? context.fetch(request) else { return nil }
 
-        var counts: [String: Int] = [:]
+        var counts: [DuplicateKey: Int] = [:]
         for row in rows {
             guard let path = row["relativePath"] as? String, !path.isEmpty else { continue }
-            counts[path, default: 0] += 1
+            let onDevice = (row["storedOnDevice"] as? NSNumber)?.boolValue == true
+            counts[DuplicateKey(path: path, storedOnDevice: onDevice), default: 0] += 1
         }
-        return counts.filter { $0.value > 1 }.map(\.key)
+        return Array(Set(counts.filter { $0.value > 1 }.map(\.key.path)))
     }
 }
 
+/// A file is identified by its name *and* its folder: the device's or the shared library's.
+private struct DuplicateKey: Hashable {
+    let path: String
+    let storedOnDevice: Bool
+}

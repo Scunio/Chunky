@@ -35,6 +35,17 @@ struct LibraryRebuildSafetyTests {
         return defaults
     }
 
+    /// The iCloud case these tests are about: an empty temporary folder stands in for the iCloud
+    /// container (unit tests have none), so the shared comics are judged as on an iCloud device.
+    private func cloudRoots() -> LibraryRoots {
+        let base = FileManager.default.temporaryDirectory.appendingPathComponent("RebuildRoots-\(UUID().uuidString)")
+        let shared = base.appendingPathComponent("Cloud", isDirectory: true)
+        let device = base.appendingPathComponent("Device", isDirectory: true)
+        try? FileManager.default.createDirectory(at: shared, withIntermediateDirectories: true)
+        try? FileManager.default.createDirectory(at: device, withIntermediateDirectories: true)
+        return LibraryRoots(shared: shared, sharedIsCloud: true, sharedIsConsistent: true, device: device, importsToDevice: false)
+    }
+
     private func titles(in context: NSManagedObjectContext) throws -> [String] {
         let request = ComicEntity.fetchRequest()
         return try context.fetch(request).compactMap(\.title).sorted()
@@ -61,7 +72,7 @@ struct LibraryRebuildSafetyTests {
 
         // Il file non esiste davvero su disco e non è in cloud: con un set noto
         // verrebbe rimosso, con `nil` (query ancora in gathering) deve restare.
-        viewModel.performRebuildLibrary(in: context, cloudKnownPaths: nil)
+        viewModel.performRebuildLibrary(in: context, cloudKnownPaths: nil, roots: cloudRoots())
         #expect(try titles(in: context) == ["RebuildSafetyTenuto"])
     }
 
@@ -74,12 +85,12 @@ struct LibraryRebuildSafetyTests {
         let start = Date()
 
         // Prima volta che manca: si annota, non si cancella.
-        viewModel.performRebuildLibrary(in: context, cloudKnownPaths: [], now: start, graceDefaults: defaults)
+        viewModel.performRebuildLibrary(in: context, cloudKnownPaths: [], now: start, graceDefaults: defaults, roots: cloudRoots())
         #expect(try titles(in: context) == ["RebuildSafetyRimosso"])
 
         // Ancora mancante dopo l'attesa: via.
         let later = start.addingTimeInterval(MissingFileGrace.missingWindow + 60)
-        viewModel.performRebuildLibrary(in: context, cloudKnownPaths: [], now: later, graceDefaults: defaults)
+        viewModel.performRebuildLibrary(in: context, cloudKnownPaths: [], now: later, graceDefaults: defaults, roots: cloudRoots())
         #expect(try titles(in: context) == [])
     }
 
@@ -89,7 +100,7 @@ struct LibraryRebuildSafetyTests {
         try makeLocalComic(title: "RebuildSafetyManuale", addedDaysAgo: 3, in: context)
         let viewModel = LibraryViewModel()
 
-        viewModel.performRebuildLibrary(in: context, cloudKnownPaths: [], bypassMissingGrace: true, graceDefaults: freshDefaults())
+        viewModel.performRebuildLibrary(in: context, cloudKnownPaths: [], bypassMissingGrace: true, graceDefaults: freshDefaults(), roots: cloudRoots())
         #expect(try titles(in: context) == [])
     }
 
@@ -101,9 +112,9 @@ struct LibraryRebuildSafetyTests {
         let viewModel = LibraryViewModel()
         let defaults = freshDefaults()
 
-        viewModel.performRebuildLibrary(in: context, cloudKnownPaths: [], bypassMissingGrace: true, graceDefaults: defaults)
+        viewModel.performRebuildLibrary(in: context, cloudKnownPaths: [], bypassMissingGrace: true, graceDefaults: defaults, roots: cloudRoots())
         let later = Date().addingTimeInterval(MissingFileGrace.missingWindow + 60)
-        viewModel.performRebuildLibrary(in: context, cloudKnownPaths: [], now: later, graceDefaults: defaults)
+        viewModel.performRebuildLibrary(in: context, cloudKnownPaths: [], now: later, graceDefaults: defaults, roots: cloudRoots())
         #expect(try titles(in: context) == ["RebuildSafetyAppenaImportato"])
     }
 
@@ -115,12 +126,12 @@ struct LibraryRebuildSafetyTests {
         let defaults = freshDefaults()
         let start = Date()
 
-        viewModel.performRebuildLibrary(in: context, cloudKnownPaths: [], now: start, graceDefaults: defaults)
+        viewModel.performRebuildLibrary(in: context, cloudKnownPaths: [], now: start, graceDefaults: defaults, roots: cloudRoots())
         // Il file ricompare in iCloud: il conto alla rovescia si azzera.
-        viewModel.performRebuildLibrary(in: context, cloudKnownPaths: ["RebuildSafetyRicomparso.cbz"], now: start.addingTimeInterval(60), graceDefaults: defaults)
+        viewModel.performRebuildLibrary(in: context, cloudKnownPaths: ["RebuildSafetyRicomparso.cbz"], now: start.addingTimeInterval(60), graceDefaults: defaults, roots: cloudRoots())
         // Sparisce di nuovo: dopo l'attesa *dalla prima volta* non basta, si riparte da qui.
         let afterFirstWindow = start.addingTimeInterval(MissingFileGrace.missingWindow + 60)
-        viewModel.performRebuildLibrary(in: context, cloudKnownPaths: [], now: afterFirstWindow, graceDefaults: defaults)
+        viewModel.performRebuildLibrary(in: context, cloudKnownPaths: [], now: afterFirstWindow, graceDefaults: defaults, roots: cloudRoots())
         #expect(try titles(in: context) == ["RebuildSafetyRicomparso"])
     }
 
@@ -140,7 +151,7 @@ struct LibraryRebuildSafetyTests {
         let viewModel = LibraryViewModel()
 
         // Pulizia per account (non per file): sicura anche senza stato cloud.
-        viewModel.performRebuildLibrary(in: context, cloudKnownPaths: nil)
+        viewModel.performRebuildLibrary(in: context, cloudKnownPaths: nil, roots: cloudRoots())
         #expect(try titles(in: context) == [])
     }
 }

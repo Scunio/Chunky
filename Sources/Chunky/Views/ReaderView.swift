@@ -133,6 +133,11 @@ struct ReaderContentView: View {
     /// `relativePath` of an iCloud-library comic, captured at open: once deduplication deletes
     /// the row it reads back nil, and this is how the survivor is found.
     @State private var openedLibraryPath: String?
+    /// Whether that comic is kept on this device: its survivor is looked for in the same folder.
+    @State private var openedStoredOnDevice = false
+    /// `id` of the open comic: moving a comic between iCloud Drive and the device recreates its
+    /// row in the other store with the same `id` (and possibly another file name).
+    @State private var openedComicUUID: UUID?
     /// Throttles `context.save()` while paging: every page turn updates `lastReadPage`
     /// in memory immediately, but persisting (and therefore enqueueing a CloudKit
     /// export transaction) happens at most every few seconds, plus a guaranteed flush
@@ -1044,12 +1049,23 @@ struct ReaderContentView: View {
         let deleted = deletedKeys.contains { key in
             (note.userInfo?[key] as? Set<NSManagedObject>)?.contains { $0.objectID == comic.objectID } == true
         }
-        guard deleted, let path = openedLibraryPath else { return }
-        let request = ComicEntity.fetchRequest()
-        request.predicate = NSPredicate(format: "relativePath == %@ AND sourceAccountID == nil", path)
-        guard let candidates = try? context.fetch(request),
-              let survivor = ComicEntity.survivor(of: candidates.filter { $0.objectID != comic.objectID })
-        else { return }
+        guard deleted else { return }
+        var survivor: ComicEntity?
+        // Moved between iCloud Drive and the device (`ComicEntity.recreate`): same `id`, new row.
+        if let uuid = openedComicUUID {
+            let request = ComicEntity.fetchRequest()
+            request.predicate = NSPredicate(format: "id == %@ AND sourceAccountID == nil", uuid as CVarArg)
+            survivor = ((try? context.fetch(request)) ?? []).first { $0.objectID != comic.objectID && !$0.isDeleted }
+        }
+        if survivor == nil, let path = openedLibraryPath {
+            let request = ComicEntity.fetchRequest()
+            request.predicate = NSCompoundPredicate(andPredicateWithSubpredicates: [
+                NSPredicate(format: "relativePath == %@ AND sourceAccountID == nil", path),
+                ComicEntity.kindPredicate(storedOnDevice: openedStoredOnDevice)
+            ])
+            survivor = ComicEntity.survivor(of: ((try? context.fetch(request)) ?? []).filter { $0.objectID != comic.objectID })
+        }
+        guard let survivor else { return }
         pendingProgressSave?.cancel()
         pendingProgressSave = nil
         if let local = localProgress, local.date > (survivor.dateLastOpened ?? .distantPast) {
@@ -1148,6 +1164,8 @@ struct ReaderContentView: View {
         if let opened = comic.dateLastOpened { localProgress = (comic.lastReadPage, opened) }
         if comic.sourceAccountID == nil, let path = comic.relativePath, !path.isEmpty {
             openedLibraryPath = path
+            openedStoredOnDevice = comic.isStoredOnDevice
+            openedComicUUID = comic.id
         }
 
         // The iCloud download can take more than a few seconds (large files, slow

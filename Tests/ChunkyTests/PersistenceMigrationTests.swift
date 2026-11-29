@@ -33,10 +33,13 @@ struct PersistenceMigrationTests {
         results.start(in: context)
         #expect(results.comics.isEmpty)
 
+        // Kept on the device: always listed. An iCloud comic would be hidden wherever the test
+        // process has no iCloud Drive (the iOS simulator), see `LibraryVisibility`.
         _ = ComicEntity.create(
             title: "Nuovo fumetto",
             relativePath: "nuovo-fumetto.cbz",
             format: .cbz,
+            storedOnDevice: true,
             in: context
         )
         try context.save()
@@ -83,7 +86,8 @@ struct PersistenceMigrationTests {
 
         let bridge = try model("Chunky 3.5")
         let current = try model("Chunky 4")
-        let history = ["Chunky", "Chunky 2", "Chunky 2.5", "Chunky 2.6", "Chunky 3", "Chunky 3.5", "Chunky 4"]
+        let latest = try model("Chunky 5")
+        let history = ["Chunky", "Chunky 2", "Chunky 2.5", "Chunky 2.6", "Chunky 3", "Chunky 3.5", "Chunky 4", "Chunky 5"]
         for pair in zip(history, history.dropFirst()) {
             _ = try NSMappingModel.inferredMappingModel(
                 forSourceModel: model(pair.0),
@@ -98,6 +102,12 @@ struct PersistenceMigrationTests {
             forSourceModel: bridge,
             destinationModel: current
         )
+
+        // Optional and without a default: a mirrored row keeps it nil, and a nil attribute is
+        // never exported (Production has no such field, `syncable="NO"` is ignored on export).
+        let deviceLocal = try #require(latest.entitiesByName["ComicEntity"]?.attributesByName["storedOnDevice"])
+        #expect(deviceLocal.isOptional)
+        #expect(deviceLocal.defaultValue == nil)
 
         let cover = try #require(current.entitiesByName["ComicEntity"]?.attributesByName["coverImageDataInline"])
         #expect(!cover.allowsExternalBinaryDataStorage)
@@ -119,7 +129,7 @@ struct PersistenceMigrationTests {
         func checksum(_ name: String) throws -> String {
             try #require(checksums[name], "Checksum mancante per \(name)")
         }
-        let stagedModelChecksums = try ["Chunky", "Chunky 2", "Chunky 2.5", "Chunky 2.6", "Chunky 3", "Chunky 3.5", "Chunky 4"]
+        let stagedModelChecksums = try ["Chunky", "Chunky 2", "Chunky 2.5", "Chunky 2.6", "Chunky 3", "Chunky 3.5", "Chunky 4", "Chunky 5"]
             .map(checksum)
         #expect(Set(stagedModelChecksums).count == stagedModelChecksums.count, "Ogni modello dello staging deve avere un checksum distinto")
 
@@ -133,7 +143,8 @@ struct PersistenceMigrationTests {
         let bridgeReference = NSManagedObjectModelReference(model: bridge, versionChecksum: try checksum("Chunky 3.5"))
         let currentReference = NSManagedObjectModelReference(model: current, versionChecksum: try checksum("Chunky 4"))
         let coverStage = NSCustomMigrationStage(migratingFrom: bridgeReference, to: currentReference)
-        _ = NSStagedMigrationManager([historicalStage, coverStage])
+        let deviceLocalStage = NSLightweightMigrationStage([try checksum("Chunky 5")])
+        _ = NSStagedMigrationManager([historicalStage, coverStage, deviceLocalStage])
     }
 
     // Run this end-to-end migration in a dedicated xcodebuild invocation. Core Data's
@@ -164,7 +175,8 @@ struct PersistenceMigrationTests {
             "Chunky 2",
             "Chunky 2.5",
             "Chunky 2.6",
-            "Chunky 3"
+            "Chunky 3",
+            "Chunky 4"
         ]
         for sourceVersion in migrationCases {
             let oldModelURL = modelBundle.appendingPathComponent("\(sourceVersion).mom")
@@ -193,7 +205,8 @@ struct PersistenceMigrationTests {
                 )
                 comic.setValue("Migrazione copertina", forKey: "title")
                 comic.setValue("migrazione.cbz", forKey: "relativePath")
-                let sourceCoverKey = sourceVersion == "Chunky 2.6" ? "coverImageDataExternal" : "coverImageData"
+                let sourceCoverKey = sourceVersion == "Chunky 2.6" ? "coverImageDataExternal"
+                    : sourceVersion == "Chunky 4" ? "coverImageDataInline" : "coverImageData"
                 comic.setValue(expectedCover, forKey: sourceCoverKey)
                 try source.viewContext.save()
                 #expect(comic.value(forKey: sourceCoverKey) as? Data == expectedCover)

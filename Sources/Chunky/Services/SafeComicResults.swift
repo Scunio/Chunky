@@ -12,6 +12,7 @@ final class SafeManagedObjectResults<Object: NSManagedObject>: ObservableObject 
 
     private weak var context: NSManagedObjectContext?
     private var notificationToken: NSObjectProtocol?
+    private var visibilityToken: NSObjectProtocol?
     private var refreshTask: Task<Void, Never>?
     private let request: NSFetchRequest<NSFetchRequestResult>
     #if os(macOS)
@@ -73,6 +74,14 @@ final class SafeManagedObjectResults<Object: NSManagedObject>: ObservableObject 
                 Task { @MainActor in self?.scheduleRefresh() }
                 #endif
             }
+            // iCloud Drive appeared or went away: shared comics become (un)reachable here.
+            visibilityToken = NotificationCenter.default.addObserver(
+                forName: LibraryVisibility.didChangeNotification,
+                object: nil,
+                queue: .main
+            ) { [weak self] _ in
+                Task { @MainActor in self?.scheduleRefresh() }
+            }
         }
         refresh()
     }
@@ -87,6 +96,10 @@ final class SafeManagedObjectResults<Object: NSManagedObject>: ObservableObject 
         if let notificationToken {
             NotificationCenter.default.removeObserver(notificationToken)
             self.notificationToken = nil
+        }
+        if let visibilityToken {
+            NotificationCenter.default.removeObserver(visibilityToken)
+            self.visibilityToken = nil
         }
         context = nil
     }
@@ -157,7 +170,12 @@ final class SafeManagedObjectResults<Object: NSManagedObject>: ObservableObject 
             return
         }
         error = nil
-        items = objects
+        // Every comic list goes through here: shared iCloud comics that can't be opened on this
+        // device (no iCloud Drive) are left out of all of them alike (see `LibraryVisibility`).
+        items = objects.filter { object in
+            guard let comic = object as? ComicEntity else { return true }
+            return LibraryVisibility.isVisible(comic)
+        }
     }
 }
 

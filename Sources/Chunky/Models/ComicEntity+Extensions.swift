@@ -31,11 +31,29 @@ enum ComicFormat: String {
 }
 
 extension ComicEntity {
-    /// The comic's file on disk: the library root for local/iCloud comics, the per-account
-    /// remote cache for remote-account ones (see `LibraryStorage.fileURL(forRelativePath:sourceAccountID:)`).
+    /// The comic's file on disk: the library root for local/iCloud comics, this device's folder
+    /// for comics kept on the device, the per-account remote cache for remote-account ones (see
+    /// `LibraryStorage.fileURL(forRelativePath:sourceAccountID:storedOnDevice:)`).
     /// Read on the object's own context queue, like any other attribute.
     var fileURL: URL {
-        LibraryStorage.fileURL(forRelativePath: relativePath ?? "", sourceAccountID: sourceAccountID)
+        LibraryStorage.fileURL(forRelativePath: relativePath ?? "", sourceAccountID: sourceAccountID, storedOnDevice: isStoredOnDevice)
+    }
+
+    /// The comic's file is in this device's own folder, not in the iCloud Drive container, and its
+    /// record lives in the never-mirrored "Local" store (see `storedOnDevice` in the model).
+    var isStoredOnDevice: Bool {
+        storedOnDevice?.boolValue == true
+    }
+
+    /// Matches comics kept on this device. `storedOnDevice` is nil (never NO) everywhere else.
+    static let storedOnDevicePredicate = NSPredicate(format: "storedOnDevice == YES")
+    /// Matches every other comic: the shared iCloud library and remote-account ones.
+    static let notStoredOnDevicePredicate = NSPredicate(format: "storedOnDevice == nil OR storedOnDevice == NO")
+
+    /// Predicate for the comics of the same kind (device vs shared): `relativePath` is unique only
+    /// within its own folder, so a device comic and an iCloud one may share it and be different files.
+    static func kindPredicate(storedOnDevice: Bool) -> NSPredicate {
+        storedOnDevice ? storedOnDevicePredicate : notStoredOnDevicePredicate
     }
 
     var format: ComicFormat {
@@ -111,6 +129,7 @@ extension ComicEntity {
         isRemotePlaceholder: Bool = false,
         sourceAccountID: UUID? = nil,
         sourceRelativePath: String? = nil,
+        storedOnDevice: Bool = false,
         in context: NSManagedObjectContext
     ) -> ComicEntity {
         // `insertNewObject(forEntityName:into:)` invece di `ComicEntity(context:)`: risolve l'entity
@@ -132,6 +151,8 @@ extension ComicEntity {
         comic.isRemotePlaceholder = isRemotePlaceholder
         comic.sourceAccountID = sourceAccountID
         comic.sourceRelativePath = sourceRelativePath
+        // nil, never NO, for every other comic: a value would be exported to CloudKit.
+        comic.storedOnDevice = storedOnDevice ? NSNumber(value: true) : nil
 
         // `ComicEntity` is reachable from two stores once a second one is attached (see
         // `PersistenceController`): the default one (CloudKit-mirrored) and "Local" (never
@@ -140,8 +161,10 @@ extension ComicEntity {
         // came from a remote-account scan — placeholder or already downloaded, the flag flips
         // but the object never moves stores afterwards — goes to "Local"; everything else keeps
         // going to the default store, exactly as before this second store existed.
-        let isRemoteSourced = isRemotePlaceholder || sourceAccountID != nil
-        if let store = Self.targetStore(isLocalOnly: isRemoteSourced, in: context) {
+        // A comic kept on this device goes to "Local" too: mirrored, its record would reach
+        // devices that can never get its file, and their rebuild would delete it everywhere.
+        let isLocalOnly = isRemotePlaceholder || sourceAccountID != nil || storedOnDevice
+        if let store = Self.targetStore(isLocalOnly: isLocalOnly, in: context) {
             context.assign(comic, to: store)
         }
         return comic
@@ -190,7 +213,7 @@ extension ComicEntity {
             // cross-device placeholder leak that store exists to prevent. Only the second case is
             // worth surfacing.
             if isLocalOnly {
-                DiagnosticLog.log("ComicEntity.create: no second persistent store attached, remote-account comic may sync via CloudKit")
+                DiagnosticLog.log("ComicEntity.create: no second persistent store attached, a local-only comic may sync via CloudKit")
             }
             return nil
         }

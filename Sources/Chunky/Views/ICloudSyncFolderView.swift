@@ -38,6 +38,11 @@ struct ICloudSyncFolderView: View {
                     Text(viewModel.isImporting ? "Sincronizzazione…" : "Tutti i fumetti sincronizzati")
                         .foregroundColor(.secondary)
                 }
+                if LibraryStorage.preferredLocation == .device {
+                    Section(footer: Text("I nuovi fumetti vengono salvati su questo dispositivo, non in iCloud Drive. Puoi cambiarlo in Impostazioni › Posizione dei fumetti.")) {
+                        EmptyView()
+                    }
+                }
             } else {
                 Section(footer: Text("Attiva iCloud Drive nelle Impostazioni di sistema per usare questa funzione.")) {
                     EmptyView()

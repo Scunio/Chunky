@@ -67,6 +67,14 @@ struct ComicInfoSheet: View {
                     row("Serie", series)
                 }
                 row("Formato", comic.format.rawValue.uppercased())
+                #if !os(tvOS)
+                // Where the file is: tvOS has only one place, nothing to tell apart there.
+                if comic.sourceAccountID == nil {
+                    row("Posizione", comic.isStoredOnDevice
+                        ? AppLocalization.localizedString("Su questo dispositivo", comment: "Comic location")
+                        : AppLocalization.localizedString("iCloud Drive", comment: "Comic location"))
+                }
+                #endif
             }
             Section {
                 let pageCount = loadedPageCount ?? Int(comic.pageCount)

@@ -64,6 +64,10 @@ struct ContentView: View {
                 // Catches imports that landed while the app was closed (the remote-change
                 // notification above only fires while we're alive to observe it).
                 MirrorHistoryLogger.logNewImports(in: context)
+                // A move between iCloud Drive and the device cut short by the app being killed:
+                // finished first (same serial worker), before the Documents adoption below could
+                // carry the file in flight back to iCloud, and before the rebuild judges the comic.
+                viewModel.finishInterruptedLocationMove(context: context)
                 #if os(macOS)
                 // One pass per launch, *before* the rebuild is queued (same serial worker):
                 // comics imported while iCloud Drive was off sit in the sandbox's local
@@ -208,15 +212,19 @@ struct ContentView: View {
 
     private func syncSyncFolderIfNeeded() {
         #if os(tvOS)
-        // No ubiquity container on tvOS, so synced-but-fileless comics would linger forever.
+        // No ubiquity container on tvOS: shared comics synced from other devices are kept and
+        // hidden by the rebuild (never deleted: the deletion would reach those devices), and
+        // the comics kept here are judged against the local folder.
         viewModel.rebuildLibrary(context: context, cloudKnownPaths: [])
         #else
-        // Whenever iCloud is available, not only with the old "sync folder" toggle on: the library
-        // always lives in the iCloud container, and gating the reconcile on a toggle that defaulted
-        // to off left comics deleted from iCloud Drive in the library forever (and synced them,
-        // fileless, to every other device). Deletions are still guarded: unknown cloud state →
-        // add-only, and `MissingFileGrace` delays removing anything that just went missing.
-        guard LibraryStorage.isICloudAvailable else { return }
+        // Always, not only with iCloud available: comics kept on this device need the same
+        // reconcile (files deleted from Files/Finder, files added there), and without iCloud Drive
+        // the rebuild keeps the shared comics it can't see instead of judging them.
+        // Whenever iCloud is available the shared library lives in the iCloud container, and
+        // gating the reconcile on a toggle that defaulted to off left comics deleted from iCloud
+        // Drive in the library forever (and synced them, fileless, to every other device).
+        // Deletions are still guarded: unknown cloud state → add-only, and `MissingFileGrace`
+        // delays removing anything that just went missing.
         // `nil` finché la query sta ancora censendo (avvio a freddo, dopo un
         // aggiornamento di iOS): il rebuild aggiunge soltanto, senza cancellare ciò che
         // in cloud esiste ma in locale non si vede ancora.

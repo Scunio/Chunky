@@ -9,12 +9,14 @@ final class LibraryViewModel: ObservableObject {
     /// register must not make any indicator appear.
     @Published var importStatus: String?
     @Published var importError: String?
+    /// A whole-library move between iCloud Drive and this device (see `LibraryViewModel+Location`).
+    let locationMove = LibraryLocationMoveState()
 
     /// All writes to the library go through here, one at a time. Previously each function
     /// dispatched on its own onto `DispatchQueue.global`, and with four scan triggers
     /// (see `ContentView`) two passes could overlap: both would read the already-known paths
     /// before the other saved, and would register the same files twice.
-    private let workQueue = DispatchQueue(label: "com.scunio.Chunky.library-scan", qos: .userInitiated)
+    let workQueue = DispatchQueue(label: "com.scunio.Chunky.library-scan", qos: .userInitiated)
 
     /// A single, long-lived background context, not a new one per call: two consecutive
     /// passes each need to see what the other has just saved.
@@ -26,6 +28,10 @@ final class LibraryViewModel: ObservableObject {
     /// another one at the end (and that's exactly what's needed: the on-disk state has changed).
     /// Last cover-backfill summary written to Diagnostica (touched only on the serial scan queue).
     private var lastCoverBackfillSummary: String?
+    /// Set once the one-time conversion of legacy local comics has run (see `performRebuildLibrary`).
+    static let legacyDeviceConversionKey = "libraryLegacyDeviceConversionDone"
+    /// Last count of shared comics kept but unreachable (no iCloud Drive here), logged only when it changes.
+    private var lastKeptUnreachableCount = 0
     private let pendingLock = NSLock()
     private var pendingScans: Set<ScanKind> = []
     /// A user-initiated rebuild is waiting (see `rebuildLibrary(userInitiated:)`); guarded by `pendingLock`.
@@ -96,7 +102,7 @@ final class LibraryViewModel: ObservableObject {
     /// The context must be created on the caller's thread (always the main one: the public
     /// entry points are invoked by SwiftUI), not inside `workQueue`, so that access to
     /// `scanContext` stays confined to a single thread.
-    private func sharedScanContext(for context: NSManagedObjectContext) -> NSManagedObjectContext {
+    func sharedScanContext(for context: NSManagedObjectContext) -> NSManagedObjectContext {
         if let existing = scanContext, existing.persistentStoreCoordinator === context.persistentStoreCoordinator {
             return existing
         }
@@ -129,9 +135,12 @@ final class LibraryViewModel: ObservableObject {
         }
 
         do {
-            let relativePath = try LibraryStorage.importFile(from: url)
-            registerComic(relativePath: relativePath, format: format, into: context, saveImmediately: saveImmediately)
-            return relativePath
+            let imported = try LibraryStorage.importFile(from: url)
+            registerComic(
+                relativePath: imported.relativePath, format: format, storedOnDevice: imported.storedOnDevice,
+                into: context, saveImmediately: saveImmediately
+            )
+            return imported.relativePath
         } catch {
             DiagnosticLog.log("Import file failed: \(error.localizedDescription)")
             reportError(AppLocalization.userFacingError(error))
@@ -194,10 +203,18 @@ final class LibraryViewModel: ObservableObject {
     /// (and, on a `@FetchRequest`-backed list, one re-fetch) per item — with a hundred comics
     /// that pegs the main thread for seconds, freezing the progress overlay's spinner and label
     /// until the batch finishes instead of counting up. Batch callers save once after the loop.
-    func registerComic(relativePath: String, format: ComicFormat, into context: NSManagedObjectContext, saveImmediately: Bool = true) {
-        guard !isRegistered(relativePath: relativePath, in: context) else { return }
+    /// `storedOnDevice`: the file is in this device's folder (`LibraryStorage.deviceRootURL`), and
+    /// the record goes to the never-mirrored store; otherwise it's in the shared library root.
+    func registerComic(
+        relativePath: String,
+        format: ComicFormat,
+        storedOnDevice: Bool = false,
+        into context: NSManagedObjectContext,
+        saveImmediately: Bool = true
+    ) {
+        guard !isRegistered(relativePath: relativePath, storedOnDevice: storedOnDevice, in: context) else { return }
 
-        let destinationURL = LibraryStorage.fileURL(forRelativePath: relativePath)
+        let destinationURL = LibraryStorage.fileURL(forRelativePath: relativePath, storedOnDevice: storedOnDevice)
         let defaultDirectionRawValue = UserDefaults.standard.string(forKey: "defaultReadingDirection")
         let defaultDirection = ReadingDirection(rawValue: defaultDirectionRawValue ?? "") ?? .leftToRight
 
@@ -221,13 +238,14 @@ final class LibraryViewModel: ObservableObject {
             // Re-check after reading the archive: opening it and generating the thumbnail can
             // take seconds, long enough that in the meantime the same path may have arrived
             // from CloudKit and been merged into this context.
-            guard !isRegisteredWithinContext(relativePath: relativePath, in: context) else { return }
+            guard !isRegisteredWithinContext(relativePath: relativePath, storedOnDevice: storedOnDevice, in: context) else { return }
             let comic = ComicEntity.create(
                 title: title,
                 seriesName: seriesName,
                 relativePath: relativePath,
                 format: format,
                 readingDirection: defaultDirection,
+                storedOnDevice: storedOnDevice,
                 in: context
             )
             comic.pageCount = Int32(pageCount)
@@ -245,18 +263,24 @@ final class LibraryViewModel: ObservableObject {
         }
     }
 
-    func isRegistered(relativePath: String, in context: NSManagedObjectContext) -> Bool {
+    /// Whether a record already points at `relativePath` in the given folder: the shared library
+    /// (iCloud or remote-account rows, which share its namespace) or this device's folder. The two
+    /// are separate namespaces — "Batman 1.cbz" on the device and in iCloud are two different files.
+    func isRegistered(relativePath: String, storedOnDevice: Bool = false, in context: NSManagedObjectContext) -> Bool {
         var found = false
         context.performAndWait {
-            found = isRegisteredWithinContext(relativePath: relativePath, in: context)
+            found = isRegisteredWithinContext(relativePath: relativePath, storedOnDevice: storedOnDevice, in: context)
         }
         return found
     }
 
     /// To be called from inside a context `perform` block already.
-    private func isRegisteredWithinContext(relativePath: String, in context: NSManagedObjectContext) -> Bool {
+    private func isRegisteredWithinContext(relativePath: String, storedOnDevice: Bool, in context: NSManagedObjectContext) -> Bool {
         let request = ComicEntity.fetchRequest()
-        request.predicate = NSPredicate(format: "relativePath == %@", relativePath)
+        request.predicate = NSCompoundPredicate(andPredicateWithSubpredicates: [
+            NSPredicate(format: "relativePath == %@", relativePath),
+            ComicEntity.kindPredicate(storedOnDevice: storedOnDevice)
+        ])
         request.fetchLimit = 1
         return ((try? context.count(for: request)) ?? 0) > 0
     }
@@ -289,12 +313,12 @@ final class LibraryViewModel: ObservableObject {
     /// another one is temporarily holding the label, and when that one finishes the indicator
     /// goes back to the right phrase instead of staying frozen on one from an operation that's
     /// already done.
-    private func localizedProgress(_ key: String, _ values: Int...) -> String {
+    func localizedProgress(_ key: String, _ values: Int...) -> String {
         AppLocalization.format(key, comment: "Library operation progress", arguments: values.map { NSNumber(value: $0) })
     }
 
     @discardableResult
-    private func beginStatus(_ text: String) -> Int {
+    func beginStatus(_ text: String) -> Int {
         pendingLock.lock()
         nextStatusToken += 1
         let token = nextStatusToken
@@ -306,7 +330,7 @@ final class LibraryViewModel: ObservableObject {
 
     /// Changes operation `token`'s text without touching the stack. Publishes only if that
     /// operation is at the top, i.e. if its label is the one currently visible.
-    private func updateStatus(_ text: String, token: Int) {
+    func updateStatus(_ text: String, token: Int) {
         pendingLock.lock()
         guard let index = statusStack.firstIndex(where: { $0.token == token }) else {
             pendingLock.unlock()
@@ -319,7 +343,7 @@ final class LibraryViewModel: ObservableObject {
         publishStatus(text)
     }
 
-    private func endStatus(token: Int) {
+    func endStatus(token: Int) {
         pendingLock.lock()
         statusStack.removeAll { $0.token == token }
         let resumed = statusStack.last?.text
@@ -345,22 +369,25 @@ final class LibraryViewModel: ObservableObject {
     func delete(_ comic: ComicEntity, from context: NSManagedObjectContext) {
         let relativePath = comic.relativePath ?? ""
         // Resolved before the delete: a remote-account comic's file lives in the remote
-        // cache (or, if downloaded by an older version, in the root), not always the root.
+        // cache (or, if downloaded by an older version, in the root), a device comic's in the
+        // device folder, not always the root.
         let fileURL = comic.fileURL
+        let storedOnDevice = comic.isStoredOnDevice
         let identifier = comic.objectID.uriRepresentation().absoluteString
         context.delete(comic)
         try? context.save()
         ComicTextIndex.deleteIndex(forComicIdentifier: identifier)
 
-        guard shouldRemoveFile(forRelativePath: relativePath, in: context) else { return }
+        guard shouldRemoveFile(forRelativePath: relativePath, storedOnDevice: storedOnDevice, in: context) else { return }
         try? FileManager.default.removeItem(at: fileURL)
     }
 
     /// There's only one file on disk and duplicate records share it: it can only be deleted
-    /// once no record in the library references it anymore.
-    func shouldRemoveFile(forRelativePath relativePath: String, in context: NSManagedObjectContext) -> Bool {
+    /// once no record in the library references it anymore (in the same folder: a device comic
+    /// and an iCloud one with the same name are two files).
+    func shouldRemoveFile(forRelativePath relativePath: String, storedOnDevice: Bool = false, in context: NSManagedObjectContext) -> Bool {
         guard !relativePath.isEmpty else { return false }
-        return !isRegistered(relativePath: relativePath, in: context)
+        return !isRegistered(relativePath: relativePath, storedOnDevice: storedOnDevice, in: context)
     }
 
     /// Deduplication-only pass, without scanning the disk: needed because duplicates can
@@ -442,18 +469,27 @@ final class LibraryViewModel: ObservableObject {
         // Files of remote-account comics (downloaded by older versions into local Documents
         // while iCloud was off) must stay out of the iCloud root: moved there they'd upload
         // and show up on other devices as new local comics.
-        var remotePaths: Set<String> = []
+        // Comics already kept on this device own their file in Documents: with the library back
+        // in iCloud mode, "adopting" it into the container would leave their record pointing at
+        // nothing. They move only through `LibraryLocationMover`, on the user's request.
+        var excludedPaths: Set<String> = []
         context.performAndWait {
             let request = ComicEntity.fetchRequest()
-            request.predicate = NSPredicate(format: "sourceAccountID != nil")
-            remotePaths = Set(((try? context.fetch(request)) ?? []).compactMap(\.relativePath))
+            request.predicate = NSCompoundPredicate(orPredicateWithSubpredicates: [
+                NSPredicate(format: "sourceAccountID != nil"),
+                ComicEntity.storedOnDevicePredicate
+            ])
+            excludedPaths = Set(((try? context.fetch(request)) ?? []).compactMap(\.relativePath))
         }
-        let candidates = LibraryStorage.adoptFilesDroppedInLocalDocuments(excluding: remotePaths)
+        let adoption = LibraryStorage.adoptFilesDroppedInLocalDocuments(excluding: excludedPaths)
+        let candidates = adoption.paths
+        let storedOnDevice = adoption.storedOnDevice
         guard !candidates.isEmpty else { return }
 
         var knownPaths: Set<String> = []
         context.performAndWait {
             let request = ComicEntity.fetchRequest()
+            request.predicate = ComicEntity.kindPredicate(storedOnDevice: storedOnDevice)
             guard let comics = try? context.fetch(request) else { return }
             knownPaths = Set(comics.compactMap { $0.relativePath })
         }
@@ -471,7 +507,10 @@ final class LibraryViewModel: ObservableObject {
                 updateStatus(localizedProgress("Aggiungo %@ di %@…", index + 1, newPaths.count), token: statusToken)
             }
             guard let format = ComicFormat(fileExtension: (relativePath as NSString).pathExtension) else { continue }
-            registerComic(relativePath: relativePath, format: format, into: context, saveImmediately: newPaths.count == 1)
+            registerComic(
+                relativePath: relativePath, format: format, storedOnDevice: storedOnDevice,
+                into: context, saveImmediately: newPaths.count == 1
+            )
         }
         if newPaths.count > 1 {
             context.performAndWait { try? context.save() }
@@ -521,20 +560,28 @@ final class LibraryViewModel: ObservableObject {
         cloudKnownPaths: Set<String>? = nil,
         bypassMissingGrace: Bool = false,
         now: Date = Date(),
-        graceDefaults: UserDefaults = .standard
+        graceDefaults: UserDefaults = .standard,
+        roots: LibraryRoots = .current
     ) {
         var removedCount = 0
         var deferredMissingCount = 0
         var grace = MissingFileGrace.load(from: graceDefaults)
         var stillMissingKeys: Set<String> = []
         var keptCloudOnlyCount = 0
+        var keptUnreachableCount = 0
         var revertedRemoteCount = 0
-        var knownPaths: Set<String> = []
+        /// Paths in the shared library's namespace (iCloud/shared comics and remote-account rows,
+        /// which reserve their names there) and in this device's folder: two separate namespaces.
+        var knownSharedPaths: Set<String> = []
+        var knownDevicePaths: Set<String> = []
+        /// Remote-account rows: older versions downloaded into the library root, which without
+        /// iCloud was Documents — the device folder (and on tvOS remote downloads still live there).
+        var remotePaths: Set<String> = []
         // Solo un set noto autorizza le cancellazioni; con `nil` è censimento soltanto.
         // Né quando la cartella libreria in uso e la disponibilità di iCloud non concordano
         // (account iCloud appena cambiato, root ancora da ricalcolare): i file che vediamo
         // sarebbero quelli della cartella sbagliata, e cancellare svuoterebbe la libreria.
-        let rootIsConsistent = LibraryStorage.isRootConsistentWithICloudAvailability
+        let rootIsConsistent = roots.sharedIsConsistent
         let deletionsAllowed = cloudKnownPaths != nil && rootIsConsistent
         context.performAndWait {
             // Prima gli orfani (segnaposto di account eliminati, che il ciclo sotto
@@ -547,6 +594,15 @@ final class LibraryViewModel: ObservableObject {
             // a consistent root: otherwise "file in the root" would be judged on the wrong folder.
             if rootIsConsistent {
                 ComicEntity.adoptOrphanedRootDownloads(in: context)
+            }
+            // No iCloud Drive here: shared comics whose file is in this device's folder are this
+            // device's own, saved before `storedOnDevice` existed — out of CloudKit with them,
+            // before the loop judges them (see `convertLegacySharedComicsToDevice`). Once only:
+            // afterwards a matching name is another device's comic, never this one's.
+            if !roots.sharedIsCloud, rootIsConsistent, !graceDefaults.bool(forKey: Self.legacyDeviceConversionKey) {
+                ComicEntity.convertLegacySharedComicsToDevice(in: context, deviceRoot: roots.device)
+                try? context.save()
+                graceDefaults.set(true, forKey: Self.legacyDeviceConversionKey)
             }
             let request = ComicEntity.fetchRequest()
             guard let comics = try? context.fetch(request) else { return }
@@ -563,7 +619,7 @@ final class LibraryViewModel: ObservableObject {
                     // that window without having to make the flag flip and the file write atomic.
                     // (Gli orfani — account eliminato — sono già stati rimossi sopra in blocco.)
                     let path = comic.relativePath ?? ""
-                    if !path.isEmpty { knownPaths.insert(path) }
+                    if !path.isEmpty { knownSharedPaths.insert(path) }
                     continue
                 }
                 let path = comic.relativePath ?? ""
@@ -572,7 +628,10 @@ final class LibraryViewModel: ObservableObject {
                 // iCloud's state. A missing file isn't a reason to drop the record (and its
                 // progress): it goes back to being a placeholder and downloads again on open.
                 if comic.sourceAccountID != nil {
-                    if !path.isEmpty { knownPaths.insert(path) }
+                    if !path.isEmpty {
+                        knownSharedPaths.insert(path)
+                        remotePaths.insert(path)
+                    }
                     // Same guards as the deletion below: an older download can live in the
                     // iCloud root, where `fileExists` lies while iCloud reconciles.
                     if !path.isEmpty, deletionsAllowed, !(cloudKnownPaths?.contains(path) ?? false),
@@ -582,13 +641,43 @@ final class LibraryViewModel: ObservableObject {
                     }
                     continue
                 }
+                // Comic kept on this device: an ordinary file in a local folder, no cloud state to
+                // wait for — missing is missing (still after the grace period, like the others).
+                if comic.isStoredOnDevice {
+                    if !path.isEmpty, FileManager.default.fileExists(atPath: roots.device.appendingPathComponent(path).path) {
+                        knownDevicePaths.insert(path)
+                        continue
+                    }
+                    let graceKey = comic.id?.uuidString ?? path
+                    if grace.shouldDelete(key: graceKey, dateAdded: comic.dateAdded, now: now, bypassMissingWindow: bypassMissingGrace) {
+                        let identifier = comic.objectID.uriRepresentation().absoluteString
+                        context.delete(comic)
+                        removedCount += 1
+                        ComicTextIndex.deleteIndex(forComicIdentifier: identifier)
+                    } else {
+                        deferredMissingCount += 1
+                        stillMissingKeys.insert(graceKey)
+                        if !path.isEmpty { knownDevicePaths.insert(path) }
+                    }
+                    continue
+                }
+                // Shared comic on a device without iCloud Drive (tvOS, iCloud Drive off): its file
+                // is in another device's iCloud container and can never be here. Never deleted —
+                // the deletion would reach every device through CloudKit and take the comic (and
+                // its progress) away from the devices that do have the file. Hidden from the
+                // library instead (see `LibraryVisibility`).
+                guard roots.sharedIsCloud else {
+                    keptUnreachableCount += 1
+                    if !path.isEmpty { knownSharedPaths.insert(path) }
+                    continue
+                }
                 // Stato cloud sconosciuto: censimento soltanto, mai cancellare — cancellare
                 // qui svuoterebbe la libreria a ogni avvio a freddo finché iCloud riconcilia.
                 guard deletionsAllowed else {
-                    knownPaths.insert(path)
+                    knownSharedPaths.insert(path)
                     continue
                 }
-                let url = LibraryStorage.fileURL(forRelativePath: path)
+                let url = roots.shared.appendingPathComponent(path)
                 let existsLocally = !path.isEmpty && FileManager.default.fileExists(atPath: url.path)
                 // Mai cancellare ciò che esiste su iCloud ma non (ancora/più) in locale:
                 // durante download, eviction o riconciliazione `fileExists` mente in
@@ -607,47 +696,69 @@ final class LibraryViewModel: ObservableObject {
                     } else {
                         deferredMissingCount += 1
                         stillMissingKeys.insert(graceKey)
-                        knownPaths.insert(path)
+                        knownSharedPaths.insert(path)
                     }
                 } else {
                     if !existsLocally { keptCloudOnlyCount += 1 }
-                    knownPaths.insert(path)
+                    knownSharedPaths.insert(path)
                 }
             }
             try? context.save()
         }
         // Only a pass that actually judged deletions may touch the grace record: with an unknown
         // cloud state nothing was evaluated, and pruning would reset every pending countdown.
-        if deletionsAllowed {
+        // (Device comics are always judged, but pruning without the shared ones' keys would reset
+        // theirs: same rule for both.)
+        if deletionsAllowed || !roots.sharedIsCloud {
             grace.prune(keeping: stillMissingKeys)
             grace.save(to: graceDefaults)
         }
 
-        let root = LibraryStorage.rootFolderURL()
-        let files = (try? FileManager.default.contentsOfDirectory(at: root, includingPropertiesForKeys: nil)) ?? []
-        let unknownComicFiles = files.filter { url in
-            ComicFormat(fileExtension: url.pathExtension) != nil && !knownPaths.contains(url.lastPathComponent)
+        // Phase two: files with no record. The iCloud container is scanned only when it is the
+        // shared root; this device's folder only when new comics are kept here — in iCloud mode
+        // Documents is an inbox, emptied into the container by `adoptFilesDroppedInDocuments`.
+        var unknownFiles: [(url: URL, storedOnDevice: Bool)] = []
+        func comicFiles(in folder: URL) -> [URL] {
+            let files = (try? FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)) ?? []
+            return files.filter { ComicFormat(fileExtension: $0.pathExtension) != nil }
+        }
+        if roots.sharedIsCloud {
+            unknownFiles += comicFiles(in: roots.shared)
+                .filter { !knownSharedPaths.contains($0.lastPathComponent) }
+                .map { ($0, false) }
+        }
+        if roots.importsToDevice {
+            // Same folder as the shared root without iCloud Drive: a shared row whose file is here
+            // (not converted yet, e.g. an inconsistent root) already stands for it.
+            // Never a remote download's file either: it has its row already.
+            let known = (roots.sharesFolder ? knownDevicePaths.union(knownSharedPaths) : knownDevicePaths).union(remotePaths)
+            unknownFiles += comicFiles(in: roots.device)
+                .filter { !known.contains($0.lastPathComponent) }
+                .map { ($0, true) }
         }
 
         // The indicator only lights up now, not at the start of the pass: the scan runs on
         // every foreground event and every 3 minutes, and almost always finds nothing to do —
         // showing "Importing…" in those cases left the user staring at an unexplained banner.
-        let statusToken = unknownComicFiles.isEmpty
+        let statusToken = unknownFiles.isEmpty
             ? nil
-            : beginStatus(unknownComicFiles.count == 1
+            : beginStatus(unknownFiles.count == 1
                 ? AppLocalization.localizedString("Aggiungo 1 fumetto…", comment: "Import progress")
-                : localizedProgress("Aggiungo %@ fumetti…", unknownComicFiles.count))
+                : localizedProgress("Aggiungo %@ fumetti…", unknownFiles.count))
         defer { if let statusToken = statusToken { endStatus(token: statusToken) } }
 
         let startedAt = Date()
-        for (index, url) in unknownComicFiles.enumerated() {
-            if let statusToken = statusToken, unknownComicFiles.count > 1 {
-                updateStatus(localizedProgress("Aggiungo %@ di %@…", index + 1, unknownComicFiles.count), token: statusToken)
+        for (index, file) in unknownFiles.enumerated() {
+            if let statusToken = statusToken, unknownFiles.count > 1 {
+                updateStatus(localizedProgress("Aggiungo %@ di %@…", index + 1, unknownFiles.count), token: statusToken)
             }
-            guard let format = ComicFormat(fileExtension: url.pathExtension) else { continue }
-            registerComic(relativePath: url.lastPathComponent, format: format, into: context, saveImmediately: unknownComicFiles.count == 1)
+            guard let format = ComicFormat(fileExtension: file.url.pathExtension) else { continue }
+            registerComic(
+                relativePath: file.url.lastPathComponent, format: format, storedOnDevice: file.storedOnDevice,
+                into: context, saveImmediately: unknownFiles.count == 1
+            )
         }
-        if unknownComicFiles.count > 1 {
+        if unknownFiles.count > 1 {
             context.performAndWait { try? context.save() }
         }
 
@@ -659,9 +770,9 @@ final class LibraryViewModel: ObservableObject {
         if revertedRemoteCount > 0 {
             DiagnosticLog.log("Rebuild library: \(revertedRemoteCount) fumetti remoti senza file tornati segnaposto (si riscaricano all'apertura)")
         }
-        if removedCount > 0 || !unknownComicFiles.isEmpty {
+        if removedCount > 0 || !unknownFiles.isEmpty {
             let elapsed = Self.formatted(duration: Date().timeIntervalSince(startedAt))
-            DiagnosticLog.log("Rebuild library: rimossi \(removedCount), ritrovati \(unknownComicFiles.count) in \(elapsed)")
+            DiagnosticLog.log("Rebuild library: rimossi \(removedCount), ritrovati \(unknownFiles.count) in \(elapsed)")
         }
         if deferredMissingCount > 0 {
             DiagnosticLog.log("Rebuild library: \(deferredMissingCount) fumetti senza file né su iCloud, rimozione rimandata (aggiunti da poco o mancanti da meno di 30 minuti)")
@@ -669,6 +780,10 @@ final class LibraryViewModel: ObservableObject {
         if keptCloudOnlyCount > 0 {
             DiagnosticLog.log("Rebuild library: tenuti \(keptCloudOnlyCount) presenti su iCloud ma non in locale (non cancellati)")
         }
+        if keptUnreachableCount > 0, keptUnreachableCount != lastKeptUnreachableCount {
+            DiagnosticLog.log("Rebuild library: \(keptUnreachableCount) fumetti iCloud di altri dispositivi tenuti e nascosti (iCloud Drive non disponibile qui)")
+        }
+        lastKeptUnreachableCount = keptUnreachableCount
 
         deduplicateComics(in: context)
         backfillSeriesNames(in: context)

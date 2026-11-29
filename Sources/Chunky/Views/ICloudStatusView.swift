@@ -64,11 +64,14 @@ struct ICloudStatusSections: View {
                 }
             }
             Section(
-                footer: Text(
-                    isActive
-                        ? "I fumetti importati vengono salvati nel container iCloud dell'app e sincronizzati automaticamente su tutti i tuoi dispositivi."
-                        : "Attiva iCloud Drive nelle Impostazioni di sistema per sincronizzare la libreria tra i tuoi dispositivi. I fumetti restano comunque salvati localmente su questo dispositivo."
-                )
+                footer: Text(AppLocalization.localizedString(
+                    !isActive
+                        ? "Attiva iCloud Drive nelle Impostazioni di sistema per sincronizzare la libreria tra i tuoi dispositivi. I fumetti restano comunque salvati localmente su questo dispositivo."
+                        : LibraryStorage.preferredLocation == .device
+                            ? "I nuovi fumetti vengono salvati su questo dispositivo, come scelto in Posizione dei fumetti: non usano spazio iCloud e non si sincronizzano. Quelli già in iCloud Drive restano sincronizzati."
+                            : "I fumetti importati vengono salvati nel container iCloud dell'app e sincronizzati automaticamente su tutti i tuoi dispositivi.",
+                    comment: "iCloud status footer: where imported comics are saved"
+                ))
             ) { EmptyView() }
             Section(
                 footer: Text("Invia subito i progressi di lettura di questo dispositivo e scarica quelli degli altri.")

@@ -50,6 +50,21 @@ struct LibrarySourcesTests {
         #expect(LibrarySources.filter(all, selection: .reading, includeRemoteInAll: false) == [comics.reading])
     }
 
+    @Test("I fumetti sul dispositivo hanno la loro pagina e restano in «Tutti»")
+    func devicePage() throws {
+        let context = try TestStore.makeContext()
+        let comics = makeComics(in: context)
+        let device = ComicEntity.create(
+            title: "Tex 700", seriesName: "Tex", relativePath: "Tex 700.cbz", format: .cbz,
+            storedOnDevice: true, in: context
+        )
+        let all = [comics.cloud, comics.nas, comics.reading, device]
+
+        #expect(LibrarySources.filter(all, selection: .device, includeRemoteInAll: false) == [device])
+        #expect(LibrarySources.filter(all, selection: .source(nil), includeRemoteInAll: false) == [comics.cloud])
+        #expect(Set(LibrarySources.filter(all, selection: .all, includeRemoteInAll: false)) == [comics.cloud, device])
+    }
+
     @Test("La pagina di una sorgente mostra solo i suoi fumetti")
     func sourcePages() throws {
         let context = try TestStore.makeContext()

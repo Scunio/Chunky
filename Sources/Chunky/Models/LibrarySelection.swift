@@ -14,6 +14,8 @@ enum LibrarySelection: Hashable {
     case group(String)
     /// `nil` = the iCloud library, otherwise the remote account with that id.
     case source(UUID?)
+    /// The comics kept on this device only (`ComicEntity.isStoredOnDevice`), not in iCloud Drive.
+    case device
 
     var groupTitle: String? {
         if case .group(let title) = self { return title }

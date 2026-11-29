@@ -125,6 +125,7 @@ struct LibraryView: View {
         case .reading: return AppLocalization.localizedString("In lettura", comment: "Now reading library view")
         case .group(let title): return title
         case .source(nil): return "iCloud Drive"
+        case .device: return AppLocalization.localizedString("Su questo dispositivo", comment: "Library source: comics kept on this device")
         case .source(let id?): return account(withID: id)?.name ?? AppLocalization.localizedString("Account", comment: "Remote account fallback title")
         }
     }
@@ -783,13 +784,16 @@ struct LibraryView: View {
     /// accounts and nothing to choose.
     @ViewBuilder
     private var sourcesMenu: some View {
-        if !accounts.isEmpty || includeRemoteInAll || isDownloadedOnly {
+        if !accounts.isEmpty || includeRemoteInAll || isDownloadedOnly || hasDeviceAndICloudComics {
             Menu {
                 #if os(iOS)
                 if usesSourceMenuPicker {
                     Picker("Sorgente", selection: iOSSourceBinding) {
                         Label("Libreria", systemImage: "books.vertical").tag(LibrarySelection?.none)
                         Label("iCloud Drive", systemImage: "icloud").tag(LibrarySelection?.some(.source(nil)))
+                        if comics.contains(where: \.isStoredOnDevice) {
+                            Label("Su questo dispositivo", systemImage: "internaldrive").tag(LibrarySelection?.some(.device))
+                        }
                         ForEach(accounts) { account in
                             Label(account.name ?? "Account", systemImage: account.kind.systemImage)
                                 .tag(LibrarySelection?.some(.source(account.id)))
@@ -819,6 +823,12 @@ struct LibraryView: View {
             }
             .accessibilityIdentifier("library.sourcesMenu")
         }
+    }
+
+    /// Comics both in iCloud Drive and on this device: two sources to pick from, even with no account.
+    private var hasDeviceAndICloudComics: Bool {
+        comics.contains(where: \.isStoredOnDevice)
+            && comics.contains { $0.sourceAccountID == nil && !$0.isStoredOnDevice }
     }
 
     #if os(iOS)

@@ -251,9 +251,10 @@ private struct LibrarySettingsTab: View {
                 // (~/Library/Containers/com.scunio.Chunky/...), which nobody finds on their own in
                 // Finder: a direct way to get there, instead of leaving it hidden.
                 Button("Mostra la cartella della libreria nel Finder") {
-                    RevealInFinder.reveal(LibraryStorage.rootFolderURL())
+                    RevealInFinder.reveal(LibraryStorage.storesNewComicsOnDevice ? LibraryStorage.deviceRootURL : LibraryStorage.rootFolderURL())
                 }
             }
+            LibraryLocationSection()
             ICloudStatusSections()
             RebuildLibrarySection()
         }

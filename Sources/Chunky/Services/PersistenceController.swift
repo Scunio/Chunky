@@ -83,7 +83,7 @@ struct PersistenceController {
         }
 
         let bridge = loadVersion("Chunky 3.5")
-        let current = loadVersion("Chunky 4")
+        let coverTarget = loadVersion("Chunky 4")
 
         // Checksums in a lightweight stage are an ordered model history, not a list of
         // alternative source models. Keep every released lightweight version in sequence;
@@ -101,13 +101,13 @@ struct PersistenceController {
             model: bridge,
             versionChecksum: checksum("Chunky 3.5")
         )
-        let currentReference = NSManagedObjectModelReference(
-            model: current,
+        let coverTargetReference = NSManagedObjectModelReference(
+            model: coverTarget,
             versionChecksum: checksum("Chunky 4")
         )
         let copyCoverData = NSCustomMigrationStage(
             migratingFrom: bridgeReference,
-            to: currentReference
+            to: coverTargetReference
         )
         copyCoverData.label = "Chunky 3.5–4: migrate covers into SQLite"
         copyCoverData.willMigrateHandler = { migrationManager, _ in
@@ -154,7 +154,16 @@ struct PersistenceController {
             }
         }
 
-        return NSStagedMigrationManager([historicalLightweightVersions, copyCoverData])
+        // Chunky 5 only adds `storedOnDevice` (optional, nil by default): a plain lightweight step
+        // after the cover stage, so a version-4 store and every older one end on the same model.
+        // Only the new checksum: "Chunky 4" is already the cover stage's destination, and a
+        // checksum listed in two stages makes the manager throw ("Duplicate version checksums").
+        let deviceLocalFlag = NSLightweightMigrationStage([
+            checksum("Chunky 5")
+        ])
+        deviceLocalFlag.label = "Chunky 4–5: storedOnDevice"
+
+        return NSStagedMigrationManager([historicalLightweightVersions, copyCoverData, deviceLocalFlag])
     }
 
     init(inMemory: Bool = false, uiTesting: Bool = false) {

@@ -150,6 +150,12 @@ enum RemoteProgressSync {
             }
             return result
         }
+        // Kept on this device only: there is no "same comic" anywhere else, and its file name
+        // could match a *different* iCloud comic on another device, which would then trade
+        // progress with it under the iCloud-library key.
+        if comic.isStoredOnDevice {
+            return []
+        }
         // iCloud-library comic: no account to resolve, `relativePath` is the key.
         guard let relativePath = comic.relativePath, !relativePath.isEmpty else {
             logUnsyncableOnce(comic, reason: "percorso del file vuoto")
@@ -1056,7 +1062,11 @@ enum RemoteProgressSync {
             in context: NSManagedObjectContext
         ) -> LocalApplyOutcome {
             let request = ComicEntity.fetchRequest()
-            request.predicate = NSPredicate(format: "relativePath == %@", recordPath)
+            // Never a comic kept on this device: same name, different file (see `snapshots(of:)`).
+            request.predicate = NSCompoundPredicate(andPredicateWithSubpredicates: [
+                NSPredicate(format: "relativePath == %@", recordPath),
+                ComicEntity.notStoredOnDevicePredicate
+            ])
             guard let comics = try? context.fetch(request), !comics.isEmpty else {
                 DiagnosticLog.log("RemoteProgress: nessun fumetto con percorso \"\(recordPath)\"")
                 return .noMatchingComic

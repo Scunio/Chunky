@@ -29,8 +29,13 @@ enum LibrarySources {
         case .group(let title):
             let pool = includeRemoteInAll ? comics : comics.filter { $0.sourceAccountID == nil }
             return pool.filter { ($0.seriesName ?? LibraryGrouping.ungroupedTitle) == title }
+        case .source(nil):
+            // The iCloud library: comics kept on this device have their own page.
+            return comics.filter { $0.sourceAccountID == nil && !$0.isStoredOnDevice }
         case .source(let accountID):
             return comics.filter { $0.sourceAccountID == accountID }
+        case .device:
+            return comics.filter(\.isStoredOnDevice)
         }
     }
 

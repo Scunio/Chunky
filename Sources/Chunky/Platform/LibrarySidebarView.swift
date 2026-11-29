@@ -39,7 +39,15 @@ struct LibrarySidebarView: View {
     private var readingCount: Int { comics.filter(LibrarySources.isReading).count }
 
     private func count(forAccount id: UUID?) -> Int {
-        comics.filter { $0.sourceAccountID == id }.count
+        LibrarySources.filter(comics, selection: .source(id), includeRemoteInAll: true).count
+    }
+
+    private var deviceCount: Int { comics.filter(\.isStoredOnDevice).count }
+
+    /// Sources are worth listing when there's more than one: a remote account, or comics both in
+    /// iCloud Drive and on this device. With a single one they'd repeat "Tutti".
+    private var showsSources: Bool {
+        !accounts.isEmpty || (deviceCount > 0 && count(forAccount: nil) > 0)
     }
 
     /// iOS's `List` takes only an optional single selection; tapping never clears it here.
@@ -50,7 +58,7 @@ struct LibrarySidebarView: View {
     var body: some View {
         List(selection: listSelection) {
             librarySection
-            if !accounts.isEmpty { sourcesSection }
+            if showsSources { sourcesSection }
             // The same sections as the grid (including "Other Comics" when present):
             // hiding it here would still leave it visible as a header in the
             // grid, misaligning sidebar and content instead of simplifying anything.
@@ -82,7 +90,10 @@ struct LibrarySidebarView: View {
         }
         .onChange(of: accounts.compactMap(\.id)) { _, ids in
             if case .source(let id?) = selection, !ids.contains(id) { selection = .all }
-            if case .source(nil) = selection, ids.isEmpty { selection = .all }
+            if case .source(nil) = selection, ids.isEmpty, deviceCount == 0 { selection = .all }
+        }
+        .onChange(of: deviceCount) { _, count in
+            if selection == .device, count == 0 { selection = .all }
         }
     }
 
@@ -109,10 +120,18 @@ struct LibrarySidebarView: View {
 
     private var sourcesSection: some View {
         Section("Sorgenti") {
-            Label("iCloud Drive", systemImage: "icloud")
-                .badge(count(forAccount: nil))
-                .tag(LibrarySelection.source(nil))
-                .accessibilityIdentifier("sidebar.source.icloud")
+            if count(forAccount: nil) > 0 || deviceCount == 0 {
+                Label("iCloud Drive", systemImage: "icloud")
+                    .badge(count(forAccount: nil))
+                    .tag(LibrarySelection.source(nil))
+                    .accessibilityIdentifier("sidebar.source.icloud")
+            }
+            if deviceCount > 0 {
+                Label("Su questo dispositivo", systemImage: "internaldrive")
+                    .badge(deviceCount)
+                    .tag(LibrarySelection.device)
+                    .accessibilityIdentifier("sidebar.source.device")
+            }
             ForEach(accounts) { account in
                 sourceRow(for: account)
             }

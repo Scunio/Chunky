@@ -1,9 +1,17 @@
 import Foundation
 
-/// Manages the physical folder into which imported comics are copied.
-/// If the user has iCloud Drive active, it uses the app's ubiquity container (files
-/// automatically sync across all devices); otherwise it falls back to the
-/// sandbox's local Documents folder.
+/// Manages the physical folders into which imported comics are copied.
+///
+/// Two folders, two kinds of comics:
+/// - the **shared library** (`rootFolderURL()`): the app's iCloud Drive container when iCloud Drive
+///   is active (files sync to every device, records travel via CloudKit), otherwise the sandbox's
+///   Documents folder;
+/// - the **device library** (`deviceRootURL`): the sandbox's Documents folder, for comics the user
+///   keeps "Su questo dispositivo" (`ComicEntity.isStoredOnDevice`). Their records live in the
+///   never-mirrored "Local" store, so they exist on this device only and use no iCloud space.
+///
+/// `preferredLocation` (per device) decides where *new* comics go; `LibraryLocationMover` moves
+/// existing ones between the two.
 enum LibraryStorage {
     private static let ubiquityContainerID = "iCloud.com.scunio.Chunky"
     private static let comicsFolderName = "Comics"
@@ -100,6 +108,8 @@ enum LibraryStorage {
         #if !os(tvOS)
         DispatchQueue.global(qos: .utility).async {
             _ = isICloudAvailable
+            // Also resolves the root, which settles `LibraryVisibility` before the lists need it.
+            _ = rootFolderURL()
         }
         #endif
     }
@@ -143,6 +153,56 @@ enum LibraryStorage {
         rootFolderLock.unlock()
         return rootIsUbiquitous == isICloudAvailable
         #endif
+    }
+
+    // MARK: - Where new comics go
+
+    /// Where the user wants the library: in iCloud Drive (synced) or only on this device.
+    enum Location: String, CaseIterable {
+        case iCloud
+        case device
+    }
+
+    /// Per device on purpose (UserDefaults, never iCloud KVS): an iPhone short on iCloud space
+    /// can keep its comics locally while the Mac keeps using iCloud Drive.
+    static let locationPreferenceKey = "libraryLocation"
+
+    static var preferredLocation: Location {
+        get {
+            Location(rawValue: UserDefaults.standard.string(forKey: locationPreferenceKey) ?? "") ?? .iCloud
+        }
+        set {
+            UserDefaults.standard.set(newValue.rawValue, forKey: locationPreferenceKey)
+        }
+    }
+
+    /// The folder of the comics kept on this device (`ComicEntity.isStoredOnDevice`): the sandbox's
+    /// Documents, the same folder Files/Finder file sharing shows. On tvOS (no Documents, see
+    /// `rootFolderURL()`) and without iCloud it coincides with `rootFolderURL()`.
+    static var deviceRootURL: URL {
+        let url = localDocumentsURL
+        try? FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
+        return url
+    }
+
+    /// True when `rootFolderURL()` currently is the iCloud Drive container. Resolves the root if
+    /// needed (may query the ubiquity daemon: keep it off the main thread at launch).
+    static var sharedRootIsCloud: Bool {
+        if isRunningUITests { return false }
+        #if os(tvOS)
+        return false
+        #else
+        _ = rootFolderURL()
+        rootFolderLock.lock()
+        defer { rootFolderLock.unlock() }
+        return cachedRootIsUbiquitous
+        #endif
+    }
+
+    /// New comics (imports, files dropped in Documents) are kept on this device: the user chose
+    /// so, or there is no iCloud Drive container to put them in (tvOS, iCloud Drive off).
+    static var storesNewComicsOnDevice: Bool {
+        preferredLocation == .device || !sharedRootIsCloud
     }
 
     static func rootFolderURL() -> URL {
@@ -194,6 +254,7 @@ enum LibraryStorage {
         migrateLegacyComicsSubfolderIfNeeded(newRoot: root)
         cachedRootURL = root
         cachedRootIsUbiquitous = isUbiquitous
+        LibraryVisibility.update(sharedRootIsCloud: isUbiquitous)
         return root
     }
 
@@ -218,9 +279,11 @@ enum LibraryStorage {
     /// A free path inside `folder` for a file named `fileName`: if the name is already taken,
     /// it appends a counter ("Topolino 1.cbz"). The single implementation for every place where
     /// a file enters the library, so duplicates behave the same way everywhere.
-    private static func availableDestination(forFileNamed fileName: String, in folder: URL) -> URL {
+    /// `isPresent`, not `fileExists`: in the iCloud container a file evicted from this device
+    /// doesn't "exist" at its logical path, and writing over that name would replace it everywhere.
+    static func availableDestination(forFileNamed fileName: String, in folder: URL) -> URL {
         var destinationURL = folder.appendingPathComponent(fileName)
-        guard FileManager.default.fileExists(atPath: destinationURL.path) else { return destinationURL }
+        guard isPresent(destinationURL) else { return destinationURL }
 
         let baseName = (fileName as NSString).deletingPathExtension
         let ext = (fileName as NSString).pathExtension
@@ -228,7 +291,7 @@ enum LibraryStorage {
         repeat {
             destinationURL = folder.appendingPathComponent("\(baseName) \(suffix).\(ext)")
             suffix += 1
-        } while FileManager.default.fileExists(atPath: destinationURL.path)
+        } while isPresent(destinationURL)
         return destinationURL
     }
 
@@ -264,22 +327,24 @@ enum LibraryStorage {
     }
 
     /// Brings into the library the comics left in the local Documents folder and returns their
-    /// paths relative to the root, ready for registration in Core Data. If the library is
-    /// already that folder (no iCloud) it moves nothing and lists them where they were.
-    /// It doesn't delete or register anything: deduplication against the existing library is
-    /// up to the caller, which knows what's already in Core Data.
-    /// `excluding`: file names (relative paths) left untouched — remote-account downloads.
-    static func adoptFilesDroppedInLocalDocuments(excluding excluded: Set<String> = []) -> [String] {
+    /// paths relative to their root, ready for registration in Core Data. When new comics are kept
+    /// on this device (`storesNewComicsOnDevice`), Documents *is* their folder: nothing moves and
+    /// they are listed where they are, `storedOnDevice` true. Otherwise they move into the iCloud
+    /// container. It doesn't delete or register anything: deduplication against the existing
+    /// library is up to the caller, which knows what's already in Core Data.
+    /// `excluding`: file names (relative paths) left untouched — remote-account downloads and the
+    /// files of comics already kept on this device.
+    static func adoptFilesDroppedInLocalDocuments(excluding excluded: Set<String> = []) -> (paths: [String], storedOnDevice: Bool) {
         let inbox = localDocumentsURL
-        let root = rootFolderURL()
         let files = (try? FileManager.default.contentsOfDirectory(at: inbox, includingPropertiesForKeys: [.contentModificationDateKey])) ?? []
         let comicFiles = files.filter {
             ComicFormat(fileExtension: $0.pathExtension) != nil && !isBeingWritten($0)
                 && !excluded.contains($0.lastPathComponent)
         }
 
-        guard inbox.standardizedFileURL != root.standardizedFileURL else {
-            return comicFiles.map { $0.lastPathComponent }
+        let root = rootFolderURL()
+        guard !storesNewComicsOnDevice, inbox.standardizedFileURL != root.standardizedFileURL else {
+            return (comicFiles.map { $0.lastPathComponent }, true)
         }
 
         var adopted: [String] = []
@@ -292,11 +357,19 @@ enum LibraryStorage {
                 DiagnosticLog.log("Impossibile spostare in libreria \"\(file.lastPathComponent)\": \(error.localizedDescription)")
             }
         }
-        return adopted
+        return (adopted, false)
     }
 
+    /// A file of the shared library (iCloud Drive container, or Documents without iCloud).
     static func fileURL(forRelativePath relativePath: String) -> URL {
         rootFolderURL().appendingPathComponent(relativePath)
+    }
+
+    /// A file of the shared library, or of the device library when `storedOnDevice`.
+    static func fileURL(forRelativePath relativePath: String, storedOnDevice: Bool) -> URL {
+        storedOnDevice
+            ? deviceRootURL.appendingPathComponent(relativePath)
+            : fileURL(forRelativePath: relativePath)
     }
 
     // MARK: - Remote-account downloads
@@ -340,9 +413,9 @@ enum LibraryStorage {
     /// used where they are, never moved: they are in the iCloud container, and moving them
     /// out would delete them on every other device too (where a rebuild may already have
     /// registered them as local comics).
-    static func fileURL(forRelativePath relativePath: String, sourceAccountID: UUID?) -> URL {
+    static func fileURL(forRelativePath relativePath: String, sourceAccountID: UUID?, storedOnDevice: Bool = false) -> URL {
         guard let sourceAccountID, !relativePath.isEmpty else {
-            return fileURL(forRelativePath: relativePath)
+            return fileURL(forRelativePath: relativePath, storedOnDevice: storedOnDevice)
         }
         let cached = remoteCacheFileURL(relativePath: relativePath, accountID: sourceAccountID)
         if FileManager.default.fileExists(atPath: cached.path) { return cached }
@@ -377,18 +450,20 @@ enum LibraryStorage {
         FileManager.default.fileExists(atPath: url.path) || FileManager.default.isUbiquitousItem(at: url)
     }
 
-    /// Copies a file chosen by the user (via file importer / document picker) into the library,
-    /// handling any duplicate names, and returns the relative path saved in the model.
-    static func importFile(from sourceURL: URL) throws -> String {
+    /// Copies a file chosen by the user (via file importer / document picker) into the library —
+    /// the iCloud container or this device's folder, see `storesNewComicsOnDevice` — handling any
+    /// duplicate names, and returns the relative path saved in the model and which folder it's in.
+    static func importFile(from sourceURL: URL) throws -> (relativePath: String, storedOnDevice: Bool) {
         let needsSecurityScope = sourceURL.startAccessingSecurityScopedResource()
         defer {
             if needsSecurityScope { sourceURL.stopAccessingSecurityScopedResource() }
         }
 
-        let root = rootFolderURL()
+        let onDevice = storesNewComicsOnDevice
+        let root = onDevice ? deviceRootURL : rootFolderURL()
         let destinationURL = availableDestination(forFileNamed: sourceURL.lastPathComponent, in: root)
         try FileManager.default.copyItem(at: sourceURL, to: destinationURL)
-        return destinationURL.lastPathComponent
+        return (destinationURL.lastPathComponent, onDevice)
     }
 
     /// Reserves a library-relative path for a file that doesn't exist locally yet (a remote
@@ -464,11 +539,12 @@ enum LibraryStorage {
         if let downloadError = downloadError { throw downloadError }
     }
 
-    /// Includes or excludes the library folder from iCloud/iTunes backups. Relevant only
-    /// when falling back to the local folder (without iCloud Drive active; the iCloud one is already
-    /// handled by sync itself).
+    /// Includes or excludes this device's library folder (Documents) from iCloud/iTunes/Time
+    /// Machine backups. The iCloud container is never part of a device backup anyway; Documents is,
+    /// and a library kept on the device would otherwise count against the iCloud quota through the
+    /// backup — the very thing keeping it on the device is meant to avoid.
     static func setExcludedFromBackup(_ excluded: Bool) {
-        var url = rootFolderURL()
+        var url = deviceRootURL
         var resourceValues = URLResourceValues()
         resourceValues.isExcludedFromBackup = excluded
         try? url.setResourceValues(resourceValues)
@@ -520,5 +596,39 @@ private final class UbiquitousDownloadObserver: NSObject {
             onProgress(1)
             onFinish(nil)
         }
+    }
+}
+
+/// The folders one library scan judges files against, resolved once per pass so a scan never mixes
+/// two answers. Injectable: unit tests have no ubiquity container, so they stand in a plain folder
+/// for "iCloud" to exercise the iCloud branch.
+struct LibraryRoots {
+    /// Folder of the shared library (`LibraryStorage.rootFolderURL()`).
+    var shared: URL
+    /// `shared` is the iCloud Drive container: its files reach every device. False on tvOS and with
+    /// iCloud Drive off, where shared comics synced from other devices have no file here, ever.
+    var sharedIsCloud: Bool
+    /// The cached `shared` agrees with the current iCloud availability (see
+    /// `LibraryStorage.isRootConsistentWithICloudAvailability`): only then can absences be trusted.
+    var sharedIsConsistent: Bool
+    /// This device's own folder (`LibraryStorage.deviceRootURL`).
+    var device: URL
+    /// New comics go to `device` (`LibraryStorage.storesNewComicsOnDevice`).
+    var importsToDevice: Bool
+
+    static var current: LibraryRoots {
+        let sharedIsCloud = LibraryStorage.sharedRootIsCloud
+        return LibraryRoots(
+            shared: LibraryStorage.rootFolderURL(),
+            sharedIsCloud: sharedIsCloud,
+            sharedIsConsistent: LibraryStorage.isRootConsistentWithICloudAvailability,
+            device: LibraryStorage.deviceRootURL,
+            importsToDevice: LibraryStorage.preferredLocation == .device || !sharedIsCloud
+        )
+    }
+
+    /// The two folders are one (no iCloud Drive: the shared root falls back to Documents).
+    var sharesFolder: Bool {
+        shared.standardizedFileURL == device.standardizedFileURL
     }
 }
