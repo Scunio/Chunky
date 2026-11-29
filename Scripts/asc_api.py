@@ -11,6 +11,10 @@ Commands:
       Upload one or more screenshots, appended to the set for displayType
       (e.g. APP_IPHONE_67, APP_IPAD_PRO_3GEN_129, APP_DESKTOP). Creates the
       set if it doesn't exist yet.
+  create-version <platform> <version>   Create a new appStoreVersion (IOS|MAC_OS|TV_OS); Apple
+      copies the previous version's metadata, "What's New" starts empty
+  attach-build <platform> <version> <buildNumber>   Select the uploaded build for a version
+  submit-review <platform> <version>   Send a version (with its build) to App Review
   sales [from] [to]                  Downloads from the daily sales reports, per app and per month
       (first downloads, redownloads, updates, in-app purchases). Dates are YYYY-MM-DD,
       Pacific time like the reports; defaults to the last 30 available days.
@@ -323,12 +327,88 @@ def cmd_sales(start=None, end=None):
         print("tipi non classificati: " + ", ".join(f"{t} {n}" for t, n in other.most_common()))
 
 
+def cmd_create_version(platform, version_string):
+    app_id = get_app_id()
+    existing, _ = get_version(app_id, platform, version_string)
+    if existing is not None:
+        print(f"ok: {version_string} ({platform}) esiste già, stato {existing['attributes']['appStoreState']}")
+        return
+    res = call("POST", "/appStoreVersions", {
+        "data": {
+            "type": "appStoreVersions",
+            "attributes": {"platform": platform, "versionString": version_string},
+            "relationships": {"app": {"data": {"type": "apps", "id": app_id}}},
+        }
+    })
+    print(f"ok: creata {version_string} ({platform}), id {res['data']['id']}")
+
+
+def find_build(app_id, platform, build_number):
+    res = call(
+        "GET",
+        f"/builds?filter[app]={app_id}&filter[version]={build_number}"
+        f"&filter[preReleaseVersion.platform]={platform}",
+    )
+    items = res.get("data", [])
+    if not items:
+        sys.exit(f"error: build {build_number} ({platform}) non trovata")
+    build = items[0]
+    state = build["attributes"]["processingState"]
+    if state != "VALID":
+        sys.exit(f"error: build {build_number} non ancora utilizzabile (stato {state})")
+    return build
+
+
+def cmd_attach_build(platform, version_string, build_number):
+    app_id = get_app_id()
+    version, _ = get_version(app_id, platform, version_string)
+    if version is None:
+        sys.exit(f"error: versione {version_string} ({platform}) non trovata")
+    build = find_build(app_id, platform, build_number)
+    call(
+        "PATCH",
+        f"/appStoreVersions/{version['id']}/relationships/build",
+        {"data": {"type": "builds", "id": build["id"]}},
+    )
+    print(f"ok: build {build_number} collegata a {version_string} ({platform})")
+
+
+def cmd_submit_review(platform, version_string):
+    app_id = get_app_id()
+    version, _ = get_version(app_id, platform, version_string)
+    if version is None:
+        sys.exit(f"error: versione {version_string} ({platform}) non trovata")
+    submission = call("POST", "/reviewSubmissions", {
+        "data": {
+            "type": "reviewSubmissions",
+            "attributes": {"platform": platform},
+            "relationships": {"app": {"data": {"type": "apps", "id": app_id}}},
+        }
+    })["data"]
+    call("POST", "/reviewSubmissionItems", {
+        "data": {
+            "type": "reviewSubmissionItems",
+            "relationships": {
+                "reviewSubmission": {"data": {"type": "reviewSubmissions", "id": submission["id"]}},
+                "appStoreVersion": {"data": {"type": "appStoreVersions", "id": version["id"]}},
+            },
+        }
+    })
+    call("PATCH", f"/reviewSubmissions/{submission['id']}", {
+        "data": {"type": "reviewSubmissions", "id": submission["id"], "attributes": {"submitted": True}}
+    })
+    print(f"ok: {version_string} ({platform}) inviata in revisione")
+
+
 COMMANDS = {
     "sales": cmd_sales,
     "get-version": cmd_get_version,
     "set-notes": cmd_set_notes,
     "set-description": cmd_set_description,
     "upload-screenshots": cmd_upload_screenshots,
+    "create-version": cmd_create_version,
+    "attach-build": cmd_attach_build,
+    "submit-review": cmd_submit_review,
 }
 
 
