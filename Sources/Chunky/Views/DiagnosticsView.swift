@@ -76,7 +76,7 @@ struct DiagnosticsSections: View {
                 }
                 .disabled(fullLogText.isEmpty)
                 if #available(iOS 16, macOS 13, *) {
-                    ShareLink(item: fullLogText.isEmpty ? "Nessun log." : fullLogText, preview: SharePreview("chunky-log.txt"))
+                    ShareLink(item: fullLogText.isEmpty ? AppLocalization.localizedString("Nessun log.", comment: "Empty diagnostics log") : fullLogText, preview: SharePreview("chunky-log.txt"))
                         .disabled(fullLogText.isEmpty)
                 }
                 #endif
@@ -97,7 +97,7 @@ struct DiagnosticsSections: View {
     /// Copia negli appunti di sistema (best practice per target vecchi: ShareLink
     /// richiede iOS 16+, la copia funziona ovunque).
     private func copyLog() {
-        let text = fullLogText.isEmpty ? "Nessun log." : fullLogText
+        let text = fullLogText.isEmpty ? AppLocalization.localizedString("Nessun log.", comment: "Empty diagnostics log") : fullLogText
         #if os(macOS)
         NSPasteboard.general.clearContents()
         NSPasteboard.general.setString(text, forType: .string)

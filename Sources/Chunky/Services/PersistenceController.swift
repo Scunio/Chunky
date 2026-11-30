@@ -347,6 +347,9 @@ enum PersistenceLoadError: LocalizedError {
     case timedOut
 
     var errorDescription: String? {
-        "Il caricamento della libreria ha impiegato troppo tempo, probabilmente per un problema di rete con iCloud. Riprova."
+        AppLocalization.localizedString(
+            "Il caricamento della libreria ha impiegato troppo tempo, probabilmente per un problema di rete con iCloud. Riprova.",
+            comment: "Library load timed out"
+        )
     }
 }

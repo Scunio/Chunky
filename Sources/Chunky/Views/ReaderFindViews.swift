@@ -136,8 +136,9 @@ struct ReaderFindView: View {
         .contentShape(Rectangle())
     }
 
+    /// `text` is an Italian source key: `Text(String)` would show it verbatim.
     private func message(_ text: String) -> some View {
-        Text(text)
+        Text(LocalizedStringKey(text))
             .font(.footnote)
             .foregroundColor(.secondary)
             .multilineTextAlignment(.center)

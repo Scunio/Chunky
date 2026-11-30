@@ -163,7 +163,10 @@ final class SafeManagedObjectResults<Object: NSManagedObject>: ObservableObject 
             let error = fetchError ?? NSError(
                 domain: "com.scunio.chunky.coredata-fetch",
                 code: 2,
-                userInfo: [NSLocalizedDescriptionKey: "Core Data non ha restituito i dati richiesti."]
+                userInfo: [NSLocalizedDescriptionKey: AppLocalization.localizedString(
+                    "Core Data non ha restituito i dati richiesti.",
+                    comment: "Library fetch returned nothing"
+                )]
             )
             self.error = error
             DiagnosticLog.log("Fetch Core Data intercettata: \((error as NSError).localizedDescription) \((error as NSError).userInfo)")

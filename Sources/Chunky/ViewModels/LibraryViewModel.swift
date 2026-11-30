@@ -557,7 +557,7 @@ final class LibraryViewModel: ObservableObject {
         // Atomico con l'accodamento (vedi `enqueueShowingStatus`): un banner creato
         // per un trigger poi accorpato non verrebbe mai spento.
         let backgroundContext = sharedScanContext(for: context)
-        enqueueShowingStatus(.rebuild, "Ricostruzione libreria…") { [weak self] in
+        enqueueShowingStatus(.rebuild, AppLocalization.localizedString("Ricostruzione libreria…", comment: "Library rebuild progress")) { [weak self] in
             guard let self else { return }
             self.pendingLock.lock()
             let bypass = self.pendingUserInitiatedRebuild

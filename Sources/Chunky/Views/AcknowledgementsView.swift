@@ -4,7 +4,7 @@ struct AcknowledgementsView: View {
     private var text: String {
         guard let url = Bundle.main.url(forResource: "Acknowledgements", withExtension: "md"),
               let content = try? String(contentsOf: url, encoding: .utf8) else {
-            return "Licenze non disponibili."
+            return AppLocalization.localizedString("Licenze non disponibili.", comment: "Acknowledgements file missing")
         }
         return content
     }

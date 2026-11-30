@@ -132,11 +132,8 @@ struct ComicInfoSheet: View {
                         Button {
                             protectionRequest = ProtectionRequest(kind: isProtected ? .unprotect : .protect, comics: [comic])
                         } label: {
-                            // Through `AppLocalization`: `actionLabel` shows its `String` verbatim on iOS/macOS.
                             actionLabel(
-                                isProtected
-                                    ? AppLocalization.localizedString("Rimuovi protezione", comment: "Comic protection action")
-                                    : AppLocalization.localizedString("Proteggi con codice", comment: "Comic protection action"),
+                                isProtected ? "Rimuovi protezione" : "Proteggi con codice",
                                 systemImage: isProtected ? "lock.open" : "lock"
                             )
                         }
@@ -150,12 +147,13 @@ struct ComicInfoSheet: View {
     /// tvOS renders `Label`'s icon and title with zero gap between them in list rows;
     /// an explicit layout keeps a readable spacing there while iOS/macOS keep the
     /// system label with its own metrics.
+    /// `title` is an Italian source key, like `row`'s `label`: `Text(String)` would show it verbatim.
     private func actionLabel(_ title: String, systemImage: String) -> some View {
         #if os(tvOS)
         tvOSRowLabel(title, systemImage: systemImage)
         #else
         Label {
-            Text(title)
+            Text(LocalizedStringKey(title))
         } icon: {
             Image(systemName: systemImage)
         }
@@ -164,7 +162,7 @@ struct ComicInfoSheet: View {
 
     private func row(_ label: String, _ value: String) -> some View {
         HStack {
-            Text(label)
+            Text(LocalizedStringKey(label))
                 .foregroundColor(.secondary)
             Spacer()
             Text(value)
