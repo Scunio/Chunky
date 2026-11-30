@@ -6,7 +6,12 @@ import SwiftUI
 struct ContentView: View {
     #if !os(tvOS)
     @State private var selection: LibrarySelection = .all
-    @State private var columnVisibility: NavigationSplitViewVisibility = .all
+    /// Open or closed as it was left: closing the sidebar to read the grid full width and
+    /// finding it open again at every launch was a chore. Only the user's choice is kept
+    /// (closed = `.detailOnly`); anything else opens it as before.
+    @State private var columnVisibility: NavigationSplitViewVisibility =
+        UserDefaults.standard.bool(forKey: ContentView.sidebarCollapsedKey) ? .detailOnly : .all
+    static let sidebarCollapsedKey = "sidebarCollapsed"
     #endif
     #if os(iOS)
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
@@ -269,6 +274,7 @@ struct ContentView: View {
                 .navigationSplitViewColumnWidth(min: 520, ideal: 900)
         }
         .navigationSplitViewStyle(.balanced)
+        .onChange(of: columnVisibility) { _, visibility in rememberSidebar(visibility) }
         #elseif os(tvOS)
         TVRootTabView()
         #else
@@ -282,6 +288,7 @@ struct ContentView: View {
                     LibraryView(selection: selection)
                 }
             }
+            .onChange(of: columnVisibility) { _, visibility in rememberSidebar(visibility) }
         } else {
             NavigationStack {
                 LibraryView()
@@ -290,6 +297,14 @@ struct ContentView: View {
         #endif
     }
 }
+
+#if !os(tvOS)
+private extension ContentView {
+    func rememberSidebar(_ visibility: NavigationSplitViewVisibility) {
+        UserDefaults.standard.set(visibility == .detailOnly, forKey: Self.sidebarCollapsedKey)
+    }
+}
+#endif
 
 #Preview {
     let controller = PersistenceController(inMemory: true)
