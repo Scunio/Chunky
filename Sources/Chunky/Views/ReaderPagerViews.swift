@@ -42,6 +42,7 @@ struct PageTurnPager<Content: View>: UIViewControllerRepresentable {
         pager.delegate = context.coordinator
         pager.dataSource = interactiveSwipe ? context.coordinator : nil
         pager.setViewControllers([context.coordinator.controller(for: selection)], direction: .forward, animated: false)
+        context.coordinator.pager = pager
         return pager
     }
 
@@ -120,12 +121,45 @@ struct PageTurnPager<Content: View>: UIViewControllerRepresentable {
         var lastRefreshedSelection: Int
         var resetToken: PagerResetToken
         private var controllers: [Int: UIHostingController<Content>] = [:]
+        weak var pager: UIPageViewController?
+        private var lifecycleObservers: [any NSObjectProtocol] = []
 
         init(_ parent: PageTurnPager) {
             self.parent = parent
             self.currentIndex = parent.selection
             self.lastRefreshedSelection = parent.selection
             self.resetToken = parent.resetToken
+            super.init()
+            let center = NotificationCenter.default
+            lifecycleObservers = [
+                center.addObserver(forName: UIApplication.didEnterBackgroundNotification, object: nil, queue: .main) { [weak self] _ in
+                    self?.releaseNeighboursForBackground()
+                },
+                center.addObserver(forName: UIApplication.willEnterForegroundNotification, object: nil, queue: .main) { [weak self] _ in
+                    self?.restoreAfterBackground()
+                }
+            ]
+        }
+
+        deinit {
+            lifecycleObservers.forEach(NotificationCenter.default.removeObserver)
+        }
+
+        /// In the background only the visible spread stays: the neighbours the pager keeps ready
+        /// for the swipe (and the others still in `controllers`) each hold a decoded page plus
+        /// its layer, and a suspended app with less memory is the last one iOS ends. Without
+        /// the dataSource the pager drops its preloaded neighbours and asks for none until the
+        /// app is back.
+        private func releaseNeighboursForBackground() {
+            guard let pager, let current = controllers[currentIndex] else { return }
+            controllers = [currentIndex: current]
+            pager.dataSource = nil
+            pager.setViewControllers([current], direction: .forward, animated: false)
+        }
+
+        private func restoreAfterBackground() {
+            guard let pager, parent.interactiveSwipe, pager.dataSource == nil else { return }
+            pager.dataSource = self
         }
 
         func discardCachedControllers() {

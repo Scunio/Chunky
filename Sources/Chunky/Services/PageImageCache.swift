@@ -56,6 +56,7 @@ actor PageImageCache {
     private let maximumEntries: Int
     private var totalCost = 0
     private var memoryWarningObserver: (any NSObjectProtocol)?
+    private var backgroundObserver: (any NSObjectProtocol)?
 
     #if os(macOS)
     /// macOS: a synchronous, main-thread-readable mirror of the pages already processed, so a
@@ -116,6 +117,18 @@ actor PageImageCache {
         ) { [weak self] _ in
             Task { await self?.dropAllButMostRecent() }
         }
+        // In the background a suspended app gets no memory warning before iOS ends it, and it
+        // ends the largest ones first: keeping up to `defaultCostLimit` of decoded pages there
+        // made the open comic disappear after a while with the screen locked. Everything goes:
+        // the visible page is still held by its own view, so coming back shows it at once,
+        // and the others are decoded again on demand.
+        backgroundObserver = NotificationCenter.default.addObserver(
+            forName: UIApplication.didEnterBackgroundNotification,
+            object: nil,
+            queue: nil
+        ) { [weak self] _ in
+            Task { await self?.dropAllButMostRecent(0) }
+        }
         #endif
     }
 
@@ -134,6 +147,9 @@ actor PageImageCache {
     deinit {
         if let memoryWarningObserver {
             NotificationCenter.default.removeObserver(memoryWarningObserver)
+        }
+        if let backgroundObserver {
+            NotificationCenter.default.removeObserver(backgroundObserver)
         }
     }
 

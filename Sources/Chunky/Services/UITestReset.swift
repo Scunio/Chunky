@@ -14,7 +14,8 @@ enum UITestReset {
     private static let defaultsKeys = [
         "appLanguage", "newTrayClearedAt", "parentalLockAutoLockTrigger",
         "parentalLock.enabled", "parentalLock.biometricsEnabled",
-        ProtectedComics.idsKey, ProtectedComics.hintsKey, ProtectedComics.missingSinceKey
+        ProtectedComics.idsKey, ProtectedComics.hintsKey, ProtectedComics.missingSinceKey,
+        "openReaderComic"
     ]
 
     private static let performOnce: Void = {

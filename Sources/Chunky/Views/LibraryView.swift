@@ -41,6 +41,11 @@ struct LibraryView: View {
     // On Mac the reader lives in its own window (see `openComic`); on tvOS it is a root
     // overlay (`TVReaderOverlay`); this state is for iOS's `.fullScreenCover`.
     @State private var selectedComic: ComicEntity?
+    /// The lock closes the reader without the user leaving it: what `OpenReaderMemory` keeps
+    /// must survive that, or the comic wouldn't reopen if the app is ended while locked.
+    @State private var isDismissingReaderForLock = false
+    /// Once per process, not per view: with several iPad windows only one reopens the comic.
+    private static var didRestoreOpenReader = false
     #endif
     #if os(tvOS)
     // tvOS opens a detail screen (cover, metadata, "Leggi") before the reader — a cover tap
@@ -364,6 +369,15 @@ struct LibraryView: View {
             .onChange(of: showsProtectedFilter) { _, shows in
                 if !shows, iOSSourceSelection == .protected { iOSSourceSelection = nil }
             }
+            .modifier(OpenReaderRestoration(
+                selectedComic: selectedComic,
+                isLibraryEmpty: comics.isEmpty,
+                restore: restoreOpenReaderIfNeeded,
+                onReaderClosed: {
+                    if !isDismissingReaderForLock { OpenReaderMemory.forget() }
+                    isDismissingReaderForLock = false
+                }
+            ))
             #endif
             .sheet(isPresented: $isToolsPresented) {
                 ToolsPanelView()
@@ -1344,6 +1358,23 @@ struct LibraryView: View {
         #endif
     }
 
+    #if os(iOS)
+    /// Reopens the comic that was open when iOS ended the app in the background (see
+    /// `OpenReaderMemory`). Not over the lock screen, and not in UI tests that don't ask for it:
+    /// a comic left open by another test would cover the library.
+    private func restoreOpenReaderIfNeeded() {
+        guard !Self.didRestoreOpenReader, !ParentalLock.shared.isLocked, selectedComic == nil, !comics.isEmpty else { return }
+        let arguments = CommandLine.arguments
+        guard !arguments.contains("--uitesting") || arguments.contains("--uitesting-restore-reader") else { return }
+        Self.didRestoreOpenReader = true
+        guard let comic = OpenReaderMemory.rememberedComic(in: comics, context: context) else {
+            OpenReaderMemory.forget()
+            return
+        }
+        selectedComic = comic
+    }
+    #endif
+
     /// Closes everything this view presents above the lock screen (see the `onChange` on
     /// `lock.isLocked`). Without animation: the lock usually fires while the scene is going to
     /// the background, where an animated dismissal may never get to run.
@@ -1352,7 +1383,10 @@ struct LibraryView: View {
         transaction.disablesAnimations = true
         withTransaction(transaction) {
             #if os(iOS)
-            selectedComic = nil
+            if selectedComic != nil {
+                isDismissingReaderForLock = true
+                selectedComic = nil
+            }
             #endif
             isToolsPresented = false
             isAccountsPresented = false
@@ -1938,3 +1972,26 @@ extension UTType {
     .environment(\.managedObjectContext, controller.container.viewContext)
     .environmentObject(LibraryViewModel())
 }
+
+#if os(iOS)
+/// `LibraryView`'s part of `OpenReaderMemory`, in its own modifier so the library's long
+/// modifier chain stays within what the compiler can type-check.
+private struct OpenReaderRestoration: ViewModifier {
+    let selectedComic: ComicEntity?
+    let isLibraryEmpty: Bool
+    let restore: () -> Void
+    let onReaderClosed: () -> Void
+
+    func body(content: Content) -> some View {
+        content
+            .onChange(of: selectedComic) { _, comic in
+                if comic == nil { onReaderClosed() }
+            }
+            // The library loads after the first frame, and a launch with "Blocca Chunky
+            // all'apertura" waits for the unlock: try again on both.
+            .onAppear(perform: restore)
+            .onChange(of: isLibraryEmpty) { restore() }
+            .onReceive(ParentalLock.shared.$isLocked.removeDuplicates().filter { !$0 }) { _ in restore() }
+    }
+}
+#endif

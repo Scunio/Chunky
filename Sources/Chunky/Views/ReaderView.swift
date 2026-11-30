@@ -91,6 +91,15 @@ struct ReaderView: View {
             }
         }
         #endif
+        #if os(iOS)
+        // Remembered a few seconds after opening, not at once: a comic that crashes the app
+        // while loading must not be reopened at every launch.
+        .task(id: activeComic.objectID) {
+            try? await Task.sleep(for: .seconds(3))
+            guard !Task.isCancelled else { return }
+            OpenReaderMemory.remember(activeComic)
+        }
+        #endif
         .onReceive(protection.$isUnlocked.dropFirst().filter { !$0 }) { _ in
             isAdmitted = false
         }
@@ -1366,5 +1375,44 @@ extension ReaderContentView {
 final class MacChromeIdleState {
     var hideWorkItem: DispatchWorkItem?
     var lastPointerLocation: CGPoint?
+}
+#endif
+
+#if os(iOS)
+/// The comic open in the reader, so a launch after iOS ended the app in the background
+/// (device switched off, memory pressure) reopens it instead of starting from the library.
+/// On iOS/iPadOS the reader is a cover over the library, which the system doesn't restore by
+/// itself; the Mac restores its reader windows (`ComicID`). In `UserDefaults` rather than
+/// `@SceneStorage`, which the system drops when it discards the scene's state.
+enum OpenReaderMemory {
+    static let key = "openReaderComic"
+
+    static func remember(_ comic: ComicEntity) {
+        guard !comic.isDeleted, comic.managedObjectContext != nil else { return }
+        if let id = comic.id {
+            UserDefaults.standard.set("id:" + id.uuidString, forKey: key)
+        } else if !comic.objectID.isTemporaryID {
+            UserDefaults.standard.set("oid:" + comic.objectID.uriRepresentation().absoluteString, forKey: key)
+        }
+    }
+
+    static func forget() {
+        UserDefaults.standard.removeObject(forKey: key)
+    }
+
+    /// The remembered comic among `comics`, nil if none is remembered or it is gone.
+    static func rememberedComic(in comics: [ComicEntity], context: NSManagedObjectContext) -> ComicEntity? {
+        guard let stored = UserDefaults.standard.string(forKey: key) else { return nil }
+        if stored.hasPrefix("id:") {
+            guard let id = UUID(uuidString: String(stored.dropFirst(3))) else { return nil }
+            return comics.first { $0.id == id && !$0.isDeleted }
+        }
+        if stored.hasPrefix("oid:"),
+           let url = URL(string: String(stored.dropFirst(4))),
+           let objectID = context.persistentStoreCoordinator?.managedObjectID(forURIRepresentation: url) {
+            return comics.first { $0.objectID == objectID && !$0.isDeleted }
+        }
+        return nil
+    }
 }
 #endif
