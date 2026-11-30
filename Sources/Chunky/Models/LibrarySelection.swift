@@ -16,6 +16,9 @@ enum LibrarySelection: Hashable {
     case source(UUID?)
     /// The comics kept on this device only (`ComicEntity.isStoredOnDevice`), not in iCloud Drive.
     case device
+    /// The protected comics (`ProtectedComics`), from every source. Offered only while they are
+    /// unlocked: listing them locked would just be a page of padlocks.
+    case protected
 
     var groupTitle: String? {
         if case .group(let title) = self { return title }

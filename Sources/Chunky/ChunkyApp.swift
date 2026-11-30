@@ -107,6 +107,9 @@ struct ChunkyApp: App {
             // seconds ago) may still sit in the push debounce: send it before suspension.
             RemoteProgressSync.flushPushInBackgroundTask()
             #endif
+            // Protected comics lock again on every exit, whatever the app-lock setting says: its
+            // default ("Non fare nulla") would leave them open until the app is quit.
+            ProtectedComics.shared.lock()
             let triggerRawValue = UserDefaults.standard.string(forKey: "parentalLockAutoLockTrigger") ?? ""
             let trigger = ParentalAutoLockTrigger(rawValue: triggerRawValue) ?? .platformDefault
             if trigger == .lockImmediately {

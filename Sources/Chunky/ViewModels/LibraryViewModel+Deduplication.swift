@@ -63,7 +63,7 @@ extension LibraryViewModel {
                 for loser in ordered.dropFirst() {
                     let survivorBefore = survivor.lastReadPage
                     let loserPage = loser.lastReadPage
-                    survivor.absorbLoser(loser)
+                    survivor.absorbLoser(loser, protection: protection)
                     if survivor.lastReadPage != survivorBefore {
                         DiagnosticLog.log("Deduplica: \"\(path)\" pagina \(survivorBefore + 1)->\(survivor.lastReadPage + 1) ereditata dal record scartato (aveva \(loserPage + 1))")
                     }

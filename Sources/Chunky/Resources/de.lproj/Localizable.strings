@@ -537,3 +537,21 @@
 "I nuovi fumetti vengono salvati su questo dispositivo, come scelto in Posizione dei fumetti: non usano spazio iCloud e non si sincronizzano. Quelli già in iCloud Drive restano sincronizzati." = "Neue Comics werden auf diesem Gerät gespeichert, wie unter Speicherort der Comics gewählt: Sie belegen keinen iCloud-Speicher und werden nicht synchronisiert. Comics, die schon in iCloud Drive sind, bleiben synchronisiert.";
 "I nuovi fumetti vengono salvati su questo dispositivo, non in iCloud Drive. Puoi cambiarlo in Impostazioni › Posizione dei fumetti." = "Neue Comics werden auf diesem Gerät gespeichert, nicht in iCloud Drive. Du kannst das unter Einstellungen › Speicherort der Comics ändern.";
 "I fumetti importati vengono salvati nel container iCloud dell'app e sincronizzati automaticamente su tutti i tuoi dispositivi." = "Importierte Comics werden im iCloud-Container der App gespeichert und automatisch mit all deinen Geräten synchronisiert.";
+
+/* Protected comics */
+"Codice e protezione" = "Code und Schutz";
+"Proteggi con codice" = "Mit Code schützen";
+"Rimuovi protezione" = "Schutz entfernen";
+"Proteggi" = "Schützen";
+"Fumetto protetto" = "Geschützter Comic";
+"Protetto" = "Geschützt";
+"Protetti" = "Geschützt";
+"Fumetti protetti" = "Geschützte Comics";
+"%d fumetto protetto" = "%d geschützter Comic";
+"%d fumetti protetti" = "%d geschützte Comics";
+"Blocca Chunky all'apertura" = "Chunky beim Öffnen sperren";
+"Sblocca i fumetti protetti" = "Geschützte Comics entsperren";
+"Inserisci il codice attuale. %d fumetto protetto tornerà visibile." = "Gib den aktuellen Code ein. %d geschützter Comic wird wieder sichtbar.";
+"Inserisci il codice attuale. %d fumetti protetti torneranno visibili." = "Gib den aktuellen Code ein. %d geschützte Comics werden wieder sichtbar.";
+"Proteggi un fumetto dal suo menu contestuale. Al posto della copertina compare un lucchetto e serve il codice per aprirlo. Si bloccano di nuovo ogni volta che esci da Chunky. I file restano visibili in File e nel Finder." = "Schütze einen Comic über sein Kontextmenü. Statt des Covers erscheint ein Schloss, und zum Öffnen wird der Code benötigt. Sie werden jedes Mal wieder gesperrt, wenn du Chunky verlässt. Die Dateien bleiben in der Dateien-App und im Finder sichtbar.";
+"Se dimentichi il codice puoi recuperarlo solo reinstallando Chunky, e i fumetti salvati solo su questo dispositivo andrebbero persi." = "Wenn du den Code vergisst, hilft nur eine Neuinstallation von Chunky, und nur auf diesem Gerät gespeicherte Comics gingen dabei verloren.";

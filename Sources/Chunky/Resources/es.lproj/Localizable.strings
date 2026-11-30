@@ -537,3 +537,21 @@
 "I nuovi fumetti vengono salvati su questo dispositivo, come scelto in Posizione dei fumetti: non usano spazio iCloud e non si sincronizzano. Quelli già in iCloud Drive restano sincronizzati." = "Los cómics nuevos se guardan en este dispositivo, como elegiste en Ubicación de los cómics: no usan espacio de iCloud y no se sincronizan. Los que ya están en iCloud Drive siguen sincronizados.";
 "I nuovi fumetti vengono salvati su questo dispositivo, non in iCloud Drive. Puoi cambiarlo in Impostazioni › Posizione dei fumetti." = "Los cómics nuevos se guardan en este dispositivo, no en iCloud Drive. Puedes cambiarlo en Ajustes › Ubicación de los cómics.";
 "I fumetti importati vengono salvati nel container iCloud dell'app e sincronizzati automaticamente su tutti i tuoi dispositivi." = "Los cómics importados se guardan en el contenedor de iCloud de la app y se sincronizan automáticamente en todos tus dispositivos.";
+
+/* Protected comics */
+"Codice e protezione" = "Código y protección";
+"Proteggi con codice" = "Proteger con código";
+"Rimuovi protezione" = "Quitar protección";
+"Proteggi" = "Proteger";
+"Fumetto protetto" = "Cómic protegido";
+"Protetto" = "Protegido";
+"Protetti" = "Protegidos";
+"Fumetti protetti" = "Cómics protegidos";
+"%d fumetto protetto" = "%d cómic protegido";
+"%d fumetti protetti" = "%d cómics protegidos";
+"Blocca Chunky all'apertura" = "Bloquear Chunky al abrir";
+"Sblocca i fumetti protetti" = "Desbloquear los cómics protegidos";
+"Inserisci il codice attuale. %d fumetto protetto tornerà visibile." = "Introduce el código actual. %d cómic protegido volverá a ser visible.";
+"Inserisci il codice attuale. %d fumetti protetti torneranno visibili." = "Introduce el código actual. %d cómics protegidos volverán a ser visibles.";
+"Proteggi un fumetto dal suo menu contestuale. Al posto della copertina compare un lucchetto e serve il codice per aprirlo. Si bloccano di nuovo ogni volta che esci da Chunky. I file restano visibili in File e nel Finder." = "Protege un cómic desde su menú contextual. En lugar de la portada aparece un candado y hace falta el código para abrirlo. Se vuelven a bloquear cada vez que sales de Chunky. Los archivos siguen visibles en Archivos y en el Finder.";
+"Se dimentichi il codice puoi recuperarlo solo reinstallando Chunky, e i fumetti salvati solo su questo dispositivo andrebbero persi." = "Si olvidas el código, solo podrás recuperarlo reinstalando Chunky, y los cómics guardados solo en este dispositivo se perderían.";

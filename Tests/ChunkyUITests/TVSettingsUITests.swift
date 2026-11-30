@@ -28,21 +28,21 @@ final class TVSettingsUITests: XCTestCase {
         let app = launchPastProfilePicker()
         selectTab("Impostazioni", in: app)
 
-        XCTAssertTrue(app.staticTexts["Blocco genitori"].waitForExistence(timeout: 5))
-        focusRow("Blocco genitori", in: app)
+        XCTAssertTrue(app.staticTexts["Codice e protezione"].waitForExistence(timeout: 5))
+        focusRow("Codice e protezione", in: app)
         XCUIRemote.shared.press(.select)
 
         // No passcode set in a fresh UI-test container, so the "set a code" fields are what
         // should be showing — this is the branch that was 100% unreachable on tvOS before the
         // Impostazioni tab existed.
         XCTAssertTrue(app.secureTextFields["Nuovo codice"].waitForExistence(timeout: 5),
-                      "Il form \"Imposta un codice\" del Blocco genitori non è comparso")
+                      "Il form \"Imposta un codice\" di Codice e protezione non è comparso")
     }
 
     func testAutoLockPickerAfterSettingPasscode() {
         let app = launchPastProfilePicker()
         selectTab("Impostazioni", in: app)
-        focusRow("Blocco genitori", in: app)
+        focusRow("Codice e protezione", in: app)
         XCUIRemote.shared.press(.select)
 
         let remote = XCUIRemote.shared
@@ -77,7 +77,7 @@ final class TVSettingsUITests: XCTestCase {
         // Persistence: leave the screen and come back.
         remote.press(.menu)
         Thread.sleep(forTimeInterval: 1.5)
-        focusRow("Blocco genitori", in: app)
+        focusRow("Codice e protezione", in: app)
         remote.press(.select)
         XCTAssertTrue(app.staticTexts["QUANDO LASCIO CHUNKY"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.buttons["Non fare nulla"].isSelected, "La scelta non è stata mantenuta")

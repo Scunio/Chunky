@@ -32,7 +32,7 @@ struct ParentalLockSettingsView: View {
         // Same fix as `ColorThemeView`: `.navigationTitle` overlays a fixed screen position on
         // tvOS instead of a sticky header, so a Form long enough to scroll (toggles + two
         // footers here) scrolls right through it. `TVPanel` puts the title in the layout instead.
-        TVPanel(title: "Blocco genitori") {
+        TVPanel(title: "Codice e protezione") {
             EmptyView()
         } content: {
             Form {
@@ -46,30 +46,26 @@ struct ParentalLockSettingsView: View {
         #if os(macOS)
         .formStyle(.grouped)
         #endif
-        .navigationTitle("Blocco genitori")
+        .navigationTitle("Codice e protezione")
         #endif
     }
 }
 
-/// Content of the parental lock without its own `Form`, so it can be embedded in a larger
-/// `Form` (e.g. the "Parental Lock" tab in the Mac Preferences) as well as being shown on its
-/// own behind a `NavigationLink` on iOS (`ParentalLockSettingsView` above).
+/// Content of "Codice e protezione" without its own `Form`, so it can be embedded in a larger
+/// `Form` (e.g. the Mac Preferences pane) as well as being shown on its own behind a
+/// `NavigationLink` on iOS (`ParentalLockSettingsView` above).
+///
+/// One passcode, two independent switches: the lock of the whole app and the protected comics.
 struct ParentalLockSections: View {
     @ObservedObject private var lock = ParentalLock.shared
+    @ObservedObject private var protection = ProtectedComics.shared
     @AppStorage("parentalLockAutoLockTrigger") private var autoLockTriggerRawValue = ParentalAutoLockTrigger.platformDefault.rawValue
-    @State private var newPasscode = ""
-    @State private var confirmPasscode = ""
-    @State private var errorMessage: String?
-    #if os(tvOS)
-    /// "Rimuovi codice" asks for the current code first on tvOS: the settings screen sits
-    /// unlocked behind a shared remote, and one stray Select used to drop the lock entirely.
+    /// "Rimuovi codice" asks for the current code first, on every platform: it also makes every
+    /// protected comic visible again, which nobody passing by an unlocked settings screen
+    /// should be able to do (on tvOS a single stray Select used to drop the lock entirely).
     @State private var isConfirmingRemoval = false
     @State private var removalPasscode = ""
     @State private var removalError: String?
-
-    private enum PasscodeField: Hashable { case new, confirm, save }
-    @FocusState private var focusedField: PasscodeField?
-    #endif
 
     private var lockFooter: Text {
         #if os(tvOS)
@@ -77,6 +73,36 @@ struct ParentalLockSections: View {
         #else
         Text("Il blocco genitori impedisce di aprire Chunky senza inserire il codice, o Face ID/Touch ID se abilitato. Non protegge da un utente sufficientemente determinato: serve a scoraggiare gli accessi accidentali.")
         #endif
+    }
+
+    private var autoLockFooter: Text {
+        Text("Decide se Chunky si blocca automaticamente ogni volta che esci dall'app (es. per rispondere a una notifica), oltre al blocco attivato dal riavvio dell'app.")
+    }
+
+    private var protectedFooter: Text {
+        Text("Proteggi un fumetto dal suo menu contestuale. Al posto della copertina compare un lucchetto e serve il codice per aprirlo. Si bloccano di nuovo ogni volta che esci da Chunky. I file restano visibili in File e nel Finder.")
+    }
+
+    private var protectedCountText: String {
+        AppLocalization.plural(
+            protection.protectedCount,
+            singularKey: "%d fumetto protetto",
+            pluralKey: "%d fumetti protetti",
+            comment: "Number of protected comics"
+        )
+    }
+
+    private var removalMessage: String {
+        let count = protection.protectedCount
+        guard count > 0 else {
+            return AppLocalization.localizedString("Inserisci il codice attuale per disattivare il blocco genitori.", comment: "Passcode removal confirmation")
+        }
+        return AppLocalization.plural(
+            count,
+            singularKey: "Inserisci il codice attuale. %d fumetto protetto tornerà visibile.",
+            pluralKey: "Inserisci il codice attuale. %d fumetti protetti torneranno visibili.",
+            comment: "Passcode removal confirmation"
+        )
     }
 
     private var autoLockTrigger: Binding<ParentalAutoLockTrigger> {
@@ -89,11 +115,7 @@ struct ParentalLockSections: View {
     var body: some View {
         Group {
             if lock.hasPasscode {
-                Section(footer: lockFooter) {
-                    Toggle("Blocco attivo", isOn: Binding(
-                        get: { lock.isEnabled },
-                        set: { lock.isEnabled = $0 }
-                    ))
+                Section(header: Text("Codice")) {
                     #if !os(tvOS)
                     Toggle(biometricsToggleTitle, isOn: Binding(
                         get: { lock.isBiometricsEnabled },
@@ -101,42 +123,47 @@ struct ParentalLockSections: View {
                     ))
                     #endif
                     Button("Blocca ora") { lock.lockIfNeeded() }
-                    #if os(tvOS)
                     Button("Rimuovi codice") {
                         removalPasscode = ""
+                        removalError = nil
                         isConfirmingRemoval = true
                     }
+                    #if !os(tvOS)
+                    .foregroundColor(.red)
+                    #endif
                     // On the button, not on the `Group` below: modifiers on a `Group` are
                     // applied to each child, which would install the alert once per Section.
                     .alert("Rimuovere il codice?", isPresented: $isConfirmingRemoval) {
                         SecureField("Codice attuale", text: $removalPasscode)
+                            #if os(iOS) || os(tvOS)
                             .keyboardType(.numberPad)
+                            #endif
                         Button("Rimuovi", role: .destructive, action: confirmRemoval)
                         Button("Annulla", role: .cancel) { removalPasscode = "" }
                     } message: {
-                        Text("Inserisci il codice attuale per disattivare il blocco genitori.")
+                        Text(removalMessage)
                     }
                     if let removalError {
                         Text(removalError).foregroundColor(.red).font(.callout)
                     }
-                    #else
-                    Button("Rimuovi codice", action: lock.removePasscode)
-                        .foregroundColor(.red)
-                    #endif
+                }
+
+                Section(footer: lockFooter) {
+                    Toggle("Blocca Chunky all'apertura", isOn: Binding(
+                        get: { lock.isEnabled },
+                        set: { lock.isEnabled = $0 }
+                    ))
                 }
 
                 #if os(tvOS)
                 TVOptionPickerSection(
                     title: Text("Quando lascio Chunky"),
-                    footer: Text("Decide se Chunky si blocca automaticamente ogni volta che esci dall'app (es. per rispondere a una notifica), oltre al blocco attivato dal riavvio dell'app."),
+                    footer: autoLockFooter,
                     selection: autoLockTrigger,
                     options: Array(ParentalAutoLockTrigger.allCases)
                 ) { Text($0.label) }
                 #else
-                Section(
-                    header: Text("Blocco automatico"),
-                    footer: Text("Decide se Chunky si blocca automaticamente ogni volta che esci dall'app (es. per rispondere a una notifica), oltre al blocco attivato dal riavvio dell'app.")
-                ) {
+                Section(header: Text("Blocco automatico"), footer: autoLockFooter) {
                     Picker("Quando lascio Chunky", selection: autoLockTrigger) {
                         ForEach(ParentalAutoLockTrigger.allCases) { trigger in
                             Text(trigger.label).tag(trigger)
@@ -144,45 +171,13 @@ struct ParentalLockSections: View {
                     }
                 }
                 #endif
-            } else {
-                Section(header: Text("Imposta un codice")) {
-                    SecureField("Nuovo codice", text: $newPasscode)
-                        #if os(iOS) || os(tvOS)
-                        .keyboardType(.numberPad)
-                        #endif
-                        #if os(tvOS)
-                        .focused($focusedField, equals: .new)
-                        .listRowBackground(Color.clear)
-                        .onSubmit { moveFocus(to: .confirm) }
-                        #endif
-                    SecureField("Conferma codice", text: $confirmPasscode)
-                        #if os(iOS) || os(tvOS)
-                        .keyboardType(.numberPad)
-                        #endif
-                        #if os(tvOS)
-                        .focused($focusedField, equals: .confirm)
-                        .listRowBackground(Color.clear)
-                        .onSubmit { moveFocus(to: .save) }
-                        #endif
-                    if let errorMessage = errorMessage {
-                        Text(errorMessage).foregroundColor(.red).font(.footnote)
-                    }
-                    Button("Salva codice", action: savePasscode)
-                        #if os(tvOS)
-                        .focused($focusedField, equals: .save)
-                        #endif
-                }
-            }
-        }
-    }
 
-    #if os(tvOS)
-    /// The tvOS system keyboard hands focus back to the screen's first field as it closes,
-    /// after `onSubmit` has run, overwriting an immediate assignment. Assign once it is gone.
-    private func moveFocus(to field: PasscodeField) {
-        Task { @MainActor in
-            try? await Task.sleep(for: .milliseconds(400))
-            focusedField = field
+                Section(header: Text("Fumetti protetti"), footer: protectedFooter) {
+                    Text(protectedCountText)
+                }
+            } else {
+                PasscodeSetupSection(enablesAppLock: true)
+            }
         }
     }
 
@@ -194,6 +189,64 @@ struct ParentalLockSections: View {
             removalError = AppLocalization.localizedString("Codice errato", comment: "Passcode validation error")
         }
         removalPasscode = ""
+    }
+}
+
+/// "Imposta un codice": from the settings (where saving it also turns the app lock on, as it
+/// always did) and from the first "Proteggi con codice" (where it must not lock the whole app).
+struct PasscodeSetupSection: View {
+    var enablesAppLock: Bool
+    var onSaved: (() -> Void)?
+    @ObservedObject private var lock = ParentalLock.shared
+    @State private var newPasscode = ""
+    @State private var confirmPasscode = ""
+    @State private var errorMessage: String?
+    #if os(tvOS)
+    private enum PasscodeField: Hashable { case new, confirm, save }
+    @FocusState private var focusedField: PasscodeField?
+    #endif
+
+    var body: some View {
+        Section(
+            header: Text("Imposta un codice"),
+            footer: Text("Se dimentichi il codice puoi recuperarlo solo reinstallando Chunky, e i fumetti salvati solo su questo dispositivo andrebbero persi.")
+        ) {
+            SecureField("Nuovo codice", text: $newPasscode)
+                #if os(iOS) || os(tvOS)
+                .keyboardType(.numberPad)
+                #endif
+                #if os(tvOS)
+                .focused($focusedField, equals: .new)
+                .listRowBackground(Color.clear)
+                .onSubmit { moveFocus(to: .confirm) }
+                #endif
+            SecureField("Conferma codice", text: $confirmPasscode)
+                #if os(iOS) || os(tvOS)
+                .keyboardType(.numberPad)
+                #endif
+                #if os(tvOS)
+                .focused($focusedField, equals: .confirm)
+                .listRowBackground(Color.clear)
+                .onSubmit { moveFocus(to: .save) }
+                #endif
+            if let errorMessage = errorMessage {
+                Text(errorMessage).foregroundColor(.red).font(.footnote)
+            }
+            Button("Salva codice", action: savePasscode)
+                #if os(tvOS)
+                .focused($focusedField, equals: .save)
+                #endif
+        }
+    }
+
+    #if os(tvOS)
+    /// The tvOS system keyboard hands focus back to the screen's first field as it closes,
+    /// after `onSubmit` has run, overwriting an immediate assignment. Assign once it is gone.
+    private func moveFocus(to field: PasscodeField) {
+        Task { @MainActor in
+            try? await Task.sleep(for: .milliseconds(400))
+            focusedField = field
+        }
     }
     #endif
 
@@ -210,10 +263,11 @@ struct ParentalLockSections: View {
             errorMessage = AppLocalization.localizedString("Impossibile salvare il codice. Riprova.", comment: "Passcode save error")
             return
         }
-        lock.isEnabled = true
+        if enablesAppLock { lock.isEnabled = true }
         newPasscode = ""
         confirmPasscode = ""
         errorMessage = nil
+        onSaved?()
     }
 }
 

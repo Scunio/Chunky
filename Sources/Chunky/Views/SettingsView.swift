@@ -275,7 +275,7 @@ struct SettingsView: View {
             RebuildLibrarySection()
 
             Section(header: Text("Privacy")) {
-                NavigationLink("Blocco genitori", destination: ParentalLockSettingsView())
+                NavigationLink("Codice e protezione", destination: ParentalLockSettingsView())
             }
 
             // Support: for when something goes wrong, so after everything else.

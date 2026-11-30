@@ -537,3 +537,21 @@
 "I nuovi fumetti vengono salvati su questo dispositivo, come scelto in Posizione dei fumetti: non usano spazio iCloud e non si sincronizzano. Quelli già in iCloud Drive restano sincronizzati." = "Les nouvelles BD sont enregistrées sur cet appareil, comme choisi dans Emplacement des BD : elles n'utilisent pas d'espace iCloud et ne sont pas synchronisées. Celles déjà dans iCloud Drive restent synchronisées.";
 "I nuovi fumetti vengono salvati su questo dispositivo, non in iCloud Drive. Puoi cambiarlo in Impostazioni › Posizione dei fumetti." = "Les nouvelles BD sont enregistrées sur cet appareil, pas dans iCloud Drive. Vous pouvez le modifier dans Réglages › Emplacement des BD.";
 "I fumetti importati vengono salvati nel container iCloud dell'app e sincronizzati automaticamente su tutti i tuoi dispositivi." = "Les BD importées sont enregistrées dans le conteneur iCloud de l'app et synchronisées automatiquement sur tous vos appareils.";
+
+/* Protected comics */
+"Codice e protezione" = "Code et protection";
+"Proteggi con codice" = "Protéger par code";
+"Rimuovi protezione" = "Retirer la protection";
+"Proteggi" = "Protéger";
+"Fumetto protetto" = "BD protégée";
+"Protetto" = "Protégée";
+"Protetti" = "Protégées";
+"Fumetti protetti" = "BD protégées";
+"%d fumetto protetto" = "%d BD protégée";
+"%d fumetti protetti" = "%d BD protégées";
+"Blocca Chunky all'apertura" = "Verrouiller Chunky à l’ouverture";
+"Sblocca i fumetti protetti" = "Déverrouiller les BD protégées";
+"Inserisci il codice attuale. %d fumetto protetto tornerà visibile." = "Saisissez le code actuel. %d BD protégée redeviendra visible.";
+"Inserisci il codice attuale. %d fumetti protetti torneranno visibili." = "Saisissez le code actuel. %d BD protégées redeviendront visibles.";
+"Proteggi un fumetto dal suo menu contestuale. Al posto della copertina compare un lucchetto e serve il codice per aprirlo. Si bloccano di nuovo ogni volta che esci da Chunky. I file restano visibili in File e nel Finder." = "Protégez une BD depuis son menu contextuel. Un cadenas remplace sa couverture et le code est nécessaire pour l’ouvrir. Elles se verrouillent à nouveau chaque fois que vous quittez Chunky. Les fichiers restent visibles dans Fichiers et dans le Finder.";
+"Se dimentichi il codice puoi recuperarlo solo reinstallando Chunky, e i fumetti salvati solo su questo dispositivo andrebbero persi." = "Si vous oubliez le code, la seule solution est de réinstaller Chunky, et les BD enregistrées uniquement sur cet appareil seraient perdues.";

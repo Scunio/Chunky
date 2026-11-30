@@ -18,7 +18,12 @@ enum LibrarySources {
     }
 
     /// The comics a selection shows (before the "downloaded only" and search filters).
-    static func filter(_ comics: [ComicEntity], selection: LibrarySelection, includeRemoteInAll: Bool) -> [ComicEntity] {
+    static func filter(
+        _ comics: [ComicEntity],
+        selection: LibrarySelection,
+        includeRemoteInAll: Bool,
+        protection: ProtectedComics = .shared
+    ) -> [ComicEntity] {
         switch selection {
         case .all:
             return includeRemoteInAll ? comics : comics.filter { $0.sourceAccountID == nil }
@@ -36,6 +41,8 @@ enum LibrarySources {
             return comics.filter { $0.sourceAccountID == accountID }
         case .device:
             return comics.filter(\.isStoredOnDevice)
+        case .protected:
+            return comics.filter { protection.isProtected($0) }
         }
     }
 

@@ -7,6 +7,7 @@ struct NewComicsView: View {
     let comics: [ComicEntity]
     let onSelect: (ComicEntity) -> Void
     let onClear: () -> Void
+    @ObservedObject private var protection = ProtectedComics.shared
 
     var body: some View {
         VStack(spacing: 0) {
@@ -69,7 +70,9 @@ struct NewComicsView: View {
 
     @ViewBuilder
     private func coverImage(for comic: ComicEntity) -> some View {
-        if let platformImage = CoverThumbnailCache.image(for: comic) {
+        if protection.hidesContent(of: comic) {
+            ProtectedCoverPlaceholder(isOpaque: true)
+        } else if let platformImage = CoverThumbnailCache.image(for: comic) {
             platformImage.asSwiftUIImage
                 .resizable()
         } else {

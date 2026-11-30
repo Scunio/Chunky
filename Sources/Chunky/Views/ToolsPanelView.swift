@@ -36,7 +36,7 @@ struct ToolsPanelView: View {
                         Label("Impostazioni", systemImage: "gear")
                     }
                     NavigationLink(destination: ParentalLockSettingsView()) {
-                        Label("Blocco genitori", systemImage: "lock")
+                        Label("Codice e protezione", systemImage: "lock")
                     }
                 }
 

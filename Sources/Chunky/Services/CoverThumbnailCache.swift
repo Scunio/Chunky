@@ -54,7 +54,10 @@ enum CoverThumbnailCache {
         cache.removeObject(forKey: NSManagedObjectIDBox(comic.objectID))
     }
 
-    static func image(for comic: ComicEntity) -> PlatformImage? {
+    static func image(for comic: ComicEntity, protection: ProtectedComics = .shared) -> PlatformImage? {
+        // Before the cache and before reading the bytes: a protected comic's cover must not be
+        // decoded at all while the session is locked, not merely hidden by the view.
+        guard !protection.hidesContent(of: comic) else { return nil }
         // Keep the notification observer alive so CloudKit and other contexts also
         // invalidate thumbnails when they update a cover outside local write paths.
         _ = contextChangeObserver

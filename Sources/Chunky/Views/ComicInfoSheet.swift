@@ -12,6 +12,11 @@ struct ComicInfoSheet: View {
     var onToggleReadingDirection: (() -> Void)?
     /// tvOS overlay: closes the panel instead of `dismiss` (which would dismiss the whole reader).
     var onClose: (() -> Void)?
+    /// "Proteggi con codice" / "Rimuovi protezione". Protecting the comic open in the reader
+    /// doesn't send the reader back to its gate (see `ReaderView.isAdmitted`).
+    var showsProtectionAction = true
+    @ObservedObject private var protection = ProtectedComics.shared
+    @State private var protectionRequest: ProtectionRequest?
     @Environment(\.dismiss) private var dismiss
     @FocusState private var isCloseFocused: Bool
     @Environment(\.locale) private var locale
@@ -29,6 +34,14 @@ struct ComicInfoSheet: View {
     }
 
     var body: some View {
+        Group {
+            platformBody
+        }
+        .protectionFlow($protectionRequest)
+    }
+
+    @ViewBuilder
+    private var platformBody: some View {
         #if os(tvOS)
         TVPanel(title: "Info fumetto", horizontalInset: 48) {
             Button("Chiudi") { close() }
@@ -88,7 +101,7 @@ struct ComicInfoSheet: View {
                     row("Ultima lettura", dateFormatter.string(from: lastOpened))
                 }
             }
-            if onJumpToPage != nil || onToggleFavorite != nil || onToggleReadingDirection != nil {
+            if onJumpToPage != nil || onToggleFavorite != nil || onToggleReadingDirection != nil || showsProtectionAction {
                 Section {
                     if let onJumpToPage {
                         Button(action: {
@@ -111,6 +124,20 @@ struct ComicInfoSheet: View {
                             actionLabel(
                                 comic.readingDirection == .rightToLeft ? "Direzione: occidentale" : "Direzione: manga",
                                 systemImage: comic.readingDirection == .rightToLeft ? "arrow.right" : "arrow.left"
+                            )
+                        }
+                    }
+                    if showsProtectionAction {
+                        let isProtected = protection.isProtected(comic)
+                        Button {
+                            protectionRequest = ProtectionRequest(kind: isProtected ? .unprotect : .protect, comics: [comic])
+                        } label: {
+                            // Through `AppLocalization`: `actionLabel` shows its `String` verbatim on iOS/macOS.
+                            actionLabel(
+                                isProtected
+                                    ? AppLocalization.localizedString("Rimuovi protezione", comment: "Comic protection action")
+                                    : AppLocalization.localizedString("Proteggi con codice", comment: "Comic protection action"),
+                                systemImage: isProtected ? "lock.open" : "lock"
                             )
                         }
                     }

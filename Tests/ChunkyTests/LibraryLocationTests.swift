@@ -272,4 +272,41 @@ struct LibraryLocationTests {
         #expect(RemoteProgressSync.snapshots(of: device).isEmpty)
         #expect(RemoteProgressSync.snapshots(of: shared).count == 1)
     }
+
+    // MARK: - Protected comics
+
+    @Test("La protezione sopravvive al passaggio tra iCloud Drive e dispositivo")
+    func protectionSurvivesRecreate() throws {
+        let context = try TestStore.makeContext()
+        let protection = ProtectedComics(defaults: LibraryLocationFixtures.freshDefaults())
+        let comic = try LibraryLocationFixtures.makeComic("LocationProtetto", in: context)
+        protection.setProtected([comic], true)
+
+        let moved = ComicEntity.recreate(comic, storedOnDevice: true, relativePath: "LocationProtetto.cbz", in: context)
+        try context.save()
+
+        #expect(protection.isProtected(moved))
+    }
+
+    @Test("Senza iCloud Drive la conversione legacy eredita la protezione dal duplicato assorbito")
+    func legacyConversionAbsorbsProtectedDuplicate() throws {
+        let context = try TestStore.makeContext()
+        let roots = LibraryLocationFixtures.noICloudRoots()
+        let protection = ProtectedComics(defaults: LibraryLocationFixtures.freshDefaults())
+        // The duplicate dedup would discard is the only protected row.
+        let loser = try LibraryLocationFixtures.makeComic("LocationLegacyProtetto", addedDaysAgo: 1, in: context)
+        protection.setProtected([loser], true)
+        let survivor = try LibraryLocationFixtures.makeComic("LocationLegacyProtetto", addedDaysAgo: 5, in: context)
+        #expect(!protection.isProtected(survivor))
+        try LibraryLocationFixtures.writeFile(named: "LocationLegacyProtetto.cbz", in: roots.device)
+
+        ComicEntity.convertLegacySharedComicsToDevice(in: context, deviceRoot: roots.device, protection: protection)
+        try context.save()
+
+        let all = try LibraryLocationFixtures.comics(in: context)
+        #expect(all.count == 1)
+        let converted = try #require(all.first)
+        #expect(converted.isStoredOnDevice)
+        #expect(protection.isProtected(converted))
+    }
 }

@@ -23,7 +23,7 @@ struct MacSettingsView: View {
             case .navigation: AppLocalization.localizedString("Navigazione", comment: "Settings category")
             case .appearance: AppLocalization.localizedString("Colori", comment: "Settings category")
             case .imageQuality: AppLocalization.localizedString("Qualità immagine", comment: "Settings category")
-            case .parentalLock: AppLocalization.localizedString("Blocco genitori", comment: "Settings category")
+            case .parentalLock: AppLocalization.localizedString("Codice e protezione", comment: "Settings category")
             case .library: AppLocalization.localizedString("Libreria e sincronizzazione", comment: "Settings category")
             case .diagnostics: AppLocalization.localizedString("Diagnostica", comment: "Settings category")
             case .language: AppLocalization.localizedString("Lingua", comment: "Settings category")

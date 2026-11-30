@@ -537,3 +537,21 @@
 "I nuovi fumetti vengono salvati su questo dispositivo, come scelto in Posizione dei fumetti: non usano spazio iCloud e non si sincronizzano. Quelli già in iCloud Drive restano sincronizzati." = "Nieuwe strips worden op dit apparaat bewaard, zoals gekozen bij Locatie van strips: ze gebruiken geen iCloud-opslag en worden niet gesynchroniseerd. Strips die al in iCloud Drive staan, blijven gesynchroniseerd.";
 "I nuovi fumetti vengono salvati su questo dispositivo, non in iCloud Drive. Puoi cambiarlo in Impostazioni › Posizione dei fumetti." = "Nieuwe strips worden op dit apparaat bewaard, niet in iCloud Drive. Je kunt dit wijzigen in Instellingen › Locatie van strips.";
 "I fumetti importati vengono salvati nel container iCloud dell'app e sincronizzati automaticamente su tutti i tuoi dispositivi." = "Geïmporteerde strips worden in de iCloud-container van de app bewaard en automatisch met al je apparaten gesynchroniseerd.";
+
+/* Protected comics */
+"Codice e protezione" = "Toegangscode en beveiliging";
+"Proteggi con codice" = "Beveiligen met toegangscode";
+"Rimuovi protezione" = "Beveiliging verwijderen";
+"Proteggi" = "Beveiligen";
+"Fumetto protetto" = "Beveiligde strip";
+"Protetto" = "Beveiligd";
+"Protetti" = "Beveiligd";
+"Fumetti protetti" = "Beveiligde strips";
+"%d fumetto protetto" = "%d beveiligde strip";
+"%d fumetti protetti" = "%d beveiligde strips";
+"Blocca Chunky all'apertura" = "Chunky vergrendelen bij openen";
+"Sblocca i fumetti protetti" = "Beveiligde strips ontgrendelen";
+"Inserisci il codice attuale. %d fumetto protetto tornerà visibile." = "Voer de huidige toegangscode in. %d beveiligde strip wordt weer zichtbaar.";
+"Inserisci il codice attuale. %d fumetti protetti torneranno visibili." = "Voer de huidige toegangscode in. %d beveiligde strips worden weer zichtbaar.";
+"Proteggi un fumetto dal suo menu contestuale. Al posto della copertina compare un lucchetto e serve il codice per aprirlo. Si bloccano di nuovo ogni volta che esci da Chunky. I file restano visibili in File e nel Finder." = "Beveilig een strip via het contextmenu. In plaats van de cover verschijnt een hangslot en je hebt de toegangscode nodig om de strip te openen. Ze worden opnieuw vergrendeld telkens als je Chunky verlaat. De bestanden blijven zichtbaar in Bestanden en in de Finder.";
+"Se dimentichi il codice puoi recuperarlo solo reinstallando Chunky, e i fumetti salvati solo su questo dispositivo andrebbero persi." = "Als je de toegangscode vergeet, kun je die alleen herstellen door Chunky opnieuw te installeren, en strips die alleen op dit apparaat zijn bewaard, gaan dan verloren.";

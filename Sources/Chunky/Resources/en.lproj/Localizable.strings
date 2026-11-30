@@ -537,3 +537,21 @@
 "I nuovi fumetti vengono salvati su questo dispositivo, come scelto in Posizione dei fumetti: non usano spazio iCloud e non si sincronizzano. Quelli già in iCloud Drive restano sincronizzati." = "New comics are saved on this device, as chosen in Comics Location: they use no iCloud storage and don't sync. Those already in iCloud Drive stay synced.";
 "I nuovi fumetti vengono salvati su questo dispositivo, non in iCloud Drive. Puoi cambiarlo in Impostazioni › Posizione dei fumetti." = "New comics are saved on this device, not in iCloud Drive. You can change this in Settings › Comics Location.";
 "I fumetti importati vengono salvati nel container iCloud dell'app e sincronizzati automaticamente su tutti i tuoi dispositivi." = "Imported comics are saved in the app's iCloud container and synced automatically to all your devices.";
+
+/* Protected comics */
+"Codice e protezione" = "Passcode & Protection";
+"Proteggi con codice" = "Protect with Passcode";
+"Rimuovi protezione" = "Remove Protection";
+"Proteggi" = "Protect";
+"Fumetto protetto" = "Protected Comic";
+"Protetto" = "Protected";
+"Protetti" = "Protected";
+"Fumetti protetti" = "Protected Comics";
+"%d fumetto protetto" = "%d protected comic";
+"%d fumetti protetti" = "%d protected comics";
+"Blocca Chunky all'apertura" = "Lock Chunky on Launch";
+"Sblocca i fumetti protetti" = "Unlock protected comics";
+"Inserisci il codice attuale. %d fumetto protetto tornerà visibile." = "Enter the current passcode. %d protected comic will become visible again.";
+"Inserisci il codice attuale. %d fumetti protetti torneranno visibili." = "Enter the current passcode. %d protected comics will become visible again.";
+"Proteggi un fumetto dal suo menu contestuale. Al posto della copertina compare un lucchetto e serve il codice per aprirlo. Si bloccano di nuovo ogni volta che esci da Chunky. I file restano visibili in File e nel Finder." = "Protect a comic from its context menu. A padlock replaces its cover and the passcode is needed to open it. They lock again every time you leave Chunky. The files remain visible in Files and the Finder.";
+"Se dimentichi il codice puoi recuperarlo solo reinstallando Chunky, e i fumetti salvati solo su questo dispositivo andrebbero persi." = "If you forget the passcode, the only way to recover is to reinstall Chunky, and comics saved only on this device would be lost.";

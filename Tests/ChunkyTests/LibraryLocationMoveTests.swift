@@ -205,4 +205,29 @@ struct LibraryLocationMoveTests {
         #expect(try LibraryLocationFixtures.comics(in: context).first?.isStoredOnDevice == false)
         #expect(journal.dictionary(forKey: "libraryLocationMoveJournal") == nil)
     }
+
+    @Test("Spostando un fumetto il superstite eredita la protezione del duplicato")
+    func moveTwinProtectionIsInherited() throws {
+        let context = try TestStore.makeContext()
+        let roots = LibraryLocationFixtures.makeRoots(sharedIsCloud: true, importsToDevice: true)
+        let viewModel = LibraryViewModel()
+        viewModel.protection = ProtectedComics(defaults: LibraryLocationFixtures.freshDefaults())
+        // Only the duplicate that is absorbed, not the one that moves, is protected.
+        let twin = try LibraryLocationFixtures.makeComic("LocationGemelloProtetto", addedDaysAgo: 2, in: context)
+        viewModel.protection.setProtected([twin], true)
+        let mover = try LibraryLocationFixtures.makeComic("LocationGemelloProtetto", addedDaysAgo: 5, in: context)
+        #expect(!viewModel.protection.isProtected(mover))
+        try LibraryLocationFixtures.writeFile(named: "LocationGemelloProtetto.cbz", in: roots.shared)
+
+        let result = viewModel.performLocationMove(
+            .toDevice, in: context, roots: roots, transfer: LibraryLocationFixtures.plainMove, download: LibraryLocationFixtures.noDownload, journal: LibraryLocationFixtures.freshDefaults()
+        )
+
+        #expect(result.moved == 1)
+        let all = try LibraryLocationFixtures.comics(in: context)
+        #expect(all.count == 1)
+        let moved = try #require(all.first)
+        #expect(moved.isStoredOnDevice)
+        #expect(viewModel.protection.isProtected(moved))
+    }
 }

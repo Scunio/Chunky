@@ -25,6 +25,9 @@ struct LibraryView: View {
     @Environment(\.openWindow) private var openWindow
     @ObservedObject private var lock = ParentalLock.shared
     #endif
+    /// Which cells show "Proteggi con codice" or "Rimuovi protezione" (the covers observe it on their own).
+    @ObservedObject private var protection = ProtectedComics.shared
+    @State private var protectionRequest: ProtectionRequest?
     private var comics: [ComicEntity] { safeComicResults.comics }
 
     @EnvironmentObject private var viewModel: LibraryViewModel
@@ -126,6 +129,7 @@ struct LibraryView: View {
         case .group(let title): return title
         case .source(nil): return "iCloud Drive"
         case .device: return AppLocalization.localizedString("Su questo dispositivo", comment: "Library source: comics kept on this device")
+        case .protected: return AppLocalization.localizedString("Protetti", comment: "Library filter: protected comics")
         case .source(let id?): return account(withID: id)?.name ?? AppLocalization.localizedString("Account", comment: "Remote account fallback title")
         }
     }
@@ -253,6 +257,10 @@ struct LibraryView: View {
                             .disabled(selectedIDs.isEmpty)
                         groupMenu
                             .disabled(selectedIDs.isEmpty)
+                        Button(action: protectSelected) {
+                            Label("Proteggi", systemImage: "lock")
+                        }
+                        .disabled(selectedIDs.isEmpty)
                         Button(action: deleteSelected) {
                             Image(systemName: "trash")
                         }
@@ -352,6 +360,10 @@ struct LibraryView: View {
             .onChange(of: comics.contains(where: \.isFavorite)) { _, hasFavorites in
                 if isFavoritesOnly, !hasFavorites { isFavoritesOnly = false }
             }
+            // Locked again (or nothing protected any more): "Protetti" goes away, back to the library.
+            .onChange(of: showsProtectedFilter) { _, shows in
+                if !shows, iOSSourceSelection == .protected { iOSSourceSelection = nil }
+            }
             #endif
             .sheet(isPresented: $isToolsPresented) {
                 ToolsPanelView()
@@ -371,6 +383,7 @@ struct LibraryView: View {
             .onReceive(ParentalLock.shared.$isLocked.removeDuplicates().filter { $0 }) { _ in
                 dismissPresentationsForLock()
             }
+            .protectionFlow($protectionRequest)
             #if !os(tvOS)
             // On tvOS "Novità" is a section inline in the grid (see `newComicsSection`) and
             // "Ora in lettura" is its own root tab (`TVRootTabView`) — neither needs a sheet
@@ -485,6 +498,12 @@ struct LibraryView: View {
         if !selectedIDs.isEmpty {
             ToolbarItem { statusMenu.help("Stato") }
             ToolbarItem { groupMenu.help("Gruppo") }
+            ToolbarItem {
+                Button(action: protectSelected) {
+                    Label("Proteggi", systemImage: "lock")
+                }
+                .help("Proteggi")
+            }
             ToolbarItem {
                 Button(action: deleteSelected) {
                     Label("Rimuovi", systemImage: "trash")
@@ -729,6 +748,7 @@ struct LibraryView: View {
                         onSelect: openComic,
                         onDelete: { comicToDelete = $0 },
                         onShowInfo: { infoComic = $0 },
+                        onToggleProtection: { requestProtectionToggle(for: $0) },
                         onDeleteMany: { comics in
                             selectedIDs = Set(comics.map(\.objectID))
                             isConfirmingBulkDelete = true
@@ -784,7 +804,7 @@ struct LibraryView: View {
     /// accounts and nothing to choose.
     @ViewBuilder
     private var sourcesMenu: some View {
-        if !accounts.isEmpty || includeRemoteInAll || isDownloadedOnly || hasDeviceAndICloudComics {
+        if !accounts.isEmpty || includeRemoteInAll || isDownloadedOnly || hasDeviceAndICloudComics || showsProtectedFilter {
             Menu {
                 #if os(iOS)
                 if usesSourceMenuPicker {
@@ -793,6 +813,9 @@ struct LibraryView: View {
                         Label("iCloud Drive", systemImage: "icloud").tag(LibrarySelection?.some(.source(nil)))
                         if comics.contains(where: \.isStoredOnDevice) {
                             Label("Su questo dispositivo", systemImage: "internaldrive").tag(LibrarySelection?.some(.device))
+                        }
+                        if showsProtectedFilter {
+                            Label("Protetti", systemImage: "lock").tag(LibrarySelection?.some(.protected))
                         }
                         ForEach(accounts) { account in
                             Label(account.name ?? "Account", systemImage: account.kind.systemImage)
@@ -823,6 +846,15 @@ struct LibraryView: View {
             }
             .accessibilityIdentifier("library.sourcesMenu")
         }
+    }
+
+    /// "Protetti" appears only after the unlock (see `LibrarySelection.protected`).
+    private var showsProtectedFilter: Bool {
+        #if os(iOS)
+        protection.isUnlocked && comics.contains { protection.isProtected($0) }
+        #else
+        false
+        #endif
     }
 
     /// Comics both in iCloud Drive and on this device: two sources to pick from, even with no account.
@@ -1227,6 +1259,8 @@ struct LibraryView: View {
             isSelected: selectedIDs.contains(comic.objectID),
             existingGroupNames: names,
             isPendingDownload: downloadTracker.pendingRelativePaths.contains(comic.relativePath ?? ""),
+            isProtected: protection.isProtected(comic),
+            onToggleProtection: { requestProtectionToggle(for: comic) },
             onSelect: { handleTap(on: comic) },
             onOpen: { openComic(comic) },
             onDelete: {
@@ -1254,6 +1288,21 @@ struct LibraryView: View {
     private func assignGroup(_ name: String?, to comic: ComicEntity) {
         comic.seriesName = name ?? LibraryViewModel.deriveSeriesName(fromFallbackTitle: comic.title ?? "")
         try? context.save()
+    }
+
+    private func requestProtectionToggle(for comic: ComicEntity) {
+        protectionRequest = ProtectionRequest(kind: protection.isProtected(comic) ? .unprotect : .protect, comics: [comic])
+    }
+
+    /// Bulk action: only protects. Removing protections asks for the passcode, one comic at a time.
+    private func protectSelected() {
+        let selected = filteredComics.filter { selectedIDs.contains($0.objectID) }
+        guard !selected.isEmpty else { return }
+        protectionRequest = ProtectionRequest(kind: .protect, comics: selected)
+        #if os(iOS)
+        selectedIDs.removeAll()
+        isEditing = false
+        #endif
     }
 
     private func handleTap(on comic: ComicEntity) {
@@ -1314,6 +1363,7 @@ struct LibraryView: View {
             isConfirmingBulkDelete = false
             comicToDelete = nil
             isDeleteAnchoredToCell = false
+            protectionRequest = nil
         }
     }
 
@@ -1426,6 +1476,21 @@ struct LibraryView: View {
     }
 }
 
+#if !os(tvOS)
+private extension View {
+    /// Only on protected cells: an explicit value, even empty, would replace what an unprotected
+    /// cell exposes on its own (the Mac grid item combines its children's values).
+    @ViewBuilder
+    func protectedAccessibilityValue(_ isProtected: Bool) -> some View {
+        if isProtected {
+            accessibilityValue(Text(AppLocalization.localizedString("Protetto", comment: "Comic accessibility status")))
+        } else {
+            self
+        }
+    }
+}
+#endif
+
 private struct ComicCell: View {
     let comic: ComicEntity
     let isEditing: Bool
@@ -1435,6 +1500,9 @@ private struct ComicCell: View {
     /// osservare il singleton in ogni cella faceva ridisegnare l'intera griglia a ogni
     /// update di `NSMetadataQuery`, anche durante lo scroll.
     let isPendingDownload: Bool
+    /// Passed in rather than observed per cell, like `isPendingDownload`.
+    let isProtected: Bool
+    let onToggleProtection: () -> Void
     let onSelect: () -> Void
     /// Mac only: double click opens (a single click selects, via `onSelect`). Elsewhere a tap
     /// already opens through `onSelect`, so this is the same action.
@@ -1509,6 +1577,7 @@ private struct ComicCell: View {
             .accessibilityElement(children: .combine)
             .accessibilityAddTraits(isSelected ? [.isButton, .isSelected] : .isButton)
             .accessibilityLabel(comic.title ?? AppLocalization.localizedString("Fumetto", comment: "Fallback comic accessibility label"))
+            .protectedAccessibilityValue(isProtected)
             .accessibilityAction { onOpen() }
         #else
         Button(action: onSelect) {
@@ -1519,6 +1588,8 @@ private struct ComicCell: View {
         }
         .buttonStyle(.plain)
         .accessibilityLabel(comic.title ?? AppLocalization.localizedString("Fumetto", comment: "Fallback comic accessibility label"))
+        // The title stays the label (UI tests and VoiceOver find the cell by it).
+        .protectedAccessibilityValue(isProtected)
         #endif
     }
 
@@ -1592,6 +1663,10 @@ private struct ComicCell: View {
                         Button(name) { onAssignGroup(name) }
                     }
                 }
+                Button(action: onToggleProtection) {
+                    Label(isProtected ? "Rimuovi protezione" : "Proteggi con codice",
+                          systemImage: isProtected ? "lock.open" : "lock")
+                }
                 #if os(macOS)
                 if let onShowInfo {
                     Button(action: onShowInfo) {
@@ -1641,6 +1716,9 @@ private struct ComicCell: View {
     /// VoiceOver — e.g. "Preferito, In lettura 40%".
     private var accessibilityStatus: String {
         var parts: [String] = []
+        if isProtected {
+            parts.append(AppLocalization.localizedString("Protetto", comment: "Comic accessibility status"))
+        }
         if comic.isFavorite {
             parts.append(AppLocalization.localizedString("Preferito", comment: "Comic accessibility status"))
         }

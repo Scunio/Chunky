@@ -78,6 +78,7 @@ private struct TVNowReadingTabView: View {
     @Environment(\.tvPresentedReaderComicID) private var presentedReaderComicID
     @State private var openedComicID: NSManagedObjectID?
     @FocusState private var isResumeFocused: Bool
+    @ObservedObject private var protection = ProtectedComics.shared
 
     private var lastReadComic: ComicEntity? {
         comicResults.items.first { $0.dateLastOpened != nil && !$0.isFinished }
@@ -141,7 +142,9 @@ private struct TVNowReadingTabView: View {
 
     @ViewBuilder
     private func coverImage(for comic: ComicEntity) -> some View {
-        if let platformImage = CoverThumbnailCache.image(for: comic) {
+        if protection.hidesContent(of: comic) {
+            ProtectedCoverPlaceholder()
+        } else if let platformImage = CoverThumbnailCache.image(for: comic) {
             platformImage.asSwiftUIImage
                 .resizable()
         } else {
@@ -175,7 +178,7 @@ private struct TVSettingsView: View {
                     .tvOSRowBackground()
                 NavigationLink("Aspetto") { TVPopsOnMenu { ColorThemeView() } }
                     .tvOSRowBackground()
-                NavigationLink("Blocco genitori") { TVPopsOnMenu { ParentalLockSettingsView() } }
+                NavigationLink("Codice e protezione") { TVPopsOnMenu { ParentalLockSettingsView() } }
                     .tvOSRowBackground()
                 NavigationLink("Lettura") { TVPopsOnMenu { TVReaderSettingsView() } }
                     .tvOSRowBackground()

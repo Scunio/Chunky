@@ -14,6 +14,7 @@ import CoreData
 struct LibrarySidebarView: View {
     @Binding var selection: LibrarySelection
     @ObservedObject private var theme = AppTheme.shared
+    @ObservedObject private var protection = ProtectedComics.shared
     @Environment(\.managedObjectContext) private var context
     @StateObject private var comicResults = SafeComicResults()
     @StateObject private var accountResults = SafeManagedObjectResults<RemoteAccountEntity>(request: {
@@ -43,6 +44,12 @@ struct LibrarySidebarView: View {
     }
 
     private var deviceCount: Int { comics.filter(\.isStoredOnDevice).count }
+
+    /// Zero while locked: the "Protetti" row exists only after the unlock.
+    private var protectedCount: Int {
+        guard protection.isUnlocked else { return 0 }
+        return comics.filter { protection.isProtected($0) }.count
+    }
 
     /// Sources are worth listing when there's more than one: a remote account, or comics both in
     /// iCloud Drive and on this device. With a single one they'd repeat "Tutti".
@@ -95,6 +102,10 @@ struct LibrarySidebarView: View {
         .onChange(of: deviceCount) { _, count in
             if selection == .device, count == 0 { selection = .all }
         }
+        // Also when the protected comics lock again: the row disappears with them.
+        .onChange(of: protectedCount) { _, count in
+            if selection == .protected, count == 0 { selection = .all }
+        }
     }
 
     private var librarySection: some View {
@@ -114,6 +125,12 @@ struct LibrarySidebarView: View {
                     .badge(favoritesCount)
                     .tag(LibrarySelection.favorites)
                     .accessibilityIdentifier("sidebar.favorites")
+            }
+            if protectedCount > 0 {
+                Label("Protetti", systemImage: "lock")
+                    .badge(protectedCount)
+                    .tag(LibrarySelection.protected)
+                    .accessibilityIdentifier("sidebar.protected")
             }
         }
     }

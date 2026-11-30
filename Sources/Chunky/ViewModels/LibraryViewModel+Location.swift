@@ -233,7 +233,7 @@ extension LibraryViewModel {
                 context.performAndWait {
                     Self.finishMove(
                         of: candidate.objectID, oldPath: candidate.path, newPath: destination.lastPathComponent,
-                        toDevice: toDevice, in: context
+                        toDevice: toDevice, protection: protection, in: context
                     )
                 }
                 journal.removeObject(forKey: Self.journalKey)
@@ -269,6 +269,7 @@ extension LibraryViewModel {
         oldPath: String,
         newPath: String,
         toDevice: Bool,
+        protection: ProtectedComics,
         in context: NSManagedObjectContext
     ) {
         guard let original = try? context.existingObject(with: objectID) as? ComicEntity, !original.isDeleted else { return }
@@ -280,7 +281,7 @@ extension LibraryViewModel {
         let twins = ((try? context.fetch(twinsRequest)) ?? []).filter { $0.objectID != objectID }
         let moved = ComicEntity.recreate(original, storedOnDevice: toDevice, relativePath: newPath, in: context)
         for twin in twins {
-            moved.absorbLoser(twin)
+            moved.absorbLoser(twin, protection: protection)
             let identifier = twin.objectID.uriRepresentation().absoluteString
             context.delete(twin)
             ComicTextIndex.deleteIndex(forComicIdentifier: identifier)
@@ -312,7 +313,7 @@ extension LibraryViewModel {
                   original.isStoredOnDevice != toDevice,
                   let oldPath = original.relativePath
             else { return }
-            Self.finishMove(of: objectID, oldPath: oldPath, newPath: newPath, toDevice: toDevice, in: context)
+            Self.finishMove(of: objectID, oldPath: oldPath, newPath: newPath, toDevice: toDevice, protection: protection, in: context)
             DiagnosticLog.log("Sposta libreria: completato \"\(newPath)\" rimasto a metà dall'ultima esecuzione")
         }
     }

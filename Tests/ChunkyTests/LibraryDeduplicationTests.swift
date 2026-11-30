@@ -243,4 +243,47 @@ struct LibraryDeduplicationTests {
         try context.save()
         #expect(viewModel.shouldRemoveFile(forRelativePath: "Topolino 3620.cbz", in: context))
     }
+
+    // MARK: - Protected comics
+
+    @Test("Il superstite eredita la protezione del record scartato")
+    func winnerInheritsProtection() throws {
+        let context = try TestStore.makeContext()
+        let viewModel = LibraryViewModel()
+        viewModel.protection = ProtectedComics(defaults: LibraryLocationFixtures.freshDefaults())
+        // Protected before its twin arrived (e.g. from another device): only the loser carries it.
+        let loser = makeComic(in: context, path: "Protetto 1.cbz", id: try uuid("00000000-0000-0000-0000-0000000000B2"), dateAdded: Date(timeIntervalSince1970: 2_000))
+        try context.save()
+        viewModel.protection.setProtected([loser], true)
+        let winner = makeComic(in: context, path: "Protetto 1.cbz", id: try uuid("00000000-0000-0000-0000-0000000000A1"), dateAdded: Date(timeIntervalSince1970: 1_000))
+        try context.save()
+        #expect(!viewModel.protection.isProtected(winner))
+
+        viewModel.deduplicateComics(in: context)
+
+        let survivor = try #require(try comics(in: context).first)
+        #expect(try comics(in: context).count == 1)
+        #expect(survivor.objectID == winner.objectID)
+        #expect(viewModel.protection.isProtected(survivor))
+    }
+
+    @Test("Un superstite senza id ne riceve uno ed eredita la protezione")
+    func winnerWithoutIDGetsOneAndInherits() throws {
+        let context = try TestStore.makeContext()
+        let viewModel = LibraryViewModel()
+        viewModel.protection = ProtectedComics(defaults: LibraryLocationFixtures.freshDefaults())
+        let loser = makeComic(in: context, path: "Protetto 2.cbz", dateAdded: Date(timeIntervalSince1970: 2_000))
+        try context.save()
+        viewModel.protection.setProtected([loser], true)
+        let winner = makeComic(in: context, path: "Protetto 2.cbz", dateAdded: Date(timeIntervalSince1970: 1_000))
+        winner.id = nil
+        try context.save()
+
+        viewModel.deduplicateComics(in: context)
+
+        let survivor = try #require(try comics(in: context).first)
+        #expect(try comics(in: context).count == 1)
+        #expect(survivor.id != nil)
+        #expect(viewModel.protection.isProtected(survivor))
+    }
 }

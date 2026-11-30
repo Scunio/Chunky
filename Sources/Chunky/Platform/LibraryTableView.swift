@@ -12,6 +12,7 @@ struct LibraryTableView: View {
     let onSelect: (ComicEntity) -> Void
     let onDelete: (ComicEntity) -> Void
     let onShowInfo: (ComicEntity) -> Void
+    let onToggleProtection: (ComicEntity) -> Void
     /// Delete key with more than one row selected: the library's bulk confirmation.
     let onDeleteMany: ([ComicEntity]) -> Void
     /// Mirrors the row selection up to `LibraryView`, so the toolbar's bulk actions (status,
@@ -24,6 +25,7 @@ struct LibraryTableView: View {
         onSelect: @escaping (ComicEntity) -> Void,
         onDelete: @escaping (ComicEntity) -> Void,
         onShowInfo: @escaping (ComicEntity) -> Void = { _ in },
+        onToggleProtection: @escaping (ComicEntity) -> Void = { _ in },
         onDeleteMany: @escaping ([ComicEntity]) -> Void = { _ in },
         onSelectionChange: @escaping ([ComicEntity]) -> Void = { _ in }
     ) {
@@ -32,6 +34,7 @@ struct LibraryTableView: View {
         self.onSelect = onSelect
         self.onDelete = onDelete
         self.onShowInfo = onShowInfo
+        self.onToggleProtection = onToggleProtection
         self.onDeleteMany = onDeleteMany
         self.onSelectionChange = onSelectionChange
     }
@@ -42,6 +45,8 @@ struct LibraryTableView: View {
     /// Without a selection binding the rows couldn't be selected at all, so there was nothing
     /// for Return (open) or Delete (remove) to act on from the keyboard.
     @State private var selection: Set<ComicEntity.ID> = []
+    /// No cover column here: the padlock goes next to the title instead.
+    @ObservedObject private var protection = ProtectedComics.shared
 
     private var sortedComics: [ComicEntity] {
         comics.sorted(using: sortOrder)
@@ -49,7 +54,14 @@ struct LibraryTableView: View {
 
     var body: some View {
         Table(sortedComics, selection: $selection, sortOrder: $sortOrder) {
-            TableColumn("Titolo", value: \.wrappedTitle)
+            TableColumn("Titolo", value: \.wrappedTitle) { comic in
+                if protection.hidesContent(of: comic) {
+                    Label(comic.wrappedTitle, systemImage: "lock.fill")
+                        .accessibilityValue(Text("Protetto"))
+                } else {
+                    Text(comic.wrappedTitle)
+                }
+            }
             TableColumn("Serie", value: \.wrappedSeriesName)
             TableColumn("Pagine", value: \.pageCount) { comic in
                 Text("\(comic.pageCount)")
@@ -125,10 +137,14 @@ struct LibraryTableView: View {
                 Label("Scarica da iCloud", systemImage: "icloud.and.arrow.down")
             }
         }
+        Button(action: { onToggleProtection(comic) }) {
+            Label(protection.isProtected(comic) ? "Rimuovi protezione" : "Proteggi con codice",
+                  systemImage: protection.isProtected(comic) ? "lock.open" : "lock")
+        }
         Button(action: { onShowInfo(comic) }) {
             Label("Informazioni", systemImage: "info.circle")
         }
-                Button(action: { revealInFinder(comic) }) {
+        Button(action: { revealInFinder(comic) }) {
             Label("Mostra nel Finder", systemImage: "folder")
         }
         Divider()

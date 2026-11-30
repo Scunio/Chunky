@@ -1,6 +1,13 @@
 import SwiftUI
 
 struct ParentalLockGateView: View {
+    /// What the passcode unlocks: the whole app, or the protected comics for this session
+    /// (`ProtectedComics`) — the same screen, two independent locks.
+    enum Purpose { case app, protectedComics }
+
+    var purpose: Purpose = .app
+    /// Shows "Annulla": a protected comic's gate can be left without unlocking, the app's can't.
+    var onCancel: (() -> Void)?
     @ObservedObject private var lock = ParentalLock.shared
     @State private var enteredPasscode = ""
     @State private var showError = false
@@ -17,7 +24,7 @@ struct ParentalLockGateView: View {
             Image(systemName: "lock.fill")
                 .font(.system(size: 44))
                 .foregroundColor(.secondary)
-            Text("Chunky è bloccata")
+            Text(purpose == .app ? "Chunky è bloccata" : "Fumetto protetto")
                 .font(.title3.bold())
 
             SecureField("Codice", text: $enteredPasscode)
@@ -56,34 +63,47 @@ struct ParentalLockGateView: View {
                     #endif
                 }
             }
+
+            if let onCancel {
+                Button("Annulla", action: onCancel)
+                    #if !os(tvOS)
+                    .keyboardShortcut(.cancelAction)
+                    #endif
+            }
         }
         .padding()
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .onAppear {
             isPasscodeFocused = true
-            #if os(macOS)
-            autoAttemptBiometricsIfKey()
-            #else
-            attemptBiometrics()
-            #endif
+            autoAttemptBiometrics()
         }
         #if os(macOS)
         // Locked while the app was in the background: no window was key at appear time, so
         // the prompt comes when the user brings this window forward (once per lock screen).
-        .onChange(of: controlActiveState) { _, _ in autoAttemptBiometricsIfKey() }
+        .onChange(of: controlActiveState) { _, _ in autoAttemptBiometrics() }
         #endif
+        // A protected comic's gate under the app's own lock screen (a Mac reader window restored
+        // at launch): its prompt would take the single biometrics slot and the app gate's Touch ID
+        // would be refused. It waits for the app to be unlocked instead.
+        .onChange(of: lock.isLocked) { _, isLocked in
+            if !isLocked, purpose == .protectedComics { autoAttemptBiometrics() }
+        }
     }
 
-    #if os(macOS)
-    private func autoAttemptBiometricsIfKey() {
+    private func autoAttemptBiometrics() {
+        guard purpose == .app || !lock.isLocked else { return }
+        #if os(macOS)
         guard controlActiveState == .key, !didAutoAttemptBiometrics else { return }
         didAutoAttemptBiometrics = true
+        #endif
         attemptBiometrics()
     }
-    #endif
 
     private func attemptUnlock() {
-        if lock.unlock(withPasscode: enteredPasscode) {
+        let unlocked = purpose == .app
+            ? lock.unlock(withPasscode: enteredPasscode)
+            : lock.unlockProtectedComics(withPasscode: enteredPasscode)
+        if unlocked {
             enteredPasscode = ""
             showError = false
         } else {
@@ -92,7 +112,10 @@ struct ParentalLockGateView: View {
     }
 
     private func attemptBiometrics() {
-        lock.unlockWithBiometrics { _ in }
+        switch purpose {
+        case .app: lock.unlockWithBiometrics { _ in }
+        case .protectedComics: lock.unlockProtectedComicsWithBiometrics { _ in }
+        }
     }
 }
 

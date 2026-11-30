@@ -17,6 +17,8 @@ struct TVComicDetailView: View {
     @Environment(\.tvPresentedReaderComicID) private var presentedReaderComicID
     @FocusState private var isPrimaryActionFocused: Bool
     @State private var isConfirmingDelete = false
+    @ObservedObject private var protection = ProtectedComics.shared
+    @State private var protectionRequest: ProtectionRequest?
 
     /// Same rule as the "In lettura" tab (`TVNowReadingTabView.lastReadComic`): opened at least
     /// once and not finished — page 1 included, so going back to page 1 doesn't read as "never opened".
@@ -91,6 +93,16 @@ struct TVComicDetailView: View {
                     } else {
                         secondaryButton("Segna come letto", systemImage: "checkmark.circle", action: { markStatus(.finished) })
                     }
+                    secondaryButton(
+                        protection.isProtected(comic) ? "Rimuovi protezione" : "Proteggi con codice",
+                        systemImage: protection.isProtected(comic) ? "lock.open" : "lock",
+                        action: {
+                            protectionRequest = ProtectionRequest(
+                                kind: protection.isProtected(comic) ? .unprotect : .protect,
+                                comics: [comic]
+                            )
+                        }
+                    )
                     if onDelete != nil {
                         secondaryButton("Elimina", systemImage: "trash", action: { isConfirmingDelete = true })
                     }
@@ -119,6 +131,7 @@ struct TVComicDetailView: View {
             Button("Elimina", role: .destructive) { onDelete?() }
             Button("Annulla", role: .cancel) {}
         }
+        .protectionFlow($protectionRequest)
     }
 
     private func secondaryButton(_ title: LocalizedStringKey, systemImage: String, action: @escaping () -> Void) -> some View {
@@ -160,7 +173,9 @@ struct TVComicDetailView: View {
 
     @ViewBuilder
     private var coverImage: some View {
-        if let platformImage = CoverThumbnailCache.image(for: comic) {
+        if protection.hidesContent(of: comic) {
+            ProtectedCoverPlaceholder()
+        } else if let platformImage = CoverThumbnailCache.image(for: comic) {
             platformImage.asSwiftUIImage
                 .resizable()
         } else {

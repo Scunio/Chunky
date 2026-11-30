@@ -18,22 +18,97 @@ extension View {
 /// Wrapper that owns "which comic is active": switching to the next one recreates
 /// ReaderContentView with a different identity (.id), something an @ObservedObject can't do
 /// on its own (it isn't legal to reassign it from inside an action closure).
+///
+/// Also the single gate for protected comics: every way into the reader (library, "Ora in
+/// lettura", Mac windows restored at launch or opened from the Finder, tvOS overlay, "next
+/// comic", the hand-over after a move) passes through here.
 struct ReaderView: View {
     let comic: ComicEntity
     var libraryComics: [ComicEntity] = []
     @State private var activeComic: ComicEntity
+    /// `activeComic.id`, kept aside: the gate must not read an attribute of a row that a dedup
+    /// or a move may have just deleted.
+    @State private var activeID: UUID?
+    /// The open comic was shown unlocked (or unprotected): protecting it from the reader's own
+    /// info sheet must not throw the reader back to the gate. Cleared on every re-lock and on
+    /// every switch to another comic.
+    @State private var isAdmitted = false
+    @ObservedObject private var protection = ProtectedComics.shared
+    @ReaderDismiss private var dismiss
+    #if os(iOS)
+    @Environment(\.scenePhase) private var scenePhase
+    #endif
+    #if os(macOS)
+    @Environment(\.dismissWindow) private var dismissWindow
+    #endif
 
     init(comic: ComicEntity, libraryComics: [ComicEntity] = []) {
         self.comic = comic
         self.libraryComics = libraryComics
         _activeComic = State(initialValue: comic)
+        _activeID = State(initialValue: comic.id)
+    }
+
+    private var showsGate: Bool {
+        protection.isProtected(id: activeID) && !protection.isUnlocked && !isAdmitted
     }
 
     var body: some View {
-        ReaderContentView(comic: activeComic, libraryComics: libraryComics) { next in
-            activeComic = next
+        Group {
+            if showsGate {
+                ParentalLockGateView(purpose: .protectedComics, onCancel: closeReader)
+                    .lockScreenBackground()
+                    #if os(tvOS)
+                    .onExitCommand(perform: closeReader)
+                    #endif
+            } else {
+                ReaderContentView(
+                    comic: activeComic,
+                    libraryComics: libraryComics,
+                    onSwitchComic: { next in
+                        activeComic = next
+                        activeID = next.id
+                        isAdmitted = false
+                    },
+                    // Same comic on a new row (dedup survivor, location move): no new gate.
+                    onHandOverToSurvivor: { survivor in
+                        activeComic = survivor
+                        activeID = survivor.id
+                    }
+                )
+                // Before `.id`, so it runs again for every comic switched to.
+                .onAppear { isAdmitted = true }
+                .id(activeComic.objectID)
+            }
         }
-        .id(activeComic.objectID)
+        #if os(iOS)
+        // The app-switcher snapshot is taken while inactive: a protected page must not end up
+        // in it, whatever "Quando lascio Chunky" says.
+        .overlay {
+            if scenePhase != .active && protection.isProtected(id: activeID) {
+                ProtectedCoverPlaceholder(isOpaque: true)
+                    .ignoresSafeArea()
+            }
+        }
+        #endif
+        .onReceive(protection.$isUnlocked.dropFirst().filter { !$0 }) { _ in
+            isAdmitted = false
+        }
+        // An older row without an id gets one when it is protected from the reader itself
+        // (`ProtectedComics.setProtected` assigns it before notifying).
+        .onReceive(protection.objectWillChange) { _ in
+            if activeID == nil, !activeComic.isDeleted, activeComic.managedObjectContext != nil {
+                activeID = activeComic.id
+            }
+        }
+    }
+
+    private func closeReader() {
+        #if os(macOS)
+        dismissWindow()
+        #else
+        dismiss()
+        #endif
     }
 }
 
@@ -43,6 +118,9 @@ struct ReaderContentView: View {
     /// reading is finished. Empty if the reader is opened without a library context.
     var libraryComics: [ComicEntity] = []
     let onSwitchComic: (ComicEntity) -> Void
+    /// The open row was replaced by another row for the same comic (see `handleOpenComicDeleted`):
+    /// unlike `onSwitchComic`, the protected-comic gate doesn't ask again.
+    var onHandOverToSurvivor: ((ComicEntity) -> Void)?
     @Environment(\.managedObjectContext) private var context
     @ReaderDismiss private var dismiss
     @Environment(\.scenePhase) private var scenePhase
@@ -1074,7 +1152,7 @@ struct ReaderContentView: View {
             try? context.save()
             RemoteProgressSync.requestPush(survivor)
         }
-        onSwitchComic(survivor)
+        (onHandOverToSurvivor ?? onSwitchComic)(survivor)
     }
 
     func jumpToRemotePage() {

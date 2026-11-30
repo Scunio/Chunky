@@ -30,6 +30,9 @@ final class LibraryViewModel: ObservableObject {
     private var lastCoverBackfillSummary: String?
     /// Set once the one-time conversion of legacy local comics has run (see `performRebuildLibrary`).
     static let legacyDeviceConversionKey = "libraryLegacyDeviceConversionDone"
+    /// Per-device protected comics: deduplication, deletion and rebuild keep the set in line with
+    /// the library. Swappable so tests don't share `UserDefaults.standard`.
+    var protection: ProtectedComics = .shared
     /// Last count of shared comics kept but unreachable (no iCloud Drive here), logged only when it changes.
     private var lastKeptUnreachableCount = 0
     private let pendingLock = NSLock()
@@ -374,9 +377,15 @@ final class LibraryViewModel: ObservableObject {
         let fileURL = comic.fileURL
         let storedOnDevice = comic.isStoredOnDevice
         let identifier = comic.objectID.uriRepresentation().absoluteString
+        let comicID = comic.id
         context.delete(comic)
         try? context.save()
         ComicTextIndex.deleteIndex(forComicIdentifier: identifier)
+        // Only once no row carries the id any more: an undeduplicated twin with the same id
+        // (a move interrupted halfway) is still the same protected comic.
+        if let comicID, !isIDInUse(comicID, in: context) {
+            protection.forget(id: comicID)
+        }
 
         guard shouldRemoveFile(forRelativePath: relativePath, storedOnDevice: storedOnDevice, in: context) else { return }
         try? FileManager.default.removeItem(at: fileURL)
@@ -402,6 +411,9 @@ final class LibraryViewModel: ObservableObject {
             // arriva dopo vince comunque al giro successivo.
             self?.deduplicateComics(in: backgroundContext, awaitRemoteProgress: true)
             self?.backfillSeriesNames(in: backgroundContext)
+            // Another device may have collapsed a protected comic's duplicates into a row with a
+            // different id: the protection moves onto it here (see `ProtectedComics.reconcile`).
+            self?.reconcileProtectedComics(in: backgroundContext)
         }
     }
 
@@ -600,7 +612,7 @@ final class LibraryViewModel: ObservableObject {
             // before the loop judges them (see `convertLegacySharedComicsToDevice`). Once only:
             // afterwards a matching name is another device's comic, never this one's.
             if !roots.sharedIsCloud, rootIsConsistent, !graceDefaults.bool(forKey: Self.legacyDeviceConversionKey) {
-                ComicEntity.convertLegacySharedComicsToDevice(in: context, deviceRoot: roots.device)
+                ComicEntity.convertLegacySharedComicsToDevice(in: context, deviceRoot: roots.device, protection: protection)
                 try? context.save()
                 graceDefaults.set(true, forKey: Self.legacyDeviceConversionKey)
             }
@@ -787,6 +799,46 @@ final class LibraryViewModel: ObservableObject {
 
         deduplicateComics(in: context)
         backfillSeriesNames(in: context)
+        reconcileProtectedComics(in: context, now: now)
+    }
+
+    /// Keeps the protected comics in line with the library: hints refreshed, protection carried
+    /// over to the row another device kept, orphans dropped after `ProtectedComics.pruneGrace`.
+    /// A dictionary fetch of four attributes, so a pass over the whole library never faults in
+    /// objects (or their covers). Skipped on a failed fetch: no rows must not read as "all gone".
+    func reconcileProtectedComics(in context: NSManagedObjectContext, now: Date = Date()) {
+        guard protection.protectedCount > 0 else { return }
+        context.performAndWait {
+            let objectIDExpression = NSExpressionDescription()
+            objectIDExpression.name = "objectID"
+            objectIDExpression.expression = NSExpression.expressionForEvaluatedObject()
+            objectIDExpression.expressionResultType = .objectIDAttributeType
+            let request = NSFetchRequest<NSDictionary>(entityName: "ComicEntity")
+            request.resultType = .dictionaryResultType
+            request.propertiesToFetch = [objectIDExpression, "id", "relativePath", "storedOnDevice", "sourceAccountID"]
+            guard let results = try? context.fetch(request) else { return }
+            let rows: [ProtectedComics.Row] = results.compactMap { result in
+                guard let objectID = result["objectID"] as? NSManagedObjectID else { return nil }
+                return ProtectedComics.Row(
+                    objectID: objectID,
+                    id: result["id"] as? UUID,
+                    relativePath: result["relativePath"] as? String,
+                    storedOnDevice: (result["storedOnDevice"] as? NSNumber)?.boolValue == true,
+                    isRemote: result["sourceAccountID"] != nil
+                )
+            }
+            let needingIDs = protection.reconcile(rows: rows, now: now)
+            let adopted = needingIDs.compactMap { try? context.existingObject(with: $0) as? ComicEntity }
+            guard !adopted.isEmpty else { return }
+            protection.setProtected(adopted, true)
+            try? context.save()
+        }
+    }
+
+    private func isIDInUse(_ id: UUID, in context: NSManagedObjectContext) -> Bool {
+        let request = ComicEntity.fetchRequest()
+        request.predicate = NSPredicate(format: "id == %@", id as CVarArg)
+        return ((try? context.count(for: request)) ?? 0) > 0
     }
 
     // MARK: - Completing iCloud placeholders

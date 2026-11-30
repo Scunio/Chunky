@@ -7,26 +7,53 @@ import LocalAuthentication
 #endif
 import Combine
 
-/// Manages the parental lock passcode: the passcode is never stored in plain text, only its
-/// hash (salted SHA-256) in the Keychain. Unlock is also available via Face ID/Touch ID if
-/// available.
+/// Where the passcode lives. Injected so `ParentalLock` can be tested without the real Keychain:
+/// swapping the global `KeychainStore.backend` would race the suites that already do so.
+protocol PasscodeStoring {
+    func read() -> String?
+    func save(_ passcode: String) -> Bool
+    func delete()
+}
+
+/// The real store: a normal (non-synchronizable) Keychain item, so the passcode stays on this device.
+struct KeychainPasscodeStore: PasscodeStoring {
+    /// Fixed, stable UUID used as the "account" in the shared Keychain: the passcode isn't
+    /// tied to a comic or a remote account, so there's no need to generate a new one each time.
+    private var passcodeUUID: UUID {
+        // Constant literal, valid by construction. A `?? UUID()` here would be worse:
+        // it would silently make the passcode unrecoverable instead of failing right away.
+        // swiftlint:disable:next force_unwrapping
+        UUID(uuidString: "5D6A9B7E-0000-4000-8000-000000000001")!
+    }
+
+    func read() -> String? { KeychainStore.password(forAccount: passcodeUUID) }
+    func save(_ passcode: String) -> Bool { KeychainStore.savePassword(passcode, forAccount: passcodeUUID).ok }
+    func delete() { KeychainStore.deletePassword(forAccount: passcodeUUID) }
+}
+
+/// Manages the passcode, stored only in the Keychain. It serves two independent locks: the whole
+/// app (`isEnabled`, `isLocked`) and the protected comics (`ProtectedComics.isUnlocked`) — one
+/// passcode per device, two switches. Unlock is also available via Face ID/Touch ID if enabled.
 final class ParentalLock: ObservableObject {
     static let shared = ParentalLock()
 
     @Published private(set) var isLocked: Bool
 
-    private let defaults = UserDefaults.standard
+    private let defaults: UserDefaults
+    private let passcodeStore: PasscodeStoring
+    private let protectedComics: ProtectedComics
     /// Main thread only (set before the evaluation, cleared in its main-queue callback).
     private var isEvaluatingBiometrics = false
     private let enabledKey = "parentalLock.enabled"
     private let biometricsKey = "parentalLock.biometricsEnabled"
-    private let hashKey = "parentalLock.passcodeHash"
-    private let saltKey = "parentalLock.passcodeSalt"
-    private let keychainAccount = "parentalLockPasscode"
 
     var isEnabled: Bool {
         get { defaults.bool(forKey: enabledKey) }
-        set { defaults.set(newValue, forKey: enabledKey) }
+        // Not `@Published`: without this the settings toggles bound to it didn't redraw.
+        set {
+            defaults.set(newValue, forKey: enabledKey)
+            objectWillChange.send()
+        }
     }
 
     var isBiometricsEnabled: Bool {
@@ -34,13 +61,22 @@ final class ParentalLock: ObservableObject {
         set { defaults.set(newValue, forKey: biometricsKey) }
     }
 
+    /// Also true with the app lock off: the passcode may exist only for the protected comics.
     var hasPasscode: Bool {
-        KeychainStore.password(forAccount: passcodeUUID) != nil
+        passcodeStore.read() != nil
     }
 
-    private init() {
+    init(
+        defaults: UserDefaults = .standard,
+        passcodeStore: PasscodeStoring = KeychainPasscodeStore(),
+        protectedComics: ProtectedComics = .shared,
+        performsUITestReset: Bool = true
+    ) {
+        self.defaults = defaults
+        self.passcodeStore = passcodeStore
+        self.protectedComics = protectedComics
         isLocked = false
-        if UITestReset.isRequested {
+        if performsUITestReset, UITestReset.isRequested {
             UITestReset.performIfRequested()
             removePasscode()
         }
@@ -50,40 +86,70 @@ final class ParentalLock: ObservableObject {
         isLocked = isEnabled && hasPasscode
     }
 
-    /// To be called when the app returns to the foreground: if the lock is active, it asks for unlock.
+    /// To be called when the app leaves (see `ChunkyApp`, "Quando lascio Chunky"): protected
+    /// comics always lock again, the whole app only if its lock is on.
     func lockIfNeeded() {
+        protectedComics.lock()
         guard isEnabled, hasPasscode else { return }
         isLocked = true
     }
 
     @discardableResult
     func setPasscode(_ passcode: String) -> Bool {
-        let saved = KeychainStore.savePassword(passcode, forAccount: passcodeUUID).ok
+        let saved = passcodeStore.save(passcode)
         objectWillChange.send()
         return saved
     }
 
+    /// Also empties the protected comics: a protected comic without a passcode could never be
+    /// opened again (the settings warn how many become visible before asking for the passcode).
     func removePasscode() {
-        KeychainStore.deletePassword(forAccount: passcodeUUID)
+        passcodeStore.delete()
         isEnabled = false
+        protectedComics.removeAll()
+        objectWillChange.send()
     }
 
     /// Checks a passcode without changing the lock state (e.g. to confirm removing it).
     func verifyPasscode(_ passcode: String) -> Bool {
-        guard let stored = KeychainStore.password(forAccount: passcodeUUID) else { return false }
+        guard let stored = passcodeStore.read() else { return false }
         return stored == passcode
     }
 
     @discardableResult
     func unlock(withPasscode passcode: String) -> Bool {
-        guard let stored = KeychainStore.password(forAccount: passcodeUUID), stored == passcode else {
-            return false
-        }
+        guard verifyPasscode(passcode) else { return false }
         isLocked = false
         return true
     }
 
+    /// Opens the protected comics for this session. Independent of the app lock: unlocking
+    /// Chunky doesn't reveal them, and opening them doesn't unlock Chunky.
+    @discardableResult
+    func unlockProtectedComics(withPasscode passcode: String) -> Bool {
+        guard verifyPasscode(passcode) else { return false }
+        protectedComics.markUnlocked()
+        return true
+    }
+
+    func unlockProtectedComicsWithBiometrics(completion: @escaping (Bool) -> Void) {
+        let reason = AppLocalization.localizedString("Sblocca i fumetti protetti", comment: "Face ID / Touch ID prompt reason")
+        evaluateBiometrics(reason: reason) { [weak self] success in
+            if success { self?.protectedComics.markUnlocked() }
+            completion(success)
+        }
+    }
+
     func unlockWithBiometrics(completion: @escaping (Bool) -> Void) {
+        let reason = AppLocalization.localizedString("Sblocca Chunky", comment: "Face ID / Touch ID prompt reason")
+        evaluateBiometrics(reason: reason) { [weak self] success in
+            if success { self?.isLocked = false }
+            completion(success)
+        }
+    }
+
+    /// `completion` runs on the main queue.
+    private func evaluateBiometrics(reason: String, completion: @escaping (Bool) -> Void) {
         // No Face ID/Touch ID (or any LAContext biometrics API) on tvOS: the toggle for
         // `isBiometricsEnabled` is hidden there (`ParentalLockSettingsView`), so this is
         // unreachable in practice, but still needs a body that compiles.
@@ -103,25 +169,12 @@ final class ParentalLock: ObservableObject {
             return
         }
         isEvaluatingBiometrics = true
-        context.evaluatePolicy(
-            .deviceOwnerAuthenticationWithBiometrics,
-            localizedReason: AppLocalization.localizedString("Sblocca Chunky", comment: "Face ID / Touch ID prompt reason")
-        ) { [weak self] success, _ in
+        context.evaluatePolicy(.deviceOwnerAuthenticationWithBiometrics, localizedReason: reason) { [weak self] success, _ in
             DispatchQueue.main.async {
                 self?.isEvaluatingBiometrics = false
-                if success { self?.isLocked = false }
                 completion(success)
             }
         }
         #endif
-    }
-
-    /// Fixed, stable UUID used as the "account" in the shared Keychain: the passcode isn't
-    /// tied to a comic or a remote account, so there's no need to generate a new one each time.
-    private var passcodeUUID: UUID {
-        // Constant literal, valid by construction. A `?? UUID()` here would be worse:
-        // it would silently make the passcode unrecoverable instead of failing right away.
-        // swiftlint:disable:next force_unwrapping
-        UUID(uuidString: "5D6A9B7E-0000-4000-8000-000000000001")!
     }
 }

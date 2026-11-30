@@ -27,7 +27,7 @@ final class TVNavigationUITests: XCTestCase {
         selectTab("Impostazioni", in: app)
         XCTAssertTrue(app.staticTexts["Aspetto"].waitForExistence(timeout: 5),
                       "La riga \"Aspetto\" non è comparsa nella tab Impostazioni")
-        XCTAssertTrue(app.staticTexts["Blocco genitori"].exists)
+        XCTAssertTrue(app.staticTexts["Codice e protezione"].exists)
 
         selectTab("Account", in: app)
         XCTAssertTrue(app.staticTexts["Download"].waitForExistence(timeout: 5),

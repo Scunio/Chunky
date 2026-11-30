@@ -39,6 +39,8 @@ struct ComicCoverView: View {
     /// il genitore (`LibraryView` / `LibraryTableView`) e passa qui il Bool già calcolato,
     /// così solo le celle il cui valore cambia davvero si ridisegnano.
     var isPendingDownload = false
+    /// Per cell, but cheap: it only changes on lock, unlock or (un)protecting a comic.
+    @ObservedObject private var protection = ProtectedComics.shared
 
     var body: some View {
         // .overlay(alignment:), not a ZStack with conditional children: inside a
@@ -129,7 +131,9 @@ struct ComicCoverView: View {
         // every evaluation of `body`, and with an entire group appearing all at once
         // (e.g. expanding a section) the synchronous decodes piled up
         // enough to noticeably stall the animation.
-        if let platformImage = CoverThumbnailCache.image(for: comic) {
+        if protection.hidesContent(of: comic) {
+            ProtectedCoverPlaceholder()
+        } else if let platformImage = CoverThumbnailCache.image(for: comic) {
             platformImage.asSwiftUIImage
                 .resizable()
         } else {
@@ -141,6 +145,27 @@ struct ComicCoverView: View {
                         .foregroundColor(.secondary)
                 )
         }
+    }
+}
+
+/// Stands in for a protected comic's cover while the session is locked: says "there is a
+/// protected comic here" and nothing more. The title stays visible (it's how the owner finds it).
+struct ProtectedCoverPlaceholder: View {
+    /// Opaque base under the tint, for translucent hosts (the macOS popovers, the app-switcher
+    /// curtain over the reader): a see-through placeholder would show what's behind it.
+    var isOpaque = false
+
+    var body: some View {
+        Rectangle()
+            .fill(isOpaque ? AnyShapeStyle(.background) : AnyShapeStyle(Color.clear))
+            .overlay(Rectangle().fill(Color.secondary.opacity(0.2)))
+            .overlay(
+                Image(systemName: "lock.fill")
+                    .font(.title)
+                    .foregroundColor(.secondary)
+            )
+            .accessibilityElement()
+            .accessibilityLabel(Text("Fumetto protetto"))
     }
 }
 

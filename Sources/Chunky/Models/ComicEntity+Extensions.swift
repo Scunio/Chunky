@@ -97,7 +97,7 @@ extension ComicEntity {
     ///
     /// Single implementation for the live dedup pass and the progress sync's survivor pick:
     /// both must resolve the same way, or two devices collapse the same group differently.
-    func absorbLoser(_ loser: ComicEntity) {
+    func absorbLoser(_ loser: ComicEntity, protection: ProtectedComics = .shared) {
         let loserDate = loser.dateLastOpened ?? .distantPast
         let ownDate = dateLastOpened ?? .distantPast
         if loserDate > ownDate {
@@ -115,6 +115,9 @@ extension ComicEntity {
             coverImageDataInline = loser.safeCoverImageData
         }
         if loser.isFavorite { isFavorite = true }
+        // Same union rule as favorites, kept per device (see `ProtectedComics`): a protected
+        // comic must not become visible just because its duplicate row survived instead.
+        protection.inherit(from: loser, into: self)
         if (seriesName ?? "").isEmpty { seriesName = loser.seriesName }
         if (title ?? "").isEmpty { title = loser.title }
     }

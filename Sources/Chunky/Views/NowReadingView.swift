@@ -6,6 +6,7 @@ import SwiftUI
 struct NowReadingView: View {
     @ObservedObject var comic: ComicEntity
     let onResume: () -> Void
+    @ObservedObject private var protection = ProtectedComics.shared
 
     var body: some View {
         VStack(spacing: 12) {
@@ -49,7 +50,9 @@ struct NowReadingView: View {
 
     @ViewBuilder
     private var coverImage: some View {
-        if let platformImage = CoverThumbnailCache.image(for: comic) {
+        if protection.hidesContent(of: comic) {
+            ProtectedCoverPlaceholder(isOpaque: true)
+        } else if let platformImage = CoverThumbnailCache.image(for: comic) {
             platformImage.asSwiftUIImage
                 .resizable()
         } else {

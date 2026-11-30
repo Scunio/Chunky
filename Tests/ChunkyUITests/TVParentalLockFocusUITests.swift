@@ -15,7 +15,7 @@ final class TVParentalLockFocusUITests: XCTestCase {
 
         // Set a passcode (default auto-lock: "Blocca subito").
         selectTab("Impostazioni", in: app)
-        focusRow("Blocco genitori", in: app)
+        focusRow("Codice e protezione", in: app)
         remote.press(.select)
         let newField = app.secureTextFields["Nuovo codice"]
         XCTAssertTrue(newField.waitForExistence(timeout: 5))

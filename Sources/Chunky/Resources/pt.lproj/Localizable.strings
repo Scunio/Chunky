@@ -537,3 +537,21 @@
 "I nuovi fumetti vengono salvati su questo dispositivo, come scelto in Posizione dei fumetti: non usano spazio iCloud e non si sincronizzano. Quelli già in iCloud Drive restano sincronizzati." = "As novas bandas desenhadas são guardadas neste dispositivo, como escolhido em Localização das bandas desenhadas: não usam espaço do iCloud e não são sincronizadas. As que já estão no iCloud Drive continuam sincronizadas.";
 "I nuovi fumetti vengono salvati su questo dispositivo, non in iCloud Drive. Puoi cambiarlo in Impostazioni › Posizione dei fumetti." = "As novas bandas desenhadas são guardadas neste dispositivo, não no iCloud Drive. Pode alterar isto em Definições › Localização das bandas desenhadas.";
 "I fumetti importati vengono salvati nel container iCloud dell'app e sincronizzati automaticamente su tutti i tuoi dispositivi." = "As bandas desenhadas importadas são guardadas no contentor do iCloud da app e sincronizadas automaticamente em todos os seus dispositivos.";
+
+/* Protected comics */
+"Codice e protezione" = "Código e proteção";
+"Proteggi con codice" = "Proteger com código";
+"Rimuovi protezione" = "Remover proteção";
+"Proteggi" = "Proteger";
+"Fumetto protetto" = "Banda desenhada protegida";
+"Protetto" = "Protegida";
+"Protetti" = "Protegidas";
+"Fumetti protetti" = "Bandas desenhadas protegidas";
+"%d fumetto protetto" = "%d banda desenhada protegida";
+"%d fumetti protetti" = "%d bandas desenhadas protegidas";
+"Blocca Chunky all'apertura" = "Bloquear o Chunky ao abrir";
+"Sblocca i fumetti protetti" = "Desbloquear as bandas desenhadas protegidas";
+"Inserisci il codice attuale. %d fumetto protetto tornerà visibile." = "Introduza o código de acesso atual. %d banda desenhada protegida voltará a ficar visível.";
+"Inserisci il codice attuale. %d fumetti protetti torneranno visibili." = "Introduza o código de acesso atual. %d bandas desenhadas protegidas voltarão a ficar visíveis.";
+"Proteggi un fumetto dal suo menu contestuale. Al posto della copertina compare un lucchetto e serve il codice per aprirlo. Si bloccano di nuovo ogni volta che esci da Chunky. I file restano visibili in File e nel Finder." = "Proteja uma banda desenhada a partir do respetivo menu de contexto. Em vez da capa aparece um cadeado e é necessário o código de acesso para a abrir. Voltam a ficar bloqueadas sempre que sai do Chunky. Os ficheiros continuam visíveis na app Ficheiros e no Finder.";
+"Se dimentichi il codice puoi recuperarlo solo reinstallando Chunky, e i fumetti salvati solo su questo dispositivo andrebbero persi." = "Se se esquecer do código de acesso, só o pode recuperar reinstalando o Chunky, e as bandas desenhadas guardadas apenas neste dispositivo perder-se-iam.";

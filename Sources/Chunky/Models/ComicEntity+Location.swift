@@ -30,6 +30,8 @@ extension ComicEntity {
             storedOnDevice: storedOnDevice,
             in: context
         )
+        // Same `id`: the per-device protection (`ProtectedComics`) is keyed by it and follows
+        // the comic across the move without being told.
         comic.id = original.id ?? comic.id
         comic.dateAdded = original.dateAdded ?? comic.dateAdded
         comic.pageCount = original.pageCount
@@ -70,6 +72,7 @@ extension ComicEntity {
     static func convertLegacySharedComicsToDevice(
         in context: NSManagedObjectContext,
         deviceRoot: URL,
+        protection: ProtectedComics = .shared,
         fileExists: (URL) -> Bool = { FileManager.default.fileExists(atPath: $0.path) }
     ) -> Int {
         let request = ComicEntity.fetchRequest()
@@ -93,7 +96,7 @@ extension ComicEntity {
         for original in shared.sorted(by: precedesAsSurvivor) {
             guard let path = original.relativePath, !path.isEmpty else { continue }
             if let device = convertedByPath[path] {
-                device.absorbLoser(original)
+                device.absorbLoser(original, protection: protection)
                 let identifier = original.objectID.uriRepresentation().absoluteString
                 context.delete(original)
                 ComicTextIndex.deleteIndex(forComicIdentifier: identifier)
