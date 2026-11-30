@@ -91,7 +91,7 @@ targetTemplates:
         PRODUCT_BUNDLE_IDENTIFIER: com.scunio.Chunky
         # Versione unica per iOS, macOS e tvOS: tenere i tre MARKETING_VERSION identici (cercali con grep).
         # Le 1.0.8 (iOS) e 1.0.9 (macOS) sono già approvate su App Store Connect: si riparte da 1.0.10.
-        MARKETING_VERSION: "1.0.11"
+        MARKETING_VERSION: "1.0.12"
         CURRENT_PROJECT_VERSION: "6"
         SWIFT_VERSION: "5.0"
         ENABLE_PREVIEWS: true
@@ -188,7 +188,7 @@ targets:
     settings:
       base:
         TARGETED_DEVICE_FAMILY: "1,2"
-        MARKETING_VERSION: "1.0.11"
+        MARKETING_VERSION: "1.0.12"
 
   Chunky_macOS:
     platform: macOS
@@ -259,7 +259,7 @@ targets:
         com.apple.developer.aps-environment: development
     settings:
       base:
-        MARKETING_VERSION: "1.0.11"
+        MARKETING_VERSION: "1.0.12"
 
   Chunky_tvOS:
     platform: tvOS
