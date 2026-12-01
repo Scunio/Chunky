@@ -252,6 +252,13 @@ struct LibraryView: View {
                 ToolbarItem(placement: .navigationBarLeading) {
                     leadingToolbarContent
                 }
+                // Its own item, outside the group below: on iPhone that group shows only its
+                // first button and folds the rest into "…", and Settings must stay one tap away.
+                if !isEditing {
+                    ToolbarItem(placement: .navigationBarTrailing) {
+                        toolsMenu
+                    }
+                }
                 // Each button must appear as a separate statement inside the ViewBuilder,
                 // not grouped into a single "some View": only this way does iOS recognize them as
                 // distinct native items and can put them in the "•••" overflow menu when there's
@@ -283,7 +290,6 @@ struct LibraryView: View {
                         downloadedFilterButton
                         sourcesMenu
                         accountsLink
-                        toolsMenu
                     }
                 }
                 #else
@@ -380,7 +386,7 @@ struct LibraryView: View {
             ))
             #endif
             .sheet(isPresented: $isToolsPresented) {
-                ToolsPanelView()
+                SettingsSheet()
             }
             #if os(macOS)
             .sheet(item: $infoComic) { comic in
@@ -584,7 +590,8 @@ struct LibraryView: View {
         }
     }
 
-    /// Opens the "Tools" panel (Colors/Settings/Parental Lock/Feedback/Info).
+    /// Opens Settings directly (one page with colors, protection, support): from the library
+    /// there's nothing else the old "Tools" panel offered that Settings doesn't.
     private var toolsMenu: some View {
         Button(action: {
             #if os(macOS)
@@ -594,7 +601,7 @@ struct LibraryView: View {
             isToolsPresented = true
             #endif
         }) {
-            Label("Strumenti", systemImage: "wrench.and.screwdriver")
+            Label("Impostazioni", systemImage: "gearshape")
         }
     }
 
@@ -961,6 +968,15 @@ struct LibraryView: View {
                 // "Novità" popover's "Cancella").
                 if showsTVRecentRow {
                     recentComicsRow(names: names)
+                }
+                #endif
+                #if os(iOS)
+                // Only on the plain library: not while searching, selecting, or inside a
+                // filter/series/source view, where a comic from elsewhere would be out of place.
+                if effectiveSelection == .all, searchText.isEmpty, !isEditing,
+                   let current = ContinueReadingCard.featured(in: filtered) {
+                    ContinueReadingCard(comic: current) { openComic(current) }
+                        .padding(.horizontal, gridHorizontalPadding)
                 }
                 #endif
                 switch displayMode {

@@ -572,3 +572,16 @@
 "Il caricamento della libreria ha impiegato troppo tempo, probabilmente per un problema di rete con iCloud. Riprova." = "La carga de la biblioteca ha tardado demasiado, probablemente por un problema de red con iCloud. Inténtalo de nuevo.";
 "Core Data non ha restituito i dati richiesti." = "Core Data no ha devuelto los datos solicitados.";
 "Nessun log." = "No hay registro.";
+"Cambio pagina" = "Pasar página";
+"Al tocco" = "Al tocar";
+"Con lo scorrimento" = "Al deslizar";
+"Entrambi i bordi portano alla pagina successiva." = "Ambos bordes llevan a la página siguiente.";
+"Tocca un angolo per uscire, aprire gli strumenti o passare alla doppia pagina." = "Toca una esquina para salir, abrir las herramientas o cambiar a doble página.";
+"Ravviva le pagine ingiallite e l'inchiostro sbiadito." = "Aviva las páginas amarillentas y la tinta desvaída.";
+"Dopo aver finito un fumetto, Chunky può chiederti ogni tanto una valutazione. Disattiva per non ricevere più queste richieste." = "Después de terminar un cómic, Chunky puede pedirte de vez en cuando una valoración. Desactívalo para no recibir más estas solicitudes.";
+"Lascia una recensione" = "Escribir una reseña";
+"Chiedi una valutazione" = "Pedir una valoración";
+"CONTINUA A LEGGERE" = "SEGUIR LEYENDO";
+"%d pagina rimasta" = "Queda %d página";
+"%d pagine rimaste" = "Quedan %d páginas";
+"Riprende la lettura" = "Reanuda la lectura";

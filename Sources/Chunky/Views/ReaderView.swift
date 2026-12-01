@@ -1,4 +1,7 @@
 import SwiftUI
+#if !os(tvOS)
+import StoreKit
+#endif
 import CoreData
 import Combine
 #if os(macOS)
@@ -123,6 +126,12 @@ struct ReaderView: View {
 
 struct ReaderContentView: View {
     @ObservedObject var comic: ComicEntity
+    #if !os(tvOS)
+    @Environment(\.requestReview) private var requestReview
+    #endif
+    /// Whether the comic was already read to the end when this reader opened: only finishing it
+    /// here, not reopening a finished one, counts as the moment to ask for a rating.
+    @State private var wasFinishedWhenOpened: Bool?
     /// List (in the same order shown in the library) used to propose "the next comic" once
     /// reading is finished. Empty if the reader is opened without a library context.
     var libraryComics: [ComicEntity] = []
@@ -660,12 +669,14 @@ struct ReaderContentView: View {
         .defaultFocus($readerFocus, .pager)
         #endif
         .onAppear {
+            if wasFinishedWhenOpened == nil { wasFinishedWhenOpened = comic.isFinished }
             loadComic()
         }
         .onDisappear {
             // Guaranteed flush of the throttled progress save: exiting right after a
             // page turn must not lose it (or leave it only in memory).
             flushPendingProgressSave()
+            askForReviewIfJustFinished()
             // OCR scanning is the most expensive thing the reader could have in progress:
             // letting it keep running after exiting would heat up the phone for a result
             // nobody is looking at anymore.
@@ -1429,3 +1440,22 @@ enum OpenReaderMemory {
     }
 }
 #endif
+
+extension ReaderContentView {
+    /// A comic read to the end in this session is the happy moment to ask for a rating
+    /// (`ReviewPrompter` decides whether it's time). Waits for the reader to finish closing so
+    /// the system sheet appears over the library, not over a page being dismissed.
+    fileprivate func askForReviewIfJustFinished() {
+        #if !os(tvOS)
+        guard wasFinishedWhenOpened == false, comic.isFinished, !ParentalLock.shared.isLocked else { return }
+        var prompter = ReviewPrompter()
+        guard prompter.comicFinished() else { return }
+        let requestReview = requestReview
+        Task { @MainActor in
+            try? await Task.sleep(for: .milliseconds(700))
+            guard !ParentalLock.shared.isLocked else { return }
+            requestReview()
+        }
+        #endif
+    }
+}

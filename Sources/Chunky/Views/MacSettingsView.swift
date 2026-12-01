@@ -278,6 +278,7 @@ private struct DiagnosticsSettingsTab: View {
 
 private struct InfoSettingsTab: View {
     @State private var isShowingAcknowledgements = false
+    @AppStorage(ReviewPrompter.enabledKey) private var isAskingForReviews = true
 
     var body: some View {
         Form {
@@ -292,10 +293,14 @@ private struct InfoSettingsTab: View {
                     isShowingAcknowledgements = true
                 }
             }
-            Section {
+            Section(footer: Text("Dopo aver finito un fumetto, Chunky può chiederti ogni tanto una valutazione. Disattiva per non ricevere più queste richieste.")) {
                 Button(action: ToolsPanelView.sendFeedbackEmail) {
                     Label("Feedback / Segnala un problema", systemImage: "envelope")
                 }
+                Link(destination: ReviewPrompter.writeReviewURL) {
+                    Label("Lascia una recensione", systemImage: "star")
+                }
+                Toggle("Chiedi una valutazione", isOn: $isAskingForReviews)
             }
         }
         .formStyle(.grouped)

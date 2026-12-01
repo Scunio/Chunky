@@ -572,3 +572,16 @@
 "Il caricamento della libreria ha impiegato troppo tempo, probabilmente per un problema di rete con iCloud. Riprova." = "Het laden van de bibliotheek duurde te lang, waarschijnlijk door een netwerkprobleem met iCloud. Probeer het opnieuw.";
 "Core Data non ha restituito i dati richiesti." = "Core Data heeft de gevraagde gegevens niet teruggegeven.";
 "Nessun log." = "Geen logboek.";
+"Cambio pagina" = "Pagina omslaan";
+"Al tocco" = "Bij tikken";
+"Con lo scorrimento" = "Bij vegen";
+"Entrambi i bordi portano alla pagina successiva." = "Beide randen brengen je naar de volgende pagina.";
+"Tocca un angolo per uscire, aprire gli strumenti o passare alla doppia pagina." = "Tik op een hoek om te stoppen, de gereedschappen te openen of naar dubbele pagina te wisselen.";
+"Ravviva le pagine ingiallite e l'inchiostro sbiadito." = "Frist vergeelde pagina’s en vervaagde inkt op.";
+"Dopo aver finito un fumetto, Chunky può chiederti ogni tanto una valutazione. Disattiva per non ricevere più queste richieste." = "Als je een strip hebt uitgelezen, kan Chunky je af en toe om een beoordeling vragen. Zet dit uit om deze verzoeken niet meer te krijgen.";
+"Lascia una recensione" = "Schrijf een recensie";
+"Chiedi una valutazione" = "Om een beoordeling vragen";
+"CONTINUA A LEGGERE" = "VERDER LEZEN";
+"%d pagina rimasta" = "Nog %d pagina";
+"%d pagine rimaste" = "Nog %d pagina’s";
+"Riprende la lettura" = "Gaat verder met lezen";

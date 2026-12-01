@@ -102,9 +102,19 @@ struct InfoButton: View {
 /// `compact: true` omits the trailing Spacer: use it for a Picker's label, where SwiftUI
 /// already adds the current value and the little arrow after the whole label on its own —
 /// a Spacer here would make it expand awkwardly instead of staying compact next to the title.
-func infoLabel(_ title: LocalizedStringKey, info: LocalizedStringKey, compact: Bool = false) -> some View {
+/// `subtitle`: one short line always visible under the title, for options whose name alone
+/// doesn't say what they do; the ⓘ keeps the longer detail.
+func infoLabel(_ title: LocalizedStringKey, subtitle: LocalizedStringKey? = nil, info: LocalizedStringKey, compact: Bool = false) -> some View {
     HStack(spacing: compact ? 4 : nil) {
-        Text(title)
+        VStack(alignment: .leading, spacing: 2) {
+            Text(title)
+            if let subtitle {
+                Text(subtitle)
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
         if !compact { Spacer() }
         InfoButton(text: info)
     }
@@ -129,6 +139,7 @@ struct SettingsView: View {
     @AppStorage("upscalingEnabled") private var isUpscalingEnabled = false
     @AppStorage("autoTintContrastEnabled") private var isAutoTintContrastEnabled = false
     @AppStorage("twoFingerBrightnessEnabled") private var isTwoFingerBrightnessEnabled = true
+    @AppStorage(ReviewPrompter.enabledKey) private var isAskingForReviews = true
     @AppStorage("singlePageZoomMode") private var singlePageZoomMode = PageZoomMode.fitPage
     @AppStorage("doublePageZoomMode") private var doublePageZoomMode = PageZoomMode.fitPage
     #if os(macOS)
@@ -156,6 +167,11 @@ struct SettingsView: View {
                 #if os(iOS)
                 .pickerStyle(.inline)
                 #endif
+            }
+
+            // Own section so the reading-direction footer above sits right under the
+            // direction picker it explains, not under "Copertina da sola".
+            Section {
                 Picker("Pagine", selection: PageLayoutChoice.binding(autoMode: $isDoublePageAutoMode, doublePage: $isDoublePageEnabled)) {
                     ForEach(PageLayoutChoice.allCases) { choice in
                         Text(choice.label).tag(choice)
@@ -188,11 +204,11 @@ struct SettingsView: View {
 
             Section(header: Text("Navigazione")) {
                 Toggle(isOn: $isTapToPanEnabled) {
-                    infoLabel("Avanza al tocco sui bordi", info: "Toccando il bordo destro o quello sinistro si va sempre avanti: puoi sfogliare con il pollice senza raggiungere il lato opposto. La fascia centrale resta per mostrare o nascondere i controlli.")
+                    infoLabel("Avanza al tocco sui bordi", subtitle: "Entrambi i bordi portano alla pagina successiva.", info: "Toccando il bordo destro o quello sinistro si va sempre avanti: puoi sfogliare con il pollice senza raggiungere il lato opposto. La fascia centrale resta per mostrare o nascondere i controlli.")
                 }
                 .disabled(tapPageTurnStyle == .disabled)
                 Toggle(isOn: $isHotCornersEnabled) {
-                    infoLabel("Angoli attivi", info: "Angoli per raggiungere velocemente alcuni controlli comuni senza richiamare i controlli. Tocca l'angolo in alto a sinistra per uscire dalla lettura, in alto a destra per gli strumenti, in basso a destra per alternare la doppia pagina.")
+                    infoLabel("Angoli attivi", subtitle: "Tocca un angolo per uscire, aprire gli strumenti o passare alla doppia pagina.", info: "Angoli per raggiungere velocemente alcuni controlli comuni senza richiamare i controlli. Tocca l'angolo in alto a sinistra per uscire dalla lettura, in alto a destra per gli strumenti, in basso a destra per alternare la doppia pagina.")
                 }
                 .disabled(tapPageTurnStyle == .disabled)
                 #if os(iOS)
@@ -200,12 +216,17 @@ struct SettingsView: View {
                     infoLabel("Luminosità con due dita", info: "Se attivo, puoi regolare la luminosità dello schermo trascinando su e giù con due dita nella vista di lettura.")
                 }
                 #endif
-                Picker("Cambio pagina al tocco", selection: $tapPageTurnStyle) {
+            }
+
+            // Short labels under their own header: "Cambio pagina con scorrimento" was too long
+            // for an iPhone row, and the Form pushed its value onto a second line.
+            Section(header: Text("Cambio pagina")) {
+                Picker("Al tocco", selection: $tapPageTurnStyle) {
                     ForEach(TapPageTurnStyle.allCases) { style in
                         Text(style.label).tag(style)
                     }
                 }
-                Picker("Cambio pagina con scorrimento", selection: $swipePageTurnStyle) {
+                Picker("Con lo scorrimento", selection: $swipePageTurnStyle) {
                     ForEach(TapPageTurnStyle.allCases) { style in
                         Text(style.label).tag(style)
                     }
@@ -235,7 +256,7 @@ struct SettingsView: View {
                     infoLabel("Ritaglia bordi bianchi", info: "Ritaglia i margini bianchi dei fumetti per sfruttare al meglio lo spazio sullo schermo.")
                 }
                 Toggle(isOn: $isAutoTintContrastEnabled) {
-                    infoLabel("Tinta e contrasto automatici", info: "Corregge pagine ingiallite e inchiostro sbiadito. Lascialo disattivato per fumetti già di buona qualità.")
+                    infoLabel("Tinta e contrasto automatici", subtitle: "Ravviva le pagine ingiallite e l'inchiostro sbiadito.", info: "Corregge pagine ingiallite e inchiostro sbiadito. Lascialo disattivato per fumetti già di buona qualità.")
                 }
                 Toggle(isOn: $isUpscalingEnabled) {
                     infoLabel("Upscaling pagine a bassa risoluzione", info: "Ingrandisce le pagine a bassa risoluzione con un filtro di qualità invece del semplice ridimensionamento, per tavole più nitide.")
@@ -279,11 +300,20 @@ struct SettingsView: View {
             }
 
             // Support: for when something goes wrong, so after everything else.
-            Section(header: Text("Supporto")) {
+            Section(
+                header: Text("Supporto"),
+                footer: Text("Dopo aver finito un fumetto, Chunky può chiederti ogni tanto una valutazione. Disattiva per non ricevere più queste richieste.")
+            ) {
                 NavigationLink("Diagnostica", destination: DiagnosticsView())
                 Button(action: ToolsPanelView.sendFeedbackEmail) {
                     Label("Feedback / Segnala un problema", systemImage: "envelope")
                 }
+                #if !os(tvOS)
+                Link(destination: ReviewPrompter.writeReviewURL) {
+                    Label("Lascia una recensione", systemImage: "star")
+                }
+                Toggle("Chiedi una valutazione", isOn: $isAskingForReviews)
+                #endif
             }
 
             Section(header: Text("Informazioni")) {
@@ -314,6 +344,29 @@ struct SettingsView: View {
         let version = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.0"
         let build = Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "1"
         return "\(version) (\(build))"
+    }
+}
+
+/// Settings as a sheet of its own (opened from the library toolbar), with its own "Fatto".
+struct SettingsSheet: View {
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        NavigationStack {
+            SettingsView()
+                #if os(iOS)
+                .navigationBarTitleDisplayMode(.inline)
+                #endif
+                .toolbar {
+                    ToolbarItem(placement: .confirmationAction) {
+                        Button("Fatto") { dismiss() }
+                            #if !os(tvOS)
+                            .keyboardShortcut(.cancelAction)
+                            #endif
+                    }
+                }
+        }
+        .sheetSized()
     }
 }
 

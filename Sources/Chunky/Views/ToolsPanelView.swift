@@ -28,32 +28,14 @@ struct ToolsPanelView: View {
                 }
                 #endif
 
+                // Quick controls while reading; protection, support and app info live only in
+                // Settings, so nothing shows up in two places.
                 Section("Personalizza") {
                     NavigationLink(destination: ColorThemeView()) {
                         Label("Colori", systemImage: "paintpalette")
                     }
                     NavigationLink(destination: SettingsView()) {
-                        Label("Impostazioni", systemImage: "gear")
-                    }
-                    NavigationLink(destination: ParentalLockSettingsView()) {
-                        Label("Codice e protezione", systemImage: "lock")
-                    }
-                }
-
-                // Support: for when something goes wrong, next to the way to report it.
-                Section("Supporto") {
-                    NavigationLink(destination: DiagnosticsView()) {
-                        Label("Diagnostica", systemImage: "stethoscope")
-                    }
-                    Button(action: sendFeedbackEmail) {
-                        Label("Feedback / Segnala un problema", systemImage: "envelope")
-                            .foregroundColor(.primary)
-                    }
-                }
-
-                Section("Info") {
-                    NavigationLink(destination: AboutView()) {
-                        Label("Informazioni", systemImage: "info.circle")
+                        Label("Impostazioni", systemImage: "gearshape")
                     }
                 }
             }
@@ -77,9 +59,7 @@ struct ToolsPanelView: View {
         .sheetSized()
     }
 
-    private func sendFeedbackEmail() { Self.sendFeedbackEmail() }
-
-    /// Shared with the Mac Help menu (`ChunkyCommands`).
+    /// Shared with Settings and the Mac Help menu (`ChunkyCommands`).
     static func sendFeedbackEmail() {
         var components = URLComponents()
         components.scheme = "mailto"
