@@ -693,3 +693,10 @@
 "Il prossimo della serie" = "Der nächste der Serie";
 "Togli da In lettura" = "Aus „Wird gelesen“ entfernen";
 "Vedi tutti (%lld)" = "Alle anzeigen (%lld)";
+
+"%d rimasta" = "%d übrig";
+"%d rimaste" = "%d übrig";
+"Vignette" = "Panels";
+"Verticale" = "Vertikal";
+"Luminosità" = "Helligkeit";
+"Tutte le impostazioni" = "Alle Einstellungen";

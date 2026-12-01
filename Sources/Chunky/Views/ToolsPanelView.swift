@@ -5,21 +5,29 @@ import UIKit
 import AppKit
 #endif
 
-/// "Tools" panel shared by library and reader (wrench icon): a real list with
-/// navigation — not a dropdown Menu, which on this target fails to push the
-/// NavigationLinks inside it (verified live: the tap doesn't navigate anywhere).
+/// "Aspetto": how the page looks and behaves while reading, one tap from the reader (like
+/// "Aa" in Books). A real list with navigation — not a dropdown Menu, which on this target fails
+/// to push the NavigationLinks inside it. Everything else is in "Tutte le impostazioni".
 struct ToolsPanelView: View {
     @Environment(\.dismiss) private var dismiss
     @State private var brightness: Double = ToolsPanelView.currentBrightness()
     @AppStorage(EdgeTapBehavior.sharedActionKey) private var isTapToPanEnabled = false
     @AppStorage(EdgeTapBehavior.goesBackKey) private var tapEdgesGoBack = false
-    @AppStorage("verticalScrollEnabled") private var isVerticalScrollEnabled = false
+    @AppStorage("pageBackground") private var pageBackgroundRawValue = PageBackground.black.rawValue
+    @AppStorage(ZoomLock.enabledKey) private var isZoomLockEnabled = false
+
+    private var pageBackground: Binding<PageBackground> {
+        Binding(
+            get: { PageBackground(rawValue: pageBackgroundRawValue) ?? .black },
+            set: { pageBackgroundRawValue = $0.rawValue }
+        )
+    }
 
     var body: some View {
         NavigationStack {
             Form {
                 #if os(iOS)
-                Section("Schermo") {
+                Section("Luminosità") {
                     HStack {
                         Image(systemName: "sun.min")
                             .foregroundColor(.secondary)
@@ -29,30 +37,34 @@ struct ToolsPanelView: View {
                             .foregroundColor(.secondary)
                     }
                 }
+                #endif
 
+                Section("Pagina") {
+                    Picker("Sfondo", selection: pageBackground) {
+                        ForEach(PageBackground.allCases) { Text($0.label).tag($0) }
+                    }
+                    #if os(iOS)
+                    Toggle("Mantieni lo zoom", isOn: $isZoomLockEnabled)
+                    #endif
+                }
+
+                #if os(iOS)
                 // Here as well as in Settings: how the edges should turn depends on how the
-                // phone is held right now — the reason the old arrow under the page number
-                // lived in the reader.
+                // phone is held right now.
                 Section(footer: Text("Avanti e indietro seguono il verso di lettura, anche nei manga.")) {
-                    Toggle("Scorrimento verticale", isOn: $isVerticalScrollEnabled)
                     Picker("Tocco sui bordi", selection: EdgeTapBehavior.binding(sharedAction: $isTapToPanEnabled, goesBack: $tapEdgesGoBack)) {
                         ForEach(EdgeTapBehavior.allCases) { Text($0.label).tag($0) }
                     }
                 }
                 #endif
 
-                // Quick controls while reading; protection, support and app info live only in
-                // Settings, so nothing shows up in two places.
-                Section("Personalizza") {
-                    NavigationLink(destination: ColorThemeView()) {
-                        Label("Colori", systemImage: "paintpalette")
-                    }
+                Section {
                     NavigationLink(destination: SettingsView()) {
-                        Label("Impostazioni", systemImage: "gearshape")
+                        Label("Tutte le impostazioni", systemImage: "gearshape")
                     }
                 }
             }
-            .navigationTitle("Strumenti")
+            .navigationTitle("Aspetto")
             #if os(iOS)
             .navigationBarTitleDisplayMode(.inline)
             #elseif os(macOS)
@@ -69,6 +81,10 @@ struct ToolsPanelView: View {
                 }
             }
         }
+        // Half height on iPhone: the page stays visible above, so a change is seen at once.
+        #if os(iOS)
+        .presentationDetents([.medium, .large])
+        #endif
         .sheetSized()
     }
 

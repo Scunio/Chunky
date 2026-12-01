@@ -331,6 +331,8 @@ struct ReaderContentView: View {
     @State var isTranslationPresented = false
     /// "Lettura per vignette" (see `ReaderPanelView`): for this reading session only.
     @State var isPanelReadingEnabled = false
+    /// The page under the finger while dragging the slider: shown in a bubble above it.
+    @State var scrubPage: Int?
     @State var isPreparingTranslation = false
     @State var isNoTextToTranslatePresented = false
     @State var isToolsPresented = false
@@ -609,16 +611,7 @@ struct ReaderContentView: View {
                     // Each arrow points the way its edge actually turns: outwards normally,
                     // both the same way when the edges share one action — leftward when that
                     // action moves left (forward in a manga, or "Entrambi indietro").
-                    let sharedLeft = sharedEdgeTapMovesLeft
-                    HStack {
-                        Image(systemName: edgeTapBehavior.sharedAction && !sharedLeft ? "arrowtriangle.right" : "arrowtriangle.left")
-                        Spacer()
-                        Image(systemName: edgeTapBehavior.sharedAction && sharedLeft ? "arrowtriangle.left" : "arrowtriangle.right")
-                    }
-                    .font(.title2)
-                    .foregroundColor(chromeForeground.opacity(0.35))
-                    .padding(.horizontal, 14)
-                    .allowsHitTesting(false)
+                    EdgeTapHint(behavior: edgeTapBehavior, sharedMovesLeft: sharedEdgeTapMovesLeft, color: chromeForeground)
                 }
                 #endif
             }

@@ -152,9 +152,9 @@ extension ReaderContentView {
             }
             .help("Account")
             Button(action: openTools) {
-                Label("Strumenti", systemImage: "wrench.and.screwdriver")
+                Label("Impostazioni", systemImage: "gearshape")
             }
-            .help("Strumenti")
+            .help("Impostazioni")
         }
     }
     #endif
@@ -308,7 +308,9 @@ extension ReaderContentView {
                     .padding(.horizontal, 14)
                     .frame(minHeight: 32)
                     .readerGlassCapsule()
-                    .onLongPressGesture { isInfoPresented = true }
+                    // A plain tap: the long press it used to need was never found.
+                    .contentShape(Capsule())
+                    .onTapGesture { isInfoPresented = true }
                     .accessibilityAddTraits(.isButton)
                     .accessibilityHint(Text("Info fumetto"))
                     .accessibilityAction { isInfoPresented = true }
@@ -434,12 +436,7 @@ extension ReaderContentView {
                 .accessibilityLabel(Text("Traduci pagina"))
             }
             bookmarkMenuButton
-            Button(action: { isPanelReadingEnabled.toggle() }) {
-                Image(systemName: isPanelReadingEnabled ? "rectangle.split.2x2.fill" : "rectangle.split.2x2")
-                    .frame(width: 44, height: 44)
-            }
-            .accessibilityLabel(Text("Lettura per vignette"))
-            .accessibilityAddTraits(isPanelReadingEnabled ? .isSelected : [])
+            readerModeMenuButton
             if isDoublePageAllowed {
                 Button(action: cyclePageLayoutMode) {
                     Image(systemName: pageLayoutModeIconName).frame(width: 44, height: 44)
@@ -452,9 +449,9 @@ extension ReaderContentView {
             }
             .accessibilityLabel(Text("Info fumetto"))
             Button(action: openTools) {
-                Image(systemName: "wrench.and.screwdriver").frame(width: 44, height: 44)
+                Image(systemName: "circle.lefthalf.filled").frame(width: 44, height: 44)
             }
-            .accessibilityLabel(Text("Strumenti"))
+            .accessibilityLabel(Text("Aspetto"))
             #endif
             // Moved up from the footer on tvOS (see `footer`): the footer there has no
             // interactive controls left, only an informational page label and progress bar.
@@ -514,19 +511,13 @@ extension ReaderContentView {
         Group {
             if horizontalSizeClass == .compact {
                 HStack(spacing: 0) {
-                    panelSelectionButton
+                    bookmarkToggleButton
                     Menu {
-                        // Reading controls first, in plain sight: the per-comic direction used
-                        // to be reachable only through a long press on the title.
+                        // How to read first, then the page, then the rarer actions.
                         Section {
+                            readerModePicker
                             Toggle(isOn: mangaReadingBinding) {
                                 Label("Lettura manga", systemImage: "arrow.left")
-                            }
-                            Toggle(isOn: $isPanelReadingEnabled) {
-                                Label("Lettura per vignette", systemImage: "rectangle.split.2x2")
-                            }
-                            Toggle(isOn: $isVerticalScrollEnabled) {
-                                Label("Scorrimento verticale", systemImage: "arrow.up.and.down.text.horizontal")
                             }
                             Button(action: { isInfoPresented = true }) {
                                 Label("Info fumetto", systemImage: "info.circle")
@@ -542,9 +533,12 @@ extension ReaderContentView {
                             if isPageTranslationAvailable {
                                 Button(action: translateCurrentPage) { translateButtonLabel }
                             }
-                            Button(action: openTools) {
-                                Label("Strumenti", systemImage: "wrench.and.screwdriver")
+                            Button(action: { isPanelSelectionPresented = true }) {
+                                Label("Condividi vignetta", systemImage: "ellipsis.bubble")
                             }
+                        }
+                        Section {
+                            Button(action: openTools) { appearanceButtonLabel }
                         }
                     } label: {
                         Image(systemName: "ellipsis")

@@ -693,3 +693,10 @@
 "Il prossimo della serie" = "El siguiente de la serie";
 "Togli da In lettura" = "Quitar de En lectura";
 "Vedi tutti (%lld)" = "Ver todos (%lld)";
+
+"%d rimasta" = "Queda %d";
+"%d rimaste" = "Quedan %d";
+"Vignette" = "Viñetas";
+"Verticale" = "Vertical";
+"Luminosità" = "Brillo";
+"Tutte le impostazioni" = "Todos los ajustes";

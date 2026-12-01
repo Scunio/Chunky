@@ -51,17 +51,30 @@ extension ReaderContentView {
                         jumpPageNumber = currentPage + 1
                         isPageJumpPresented = true
                     }) {
-                        Text(label)
-                            .font(.callout.monospacedDigit())
-                            .lineLimit(1)
-                            .fixedSize(horizontal: true, vertical: false)
-                            .frame(maxHeight: .infinity)
-                            .contentShape(Rectangle())
+                        VStack(spacing: 0) {
+                            Text(label)
+                                .font(.callout.monospacedDigit())
+                                .lineLimit(1)
+                                .fixedSize(horizontal: true, vertical: false)
+                            // How much is left, under the page number (not on Mac: one line
+                            // in its slimmer HUD).
+                            #if os(iOS)
+                            if provider.pageCount - upperBound > 0 {
+                                Text(pagesLeftText(provider.pageCount - upperBound))
+                                    .font(.caption2.monospacedDigit())
+                                    .opacity(0.65)
+                                    .lineLimit(1)
+                                    .fixedSize(horizontal: true, vertical: false)
+                            }
+                            #endif
+                        }
+                        .frame(maxHeight: .infinity)
+                        .contentShape(Rectangle())
                     }
                     #if os(macOS)
                     .frame(width: labelWidth, height: 32)
                     #else
-                    .frame(width: labelWidth, height: 44)
+                    .frame(width: max(labelWidth, 64), height: 44)
                     #endif
                     .accessibilityHint(Text("Vai a pagina"))
                     pageSlider(provider: provider)
@@ -143,6 +156,11 @@ extension ReaderContentView {
         #endif
     }
 
+    /// "12 rimaste" under the page counter.
+    func pagesLeftText(_ count: Int) -> String {
+        AppLocalization.plural(count, singularKey: "%d rimasta", pluralKey: "%d rimaste", comment: "Pages left, under the page counter")
+    }
+
     /// VoiceOver value for the tvOS layout-cycle button (the icon alone says nothing).
     var pageLayoutModeAccessibilityValue: LocalizedStringKey {
         if isDoublePageAutoMode { return "Automatico" }
@@ -199,6 +217,21 @@ extension ReaderContentView {
                 .position(x: thumbX, y: proxy.size.height / 2)
                 .allowsHitTesting(false)
 
+            // The page number above the finger while dragging: the label on the left is
+            // hidden under the thumb of the hand doing the dragging.
+            if let scrubPage {
+                Text("\(scrubPage + 1)")
+                    .font(.headline.monospacedDigit())
+                    .padding(.horizontal, 12)
+                    .padding(.vertical, 6)
+                    .background(Capsule().fill(chromeBackground))
+                    .overlay(Capsule().strokeBorder(chromeForeground.opacity(0.15), lineWidth: 0.5))
+                    .shadow(color: .black.opacity(0.25), radius: 6, y: 2)
+                    .position(x: min(max(thumbX, 24), width - 24), y: -30)
+                    .allowsHitTesting(false)
+                    .transition(.opacity)
+            }
+
             // `DragGesture` doesn't exist on tvOS (no direct-touch scrubbing with the Siri
             // Remote): the slider there is a plain progress indicator, and page navigation
             // happens via `.onMoveCommand` in `tvOSPager` instead.
@@ -216,7 +249,9 @@ extension ReaderContentView {
                             // them one by one would be slow and jerky.
                             turnStyle = .immediate
                             currentPage = starts.min(by: { abs($0 - target) < abs($1 - target) }) ?? 0
+                            scrubPage = currentPage
                         }
+                        .onEnded { _ in withAnimation(.easeOut(duration: 0.2)) { scrubPage = nil } }
                 )
             #endif
         }

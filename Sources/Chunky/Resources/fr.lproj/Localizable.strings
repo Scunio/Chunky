@@ -693,3 +693,10 @@
 "Il prossimo della serie" = "La suivante de la série";
 "Togli da In lettura" = "Retirer de En cours";
 "Vedi tutti (%lld)" = "Tout afficher (%lld)";
+
+"%d rimasta" = "%d restante";
+"%d rimaste" = "%d restantes";
+"Vignette" = "Cases";
+"Verticale" = "Vertical";
+"Luminosità" = "Luminosité";
+"Tutte le impostazioni" = "Tous les réglages";

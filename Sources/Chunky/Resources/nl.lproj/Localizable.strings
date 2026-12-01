@@ -693,3 +693,10 @@
 "Il prossimo della serie" = "De volgende in de serie";
 "Togli da In lettura" = "Verwijder uit Bezig";
 "Vedi tutti (%lld)" = "Toon alle (%lld)";
+
+"%d rimasta" = "%d over";
+"%d rimaste" = "%d over";
+"Vignette" = "Panelen";
+"Verticale" = "Verticaal";
+"Luminosità" = "Helderheid";
+"Tutte le impostazioni" = "Alle instellingen";

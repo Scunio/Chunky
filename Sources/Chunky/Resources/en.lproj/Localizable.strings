@@ -693,3 +693,10 @@
 "Il prossimo della serie" = "Next in the series";
 "Togli da In lettura" = "Remove from Reading";
 "Vedi tutti (%lld)" = "See All (%lld)";
+
+"%d rimasta" = "%d left";
+"%d rimaste" = "%d left";
+"Vignette" = "Panels";
+"Verticale" = "Vertical";
+"Luminosità" = "Brightness";
+"Tutte le impostazioni" = "All Settings";
