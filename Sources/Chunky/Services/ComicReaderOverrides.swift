@@ -113,3 +113,9 @@ final class ComicReaderOverrides: ObservableObject {
         cloud?.set(set.propertyList, forKey: Self.storeKey)
     }
 }
+
+/// Reader layout settings shared by the reader and Settings.
+enum ReaderLayoutKeys {
+    /// Side margins where the screen has a camera (iPhone Duo's outer screen, landscape).
+    static let keepsPagesClearOfCamera = "keepsPagesClearOfCamera"
+}

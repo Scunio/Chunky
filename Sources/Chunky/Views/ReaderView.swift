@@ -165,6 +165,7 @@ struct ReaderContentView: View {
     #if os(iOS)
     @AppStorage(ZoomLock.enabledKey) var isZoomLockEnabled = false
     @AppStorage("verticalScrollEnabled") var defaultVerticalScrollEnabled = false
+    @AppStorage(ReaderLayoutKeys.keepsPagesClearOfCamera) var keepsPagesClearOfCamera = true
     /// One per open comic: this view is rebuilt for every comic, so the kept zoom ends with it.
     @State var zoomLock = ZoomLock()
     #endif

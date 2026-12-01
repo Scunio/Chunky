@@ -298,7 +298,7 @@ extension ReaderContentView {
                     })
                     // Same width reserved on both sides (see `HeaderLeadingWidthKey`), so the
                     // title sits on the screen's center.
-                    .frame(minWidth: max(headerLeadingWidth, headerTrailingWidth), alignment: .leading)
+                    .frame(minWidth: centersHeaderTitle ? max(headerLeadingWidth, headerTrailingWidth) : nil, alignment: .leading)
                 Spacer(minLength: 0)
                 // Comic info (go-to-page/favorites/reading direction) also on a long press
                 // on the title, as before.
@@ -320,7 +320,7 @@ extension ReaderContentView {
                     .background(GeometryReader { proxy in
                         Color.clear.preference(key: HeaderTrailingWidthKey.self, value: proxy.size.width)
                     })
-                    .frame(minWidth: max(headerLeadingWidth, headerTrailingWidth), alignment: .trailing)
+                    .frame(minWidth: centersHeaderTitle ? max(headerLeadingWidth, headerTrailingWidth) : nil, alignment: .trailing)
             }
         }
         .onPreferenceChange(HeaderLeadingWidthKey.self) { headerLeadingWidth = $0 }
@@ -359,7 +359,7 @@ extension ReaderContentView {
                 // Reserves the wider group's width on both flanks (see
                 // `HeaderLeadingWidthKey`), so the title below lands on the bar's true
                 // center instead of the midpoint between two differently-sized groups.
-                .frame(minWidth: max(headerLeadingWidth, headerTrailingWidth), alignment: .leading)
+                .frame(minWidth: centersHeaderTitle ? max(headerLeadingWidth, headerTrailingWidth) : nil, alignment: .leading)
             Spacer(minLength: 4)
             // Comic info (go-to-page/favorites/reading direction): long press on the
             // title, so as not to add another icon to the header. Dropdown Menus with
@@ -382,7 +382,7 @@ extension ReaderContentView {
                 .background(GeometryReader { proxy in
                     Color.clear.preference(key: HeaderTrailingWidthKey.self, value: proxy.size.width)
                 })
-                .frame(minWidth: max(headerLeadingWidth, headerTrailingWidth), alignment: .trailing)
+                .frame(minWidth: centersHeaderTitle ? max(headerLeadingWidth, headerTrailingWidth) : nil, alignment: .trailing)
         }
         .onPreferenceChange(HeaderLeadingWidthKey.self) { headerLeadingWidth = $0 }
         .onPreferenceChange(HeaderTrailingWidthKey.self) { headerTrailingWidth = $0 }
@@ -411,6 +411,18 @@ extension ReaderContentView {
         .buttonStyle(PlainButtonStyle())
         .transition(.move(edge: .top).combined(with: .opacity))
         #endif
+    }
+
+    /// The title sits on the bar's true center only when that leaves it room: on a narrower
+    /// wide window (an unfolded iPhone Duo, an iPad in split view) reserving the wider icon
+    /// group's width on both sides squeezed the title to a couple of letters.
+    var centersHeaderTitle: Bool {
+        #if os(iOS)
+        let available = viewportSize.width - PlatformSafeArea.leftInset - PlatformSafeArea.rightInset - 20
+        #else
+        let available = viewportSize.width - 20
+        #endif
+        return available >= 2 * max(headerLeadingWidth, headerTrailingWidth) + 220
     }
 
     /// The header's 4 trailing icons when there's room to show them individually (iPad,

@@ -6,6 +6,10 @@ import SwiftUI
 struct ContentView: View {
     #if !os(tvOS)
     @State private var selection: LibrarySelection = .all
+    #if os(iOS)
+    /// Above both layouts, so the reader stays open when the window changes size class.
+    @State private var readerPresenter = ReaderPresenter()
+    #endif
     /// Open or closed as it was left: closing the sidebar to read the grid full width and
     /// finding it open again at every launch was a chore. Only the user's choice is kept
     /// (closed = `.detailOnly`); anything else opens it as before.
@@ -278,6 +282,7 @@ struct ContentView: View {
         #elseif os(tvOS)
         TVRootTabView()
         #else
+        Group {
         if horizontalSizeClass == .regular {
             // iPad with room for it: the same sidebar as the Mac (sources, series), so a large
             // NAS import has its own place instead of a toolbar menu.
@@ -294,6 +299,8 @@ struct ContentView: View {
                 LibraryView()
             }
         }
+        }
+        .modifier(ReaderPresentation(presenter: readerPresenter))
         #endif
     }
 }

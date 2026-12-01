@@ -29,8 +29,10 @@ extension ReaderContentView {
         Group {
             if isPanelReadingEnabled {
                 panelReader(provider: provider)
+                    .modifier(PagesClearOfCamera(isOn: keepsPagesClearOfCamera))
             } else if isVerticalScrollEnabled {
                 verticalScrollReader(provider: provider)
+                    .modifier(PagesClearOfCamera(isOn: keepsPagesClearOfCamera))
             } else {
                 programmaticPager(provider: provider)
             }
@@ -144,6 +146,8 @@ extension ReaderContentView {
             ) { start in
                 pageContent(provider: provider, start: start)
             }
+            // Only the pages move in: the tap zones below still reach the screen's edges.
+            .modifier(PagesClearOfCamera(isOn: keepsPagesClearOfCamera))
 
             if !isInteractiveSwipe && swipePageTurnStyle != .disabled && !isZoomed {
                 discreteSwipeOverlay(provider: provider)
@@ -253,6 +257,17 @@ extension ReaderContentView {
     @available(*, deprecated, renamed: "pageTapZonesOverlay")
     private func tapZonesOrControlsToggle(provider: ComicPageProvider) -> some View {
         pageTapZonesOverlay(provider: provider)
+    }
+}
+/// The pages stay full-bleed top and bottom, but clear of a camera at the side: the outer
+/// screen of iPhone Duo, or any iPhone held sideways (Settings › Lettura).
+struct PagesClearOfCamera: ViewModifier {
+    let isOn: Bool
+
+    func body(content: Content) -> some View {
+        content
+            .padding(.leading, isOn ? PlatformSafeArea.leftInset : 0)
+            .padding(.trailing, isOn ? PlatformSafeArea.rightInset : 0)
     }
 }
 #endif

@@ -783,3 +783,5 @@
 "Nuovo account Jellyfin" = "Nueva cuenta de Jellyfin";
 "L'indirizzo del server Jellyfin, es. `http://192.168.1.10:8096`. Accedi con il tuo utente Jellyfin." = "La dirección del servidor Jellyfin, p. ej. `http://192.168.1.10:8096`. Inicia sesión con tu usuario de Jellyfin.";
 "es. http://192.168.1.10:8096" = "p. ej. http://192.168.1.10:8096";
+"Pagine lontane dalla fotocamera" = "Páginas lejos de la cámara";
+"In orizzontale e sullo schermo esterno di iPhone Duo, le pagine non finiscono sotto la fotocamera." = "En horizontal y en la pantalla exterior del iPhone Duo, las páginas no quedan bajo la cámara.";

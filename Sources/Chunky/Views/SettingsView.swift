@@ -135,6 +135,7 @@ struct SettingsView: View {
     var page: SettingsPage = .root
     @AppStorage(PageThumbnails.enabledKey) private var isPageThumbnailsEnabled = true
     @AppStorage(CoverTint.enabledKey) private var isCoverTintEnabled = true
+    @AppStorage(ReaderLayoutKeys.keepsPagesClearOfCamera) private var keepsPagesClearOfCamera = true
     @AppStorage("defaultReadingDirection") private var defaultReadingDirectionRawValue = ReadingDirection.leftToRight.rawValue
     @AppStorage("doublePageMode") private var isDoublePageEnabled = false
     @AppStorage("doublePageAutoMode") private var isDoublePageAutoMode = true
@@ -286,6 +287,11 @@ struct SettingsView: View {
             #if os(iOS)
             Toggle(isOn: $isVerticalScrollEnabled) {
                 infoLabel("Scorrimento verticale", subtitle: "Le pagine una sotto l'altra, da scorrere come un webtoon.", info: nil)
+            }
+            #endif
+            #if os(iOS)
+            Toggle(isOn: $keepsPagesClearOfCamera) {
+                infoLabel("Pagine lontane dalla fotocamera", subtitle: "In orizzontale e sullo schermo esterno di iPhone Duo, le pagine non finiscono sotto la fotocamera.", info: nil)
             }
             #endif
             Toggle(isOn: $isCoverAlone) {

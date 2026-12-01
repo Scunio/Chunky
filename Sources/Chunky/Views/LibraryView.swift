@@ -40,7 +40,15 @@ struct LibraryView: View {
     #if os(iOS)
     // On Mac the reader lives in its own window (see `openComic`); on tvOS it is a root
     // overlay (`TVReaderOverlay`); this state is for iOS's `.fullScreenCover`.
-    @State private var selectedComic: ComicEntity?
+    /// The reader is presented by `ContentView` (`rootReaderPresenter`), so it survives a
+    /// layout change; a library with no root presenter (inside a sheet) presents its own.
+    @Environment(\.rootReaderPresenter) private var rootReader
+    @State private var localReader = ReaderPresenter()
+    private var reader: ReaderPresenter { rootReader ?? localReader }
+    private var selectedComic: ComicEntity? {
+        get { reader.comic }
+        nonmutating set { reader.comic = newValue }
+    }
     /// The lock closes the reader without the user leaving it: what `OpenReaderMemory` keeps
     /// must survive that, or the comic wouldn't reopen if the app is ended while locked.
     @State private var isDismissingReaderForLock = false
@@ -366,8 +374,9 @@ struct LibraryView: View {
             // On Mac the reader lives in its own window (see openComic), so there's
             // nothing to present here.
             #if os(iOS)
-            .fullScreenCover(item: $selectedComic) { comic in
-                ReaderView(comic: comic, libraryComics: filtered)
+            .fullScreenCover(item: Binding(get: { rootReader == nil ? localReader.comic : nil },
+                                           set: { localReader.comic = $0 })) { comic in
+                ReaderView(comic: comic, libraryComics: localReader.libraryComics)
             }
             #elseif os(tvOS)
             .navigationDestination(item: $detailComic) { comic in
@@ -1379,6 +1388,7 @@ struct LibraryView: View {
         #elseif os(tvOS)
         detailComic = comic
         #else
+        reader.libraryComics = filteredComics
         selectedComic = comic
         #endif
     }
@@ -1396,6 +1406,7 @@ struct LibraryView: View {
             OpenReaderMemory.forget()
             return
         }
+        reader.libraryComics = filteredComics
         selectedComic = comic
     }
     #endif
