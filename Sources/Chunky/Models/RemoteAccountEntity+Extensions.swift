@@ -18,6 +18,19 @@ enum RemoteAccountKind: String, CaseIterable, Identifiable {
         }
     }
 
+    /// Order of the "add" buttons: the most common first.
+    static let addOrder: [RemoteAccountKind] = [.smb, .komga, .opds, .webdav]
+
+    /// One line under each "add" button, to tell them apart.
+    var addSubtitle: String {
+        switch self {
+        case .smb: AppLocalization.localizedString("Cartella condivisa di un NAS o di un computer", comment: "Add account subtitle")
+        case .komga: AppLocalization.localizedString("Server Komga: serie e avanzamento", comment: "Add account subtitle")
+        case .opds: AppLocalization.localizedString("Catalogo di fumetti in rete", comment: "Add account subtitle")
+        case .webdav: AppLocalization.localizedString("Nextcloud, server WebDAV", comment: "Add account subtitle")
+        }
+    }
+
     var systemImage: String {
         switch self {
         case .opds: "books.vertical"

@@ -119,6 +119,9 @@ struct AddAccountView: View {
         NavigationStack {
             formContent
                 .navigationTitle(isEditing ? "Modifica account" : "Nuovo account")
+                #if os(iOS)
+                .navigationBarTitleDisplayMode(.inline)
+                #endif
                 .toolbar {
                     #if os(iOS)
                     ToolbarItem(placement: .navigationBarLeading) {
@@ -258,18 +261,13 @@ struct AddAccountView: View {
     #if !os(tvOS)
     private var formContent: some View {
         Form {
-            Section(header: Text("Tipo di account"), footer: Group {
+            // No type tabs: the type is picked first, with a button ("+" in the library,
+            // "Aggiungi account" in Servers & accounts), and the form asks only for its details.
+            Section {
+                Label(kind.label, systemImage: kind.systemImage)
+                    .font(.headline)
+            } footer: {
                 if isEditing { Text("Il tipo non si può cambiare in modifica: per passare a un altro tipo elimina e ricrea l'account.") }
-            }) {
-                Picker("Tipo", selection: $kind) {
-                    ForEach(RemoteAccountKind.allCases) { kind in
-                        Text(kind.label).tag(kind)
-                    }
-                }
-                .disabled(isEditing)
-                #if os(iOS)
-                .pickerStyle(.segmented)
-                #endif
             }
 
             // Errore in alto, non in fondo: dopo un Salva fallito deve vedersi

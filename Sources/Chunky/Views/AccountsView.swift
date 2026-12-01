@@ -154,7 +154,8 @@ struct AccountsView: View {
                 // presented as a sheet — the two end up crammed together.
                 #if os(iOS)
                 ToolbarItem(placement: .navigationBarLeading) {
-                    addAccountToggleButton
+                    // With no accounts the add buttons are already on screen.
+                    if !accounts.isEmpty { addAccountToggleButton }
                 }
                 #endif
             }
@@ -293,27 +294,24 @@ struct AccountsView: View {
                 }
             }
 
-            if isAddingAccount {
+            // No accounts yet: the add buttons right away, not an empty screen.
+            if isAddingAccount || accounts.isEmpty {
                 Section(header: Text("Aggiungi account")) {
-                    Button(action: { activeSheet = .add(.opds) }) {
-                        rowLabel("Calibre / Ubooquity / OPDS", systemImage: RemoteAccountKind.opds.systemImage)
+                    ForEach(RemoteAccountKind.addOrder) { kind in
+                        Button(action: { activeSheet = .add(kind) }) {
+                            Label {
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text(kind.label)
+                                    Text(kind.addSubtitle)
+                                        .font(.footnote)
+                                        .foregroundColor(.secondary)
+                                }
+                            } icon: {
+                                Image(systemName: kind.systemImage)
+                            }
+                        }
+                        .foregroundColor(.primary)
                     }
-                    .foregroundColor(.primary)
-
-                    Button(action: { activeSheet = .add(.webdav) }) {
-                        rowLabel("Nuovo account WebDAV", systemImage: "plus.circle")
-                    }
-                    .foregroundColor(.primary)
-
-                    Button(action: { activeSheet = .add(.smb) }) {
-                        rowLabel("Nuovo account SMB", systemImage: RemoteAccountKind.smb.systemImage)
-                    }
-                    .foregroundColor(.primary)
-
-                    Button(action: { activeSheet = .add(.komga) }) {
-                        rowLabel("Nuovo account Komga", systemImage: RemoteAccountKind.komga.systemImage)
-                    }
-                    .foregroundColor(.primary)
                 }
 
                 // No system file picker on tvOS: these open one (see the `.fileImporter` above).
