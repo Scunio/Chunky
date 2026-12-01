@@ -20,118 +20,118 @@ struct LibraryView: View {
     #endif
 
     @Environment(\.managedObjectContext) var context
-    @StateObject private var safeComicResults = SafeComicResults()
+    @StateObject var safeComicResults = SafeComicResults()
     #if os(macOS)
-    @Environment(\.openWindow) private var openWindow
-    @ObservedObject private var lock = ParentalLock.shared
+    @Environment(\.openWindow) var openWindow
+    @ObservedObject var lock = ParentalLock.shared
     #endif
     /// Which cells show "Proteggi con codice" or "Rimuovi protezione" (the covers observe it on their own).
-    @ObservedObject private var protection = ProtectedComics.shared
-    @State private var protectionRequest: ProtectionRequest?
+    @ObservedObject var protection = ProtectedComics.shared
+    @State var protectionRequest: ProtectionRequest?
     var comics: [ComicEntity] { safeComicResults.comics }
 
-    @EnvironmentObject private var viewModel: LibraryViewModel
-    @ObservedObject private var theme = AppTheme.shared
+    @EnvironmentObject var viewModel: LibraryViewModel
+    @ObservedObject var theme = AppTheme.shared
     /// Unica osservazione di `ICloudDownloadTracker` per tutta la libreria: se ogni cella
     /// osservasse il singleton, ogni update di `NSMetadataQuery` invaliderebbe tutte le
     /// celle (vedi `ComicCell.isPendingDownload`, calcolato qui e passato giù come Bool).
-    @ObservedObject private var downloadTracker = ICloudDownloadTracker.shared
-    @State private var isShowingFileImporter = false
+    @ObservedObject var downloadTracker = ICloudDownloadTracker.shared
+    @State var isShowingFileImporter = false
     #if os(iOS)
     // On Mac the reader lives in its own window (see `openComic`); on tvOS it is a root
     // overlay (`TVReaderOverlay`); this state is for iOS's `.fullScreenCover`.
     /// The reader is presented by `ContentView` (`rootReaderPresenter`), so it survives a
     /// layout change; a library with no root presenter (inside a sheet) presents its own.
-    @Environment(\.rootReaderPresenter) private var rootReader
-    @State private var localReader = ReaderPresenter()
-    private var reader: ReaderPresenter { rootReader ?? localReader }
-    private var selectedComic: ComicEntity? {
+    @Environment(\.rootReaderPresenter) var rootReader
+    @State var localReader = ReaderPresenter()
+    var reader: ReaderPresenter { rootReader ?? localReader }
+    var selectedComic: ComicEntity? {
         get { reader.comic }
         nonmutating set { reader.comic = newValue }
     }
     /// The lock closes the reader without the user leaving it: what `OpenReaderMemory` keeps
     /// must survive that, or the comic wouldn't reopen if the app is ended while locked.
-    @State private var isDismissingReaderForLock = false
+    @State var isDismissingReaderForLock = false
     /// Once per process, not per view: with several iPad windows only one reopens the comic.
-    private static var didRestoreOpenReader = false
+    static var didRestoreOpenReader = false
     #endif
     #if os(tvOS)
     // tvOS opens a detail screen (cover, metadata, "Leggi") before the reader — a cover tap
     // pushes here first; `TVComicDetailView`'s own button opens the reader overlay.
-    @Environment(\.tvOpenReader) private var openReader
-    @State private var detailComic: ComicEntity?
+    @Environment(\.tvOpenReader) var openReader
+    @State var detailComic: ComicEntity?
     #endif
     #if os(iOS)
     // Mac picks `.favorites` from the sidebar, which sets `selection` directly; tvOS has its own
     // "Preferiti" tab that passes `selection: .favorites` in the same way (see `TVRootTabView`).
     // Only iOS has neither a sidebar nor a tab for it, so it gets a toolbar toggle instead,
     // layered on top via `effectiveSelection`.
-    @State private var isFavoritesOnly = false
+    @State var isFavoritesOnly = false
     #endif
     // Nasconde i segnaposto mai scaricati (restano sul NAS e nello scan, ma non in vista).
     // Fuori dall'#if: il toggle sta solo nella toolbar iOS, ma il filtro è condiviso.
-    @AppStorage("libraryDownloadedOnly") private var isDownloadedOnly = false
-    @AppStorage(LibraryCoverSize.storageKey) private var coverSizeRaw = LibraryCoverSize.medium.rawValue
-    private var coverSize: LibraryCoverSize { LibraryCoverSize(rawValue: coverSizeRaw) ?? .medium }
-    private var coverSizeBinding: Binding<LibraryCoverSize> {
+    @AppStorage("libraryDownloadedOnly") var isDownloadedOnly = false
+    @AppStorage(LibraryCoverSize.storageKey) var coverSizeRaw = LibraryCoverSize.medium.rawValue
+    var coverSize: LibraryCoverSize { LibraryCoverSize(rawValue: coverSizeRaw) ?? .medium }
+    var coverSizeBinding: Binding<LibraryCoverSize> {
         Binding(get: { coverSize }, set: { coverSizeRaw = $0.rawValue })
     }
-    @AppStorage(LibrarySources.includeRemoteInAllKey) private var includeRemoteInAll = false
-    @AppStorage(LibrarySources.groupRemoteByFolderKey) private var groupsRemoteByFolder = true
+    @AppStorage(LibrarySources.includeRemoteInAllKey) var includeRemoteInAll = false
+    @AppStorage(LibrarySources.groupRemoteByFolderKey) var groupsRemoteByFolder = true
     /// Remote accounts, for the source titles/menu and the folder grouping of an account page.
-    @StateObject private var accountResults = SafeManagedObjectResults<RemoteAccountEntity>(request: {
+    @StateObject var accountResults = SafeManagedObjectResults<RemoteAccountEntity>(request: {
         let request = NSFetchRequest<NSFetchRequestResult>(entityName: "RemoteAccountEntity")
         request.sortDescriptors = [NSSortDescriptor(keyPath: \RemoteAccountEntity.dateAdded, ascending: true)]
         return request
     }())
     #if os(iOS)
-    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
+    @Environment(\.horizontalSizeClass) var horizontalSizeClass
     /// iPhone (no sidebar): the source picked from the toolbar's source menu, layered on top of
     /// `selection` like `isFavoritesOnly`.
-    @State private var iOSSourceSelection: LibrarySelection?
+    @State var iOSSourceSelection: LibrarySelection?
     #endif
-    @State private var displayMode: LibraryDisplayMode = .grouped
-    @State private var searchText = ""
-    @State private var isEditing = false
+    @State var displayMode: LibraryDisplayMode = .grouped
+    @State var searchText = ""
+    @State var isEditing = false
     @State var selectedIDs: Set<NSManagedObjectID> = []
-    @State private var comicToDelete: ComicEntity?
+    @State var comicToDelete: ComicEntity?
     /// iOS: the confirmation for `comicToDelete` hangs off its own cover (see `ComicCell`), not
     /// off the whole library. Since iOS 26 a confirmation dialog is a popover pointing at the
     /// view it's attached to: attached here it popped up at the top of the screen, over the
     /// toolbar, pointing at nothing, whichever cover had been long-pressed.
-    @State private var isDeleteAnchoredToCell = false
-    @State private var isConfirmingBulkDelete = false
-    @State private var collapsedGroups: Set<String> = []
-    @State private var isNewComicsPresented = false
-    @AppStorage("newTrayClearedAt") private var newTrayClearedAtTimestamp: Double = 0
+    @State var isDeleteAnchoredToCell = false
+    @State var isConfirmingBulkDelete = false
+    @State var collapsedGroups: Set<String> = []
+    @State var isNewComicsPresented = false
+    @AppStorage("newTrayClearedAt") var newTrayClearedAtTimestamp: Double = 0
     #if os(macOS)
     /// Per window, not global: opening a second library window (in the future) shouldn't
     /// force it into the same display mode as the other one.
-    @SceneStorage("libraryUsesTableLayout") private var usesTableLayout = false
+    @SceneStorage("libraryUsesTableLayout") var usesTableLayout = false
     /// The grid takes keyboard focus on click so Return (open) and Delete (remove) reach it.
-    @FocusState private var isGridFocused: Bool
+    @FocusState var isGridFocused: Bool
     #endif
-    @State private var isToolsPresented = false
+    @State var isToolsPresented = false
     #if !os(tvOS)
     /// Info sheet opened from a comic's context menu (grid and list); it was reachable only from the reader.
-    @State private var infoComic: ComicEntity?
+    @State var infoComic: ComicEntity?
     #endif
-    @State private var isAccountsPresented = false
+    @State var isAccountsPresented = false
     #if !os(tvOS)
     /// Web upload, a new server, downloads: opened from the toolbar menus.
-    @State private var librarySheet: LibrarySheet?
+    @State var librarySheet: LibrarySheet?
     #endif
     /// The file picker is asking for a folder of images (the "+" menu), not for comics.
-    @State private var importsFolder = false
+    @State var importsFolder = false
     /// Filter by reading status (filter menu); nil = every comic.
-    @State private var statusFilter: ReadStatus?
+    @State var statusFilter: ReadStatus?
     @State var isNewGroupPromptPresented = false
-    @State private var newGroupName = ""
+    @State var newGroupName = ""
     /// Only for the drag & drop visual indication: there's no other state to track, the
     /// drop itself is handled entirely inside `.dropDestination`.
-    @State private var isDropTargeted = false
+    @State var isDropTargeted = false
 
-    private var effectiveSelection: LibrarySelection {
+    var effectiveSelection: LibrarySelection {
         #if os(iOS)
         isFavoritesOnly ? .favorites : (iOSSourceSelection ?? selection)
         #else
@@ -139,14 +139,14 @@ struct LibraryView: View {
         #endif
     }
 
-    private var accounts: [RemoteAccountEntity] { accountResults.items }
+    var accounts: [RemoteAccountEntity] { accountResults.items }
 
-    private func account(withID id: UUID) -> RemoteAccountEntity? {
+    func account(withID id: UUID) -> RemoteAccountEntity? {
         accounts.first { $0.id == id }
     }
 
     /// Title of a non-default selection, localized where it's ours; nil for "Tutti".
-    private var selectionTitle: String? {
+    var selectionTitle: String? {
         switch effectiveSelection {
         case .all: return nil
         case .favorites: return AppLocalization.localizedString("Preferiti", comment: "Favorites tab title")
@@ -159,12 +159,12 @@ struct LibraryView: View {
         }
     }
 
-    private var libraryTitle: String {
+    var libraryTitle: String {
         selectionTitle ?? "Chunky"
     }
 
     /// The account whose page is showing, when it's one with real folders (not OPDS feeds).
-    private var folderGroupableAccount: RemoteAccountEntity? {
+    var folderGroupableAccount: RemoteAccountEntity? {
         guard case .source(let id?) = effectiveSelection,
               let account = account(withID: id),
               account.kind != .opds
@@ -172,11 +172,11 @@ struct LibraryView: View {
         return account
     }
 
-    private var isFolderGrouped: Bool {
+    var isFolderGrouped: Bool {
         groupsRemoteByFolder && folderGroupableAccount != nil
     }
 
-    private func gridSections(for filtered: [ComicEntity]) -> [LibraryGrouping.Section] {
+    func gridSections(for filtered: [ComicEntity]) -> [LibraryGrouping.Section] {
         if groupsRemoteByFolder, let account = folderGroupableAccount, let root = account.serverURL?.absoluteString {
             return LibrarySources.folderSections(for: filtered, rootAbsoluteString: root)
         }
@@ -187,7 +187,7 @@ struct LibraryView: View {
     /// no real tvOS app (Apple TV app, Infuse, Netflix) re-announces its own name as a screen
     /// title on its home tab. Only worth a title row when it says something the tab bar
     /// doesn't: "Preferiti", or a series/group name.
-    private var tvOSLibraryTitle: String? {
+    var tvOSLibraryTitle: String? {
         #if os(tvOS)
         // The search field itself heads the Cerca tab.
         if isSearchTab { return nil }
@@ -206,7 +206,7 @@ struct LibraryView: View {
     /// row is skipped instead of showing an empty gap — `libraryGrid`'s own top padding already
     /// clears the focus-scale/safe-area margin.
     @ViewBuilder
-    private func titledContent(filtered: [ComicEntity]) -> some View {
+    func titledContent(filtered: [ComicEntity]) -> some View {
         if safeComicResults.error != nil {
             ContentUnavailableView {
                 Label("Libreria non disponibile", systemImage: "exclamationmark.triangle")
@@ -243,1307 +243,6 @@ struct LibraryView: View {
             #else
             content(filtered: filtered)
             #endif
-        }
-    }
-
-    var body: some View {
-        // Derivati calcolati una sola volta per valutazione di `body` e passati giù come
-        // valori: prima ogni sotto-vista (`content`, `libraryGrid`, ogni cella via
-        // `existingGroupNames`) li ricalcolava da sé a ogni accesso.
-        let filtered = filteredComics
-        return titledContent(filtered: filtered)
-            .onAppear {
-                safeComicResults.start(in: context)
-                accountResults.start(in: context)
-            }
-            .onDisappear {
-                safeComicResults.stop()
-                accountResults.stop()
-            }
-            #if os(tvOS)
-            .navigationTitle("")
-            .toolbar(.hidden, for: .navigationBar)
-            #else
-            .navigationTitle(libraryTitle)
-            #endif
-            #if !os(tvOS)
-            .toolbar {
-                #if os(iOS)
-                // Settings on the left, one tap away as before; "Annulla" there while selecting.
-                ToolbarItem(placement: .navigationBarLeading) {
-                    leadingToolbarContent
-                }
-                // Each button must appear as a separate statement inside the ViewBuilder,
-                // not grouped into a single "some View": only this way does iOS recognize them as
-                // distinct native items and can put them in the "•••" overflow menu when there's
-                // no room. An opaque view ends up in the overflow but doesn't respond to taps.
-                ToolbarItemGroup(placement: .navigationBarTrailing) {
-                    if isEditing {
-                        statusMenu
-                            .disabled(selectedIDs.isEmpty)
-                        groupMenu
-                            .disabled(selectedIDs.isEmpty)
-                        Button(action: protectSelected) {
-                            Label("Proteggi", systemImage: "lock")
-                        }
-                        .disabled(selectedIDs.isEmpty)
-                        Button(action: deleteSelected) {
-                            Image(systemName: "trash")
-                        }
-                        .disabled(selectedIDs.isEmpty)
-                        // Attached to the button it confirms, so the popover points at it.
-                        .confirmationDialog("Eliminare i fumetti selezionati?", isPresented: $isConfirmingBulkDelete, titleVisibility: .visible) {
-                            Button("Elimina", role: .destructive, action: performDeleteSelected)
-                            Button("Annulla", role: .cancel) { }
-                        }
-                    } else {
-                        // Three menus instead of seven loose buttons: "+" (every way of adding
-                        // comics), the filters, and "⋯" (select, view, servers, downloads).
-                        LibraryDownloadsIndicator { librarySheet = .downloads }
-                        addMenu
-                        filterMenu
-                        LibraryMoreMenu(
-                            onSelect: { isEditing = true },
-                            displayMode: $displayMode,
-                            coverSize: coverSizeBinding,
-                            onServers: { isAccountsPresented = true },
-                            onDownloads: { librarySheet = .downloads }
-                        )
-                    }
-                }
-                #else
-                macOSToolbarContent
-                #endif
-            }
-            #endif
-            // No system file picker on tvOS: `isShowingFileImporter` never becomes true there
-            // (the toolbar's "+" menu and the empty state's import button are both
-            // iOS/macOS-only — see below), so this never needs to present.
-            #if !os(tvOS)
-            .fileImporter(
-                isPresented: $isShowingFileImporter,
-                allowedContentTypes: importsFolder ? [.folder] : UTType.comicFiles,
-                allowsMultipleSelection: !importsFolder
-            ) { result in
-                let folder = importsFolder
-                importsFolder = false
-                switch result {
-                case .success(let urls) where folder:
-                    if let url = urls.first {
-                        LibraryFolderImport.importFolder(url, viewModel: viewModel, context: context) { message in
-                            viewModel.importError = message
-                        }
-                    }
-                case .success(let urls):
-                    viewModel.importFiles(urls, into: context)
-                case .failure(let error):
-                    if folder { viewModel.importError = AppLocalization.userFacingError(error) }
-                }
-            }
-            #endif
-            // Not on tvOS: two instances of this view live side by side there (Libreria and
-            // Preferiti tabs), both bound to the same `importError` — the alert is presented
-            // once, from `TVRootTabView`, instead.
-            #if !os(tvOS)
-            .alert("Errore", isPresented: isErrorPresented) {
-            } message: {
-                Text(viewModel.importError ?? "")
-            }
-            #endif
-            // Deletions that don't start from a cover (Mac list and Delete key, tvOS): on the Mac
-            // this is a sheet on the window, so where it's attached doesn't matter.
-            .confirmationDialog(
-                "Eliminare questo fumetto?",
-                isPresented: Binding(
-                    get: { comicToDelete != nil && !isDeleteAnchoredToCell },
-                    set: { if !$0 { cancelDeleteComic() } }
-                ),
-                titleVisibility: .visible
-            ) {
-                Button("Elimina", role: .destructive, action: confirmDeleteComic)
-                Button("Annulla", role: .cancel, action: cancelDeleteComic)
-            }
-            #if !os(iOS)
-            // On iOS it hangs off the toolbar's trash button instead (see there).
-            .confirmationDialog("Eliminare i fumetti selezionati?", isPresented: $isConfirmingBulkDelete, titleVisibility: .visible) {
-                Button("Elimina", role: .destructive, action: performDeleteSelected)
-                Button("Annulla", role: .cancel) { }
-            }
-            #endif
-            // .sheet would leave a card with rounded corners that doesn't cover the whole screen.
-            // On Mac the reader lives in its own window (see openComic), so there's
-            // nothing to present here.
-            #if os(iOS)
-            .fullScreenCover(item: Binding(get: { rootReader == nil ? localReader.comic : nil },
-                                           set: { localReader.comic = $0 })) { comic in
-                ReaderView(comic: comic, libraryComics: localReader.libraryComics)
-            }
-            #elseif os(tvOS)
-            .navigationDestination(item: $detailComic) { comic in
-                TVComicDetailView(
-                    comic: comic,
-                    // "Continuare con:" proposes the next comic in *display* order (series
-                    // sections, then title — what the grid shows), not the flat title order.
-                    onRead: { openReader(comic, libraryComics: LibraryGrouping.sections(for: filtered).flatMap(\.comics)) },
-                    onDelete: {
-                        // Pop first, then delete: the pushed detail observes this object and
-                        // must not outlive it.
-                        detailComic = nil
-                        DispatchQueue.main.async {
-                            viewModel.delete(comic, from: context)
-                        }
-                    }
-                )
-            }
-            #endif
-            #if os(iOS)
-            // Same fallback as the Mac sidebar: the last favorite unfavorited from under
-            // this filter would otherwise leave it stuck showing an empty grid.
-            .onChange(of: comics.contains(where: \.isFavorite)) { _, hasFavorites in
-                if isFavoritesOnly, !hasFavorites { isFavoritesOnly = false }
-            }
-            // Locked again (or nothing protected any more): "Protetti" goes away, back to the library.
-            .onChange(of: showsProtectedFilter) { _, shows in
-                if !shows, iOSSourceSelection == .protected { iOSSourceSelection = nil }
-            }
-            .modifier(OpenReaderRestoration(
-                selectedComic: selectedComic,
-                isLibraryEmpty: comics.isEmpty,
-                restore: restoreOpenReaderIfNeeded,
-                onReaderClosed: {
-                    if !isDismissingReaderForLock { OpenReaderMemory.forget() }
-                    isDismissingReaderForLock = false
-                }
-            ))
-            #endif
-            .sheet(isPresented: $isToolsPresented) {
-                SettingsSheet()
-            }
-            #if !os(tvOS)
-            .sheet(item: $infoComic) { comic in
-                ComicInfoSheet(
-                    comic: comic,
-                    loadedPageCount: nil,
-                    onToggleFavorite: { comic.isFavorite.toggle(); try? context.save() }
-                )
-            }
-            #endif
-            // The lock screen is a SwiftUI overlay at the root (`ChunkyApp`), but sheets and
-            // covers are presented by UIKit/AppKit *above* that root: without this, the reader,
-            // Tools (Settings) and Accounts stayed usable on top of the lock screen.
-            .onReceive(ParentalLock.shared.$isLocked.removeDuplicates().filter { $0 }) { _ in
-                dismissPresentationsForLock()
-            }
-            .protectionFlow($protectionRequest)
-            .modifier(SpotlightLibrarySync(comics: comics, open: openComic))
-            #if !os(tvOS)
-            .modifier(OnboardingPresenter(isLibraryEmpty: comics.isEmpty))
-            #endif
-            #if !os(tvOS)
-            // On tvOS "Novità" is a section inline in the grid (see `newComicsSection`) and
-            // "Ora in lettura" is its own root tab (`TVRootTabView`) — neither needs a sheet
-            // here. Account is a tab too, but its own sheet above stays shared: `AccountsView`
-            // is still reached this way from `ReaderView`'s header.
-            .sheet(isPresented: $isAccountsPresented) {
-                NavigationStack { AccountsView().toolbarDoneButton { isAccountsPresented = false } }
-                    .sheetSized()
-            }
-            .sheet(item: $librarySheet) { sheet in
-                switch sheet {
-                case .webUpload:
-                    NavigationStack { LocalUploadView().toolbarDoneButton { librarySheet = nil } }
-                        .sheetSized()
-                case .addServer(let kind):
-                    AddAccountView(initialKind: kind)
-                case .downloads:
-                    NavigationStack { DownloadsView().toolbarDoneButton { librarySheet = nil } }
-                        .sheetSized()
-                }
-            }
-            #endif
-            #if os(macOS)
-            .searchable(text: $searchText, placement: .toolbar, prompt: "Cerca per titolo o serie")
-            #elseif os(tvOS)
-            // tvOS's .searchable field has no cancel/collapse affordance in the remote-driven
-            // focus model — it renders as a permanently pinned field the user can't dismiss.
-            // That's exactly right for a dedicated search tab, though (the system pattern),
-            // so it's attached there only.
-            .modifier(TVSearchableModifier(isEnabled: isSearchTab, text: $searchText))
-            #else
-            .searchable(text: $searchText, prompt: "Cerca per titolo o serie")
-            #endif
-            // Holds on both platforms: on iPad you can drag from Files, on Mac from the
-            // Finder. `URL` is already a system `Transferable` (it represents itself as a file URL),
-            // so nothing more is needed than filtering the supported extensions.
-            // No drag-and-drop source on tvOS (no Files/Finder equivalent), so `dropDestination`
-            // itself is unavailable there.
-            #if !os(tvOS)
-            .dropDestination(for: URL.self) { urls, _ in
-                let supported = urls.filter { ComicFormat(fileExtension: $0.pathExtension) != nil }
-                guard !supported.isEmpty else { return false }
-                viewModel.importFiles(supported, into: context)
-                return true
-            } isTargeted: { isDropTargeted = $0 }
-            .overlay {
-                if isDropTargeted {
-                    RoundedRectangle(cornerRadius: 12)
-                        .strokeBorder(Color.accentColor, lineWidth: 3)
-                        .padding(6)
-                        .allowsHitTesting(false)
-                }
-            }
-            #endif
-            .modifier(NewGroupPromptModifier(isPresented: $isNewGroupPromptPresented, name: $newGroupName, onCreate: applyGroup))
-            #if os(macOS)
-            // A selection only means something for what's on screen: switching series in the
-            // sidebar or typing a search starts from nothing selected, so the toolbar trash /
-            // Delete key can never act on comics filtered out of sight.
-            .onChange(of: selection) { selectedIDs.removeAll() }
-            .onChange(of: searchText) { selectedIDs.removeAll() }
-            .onChange(of: usesTableLayout) { selectedIDs.removeAll() }
-            // `nil` while the parental lock is active: otherwise a keyboard command
-            // (⌘O, ⇧⌘N) would still act on the library from underneath the lock screen.
-            .focusedSceneValue(\.libraryActions, lock.isLocked ? nil : LibraryCommandActions(
-                importFiles: { isShowingFileImporter = true },
-                newGroup: { isNewGroupPromptPresented = true },
-                isGroupedBySeries: Binding(
-                    get: { displayMode == .grouped },
-                    set: { displayMode = $0 ? .grouped : .alphabetical }
-                ),
-                isTableLayout: $usesTableLayout
-            ))
-            #endif
-            .overlay(importingOverlay)
-            .background((theme.background ?? Color.clear).ignoresSafeArea())
-            .foregroundColor(theme.text)
-            .accentColor(theme.accent)
-    }
-
-    // MARK: - Toolbar
-
-    @ViewBuilder
-    private var leadingToolbarContent: some View {
-        if isEditing {
-            Button("Annulla") {
-                isEditing = false
-                selectedIDs.removeAll()
-            }
-        } else {
-            #if os(iOS)
-            // "In lettura" opened from "Vedi tutti": a way back, where Settings usually is.
-            if iOSSourceSelection == .reading {
-                Button { iOSSourceSelection = nil } label: {
-                    Label("Libreria", systemImage: "chevron.left")
-                }
-            } else {
-                toolsMenu
-            }
-            #else
-            toolsMenu
-            #endif
-        }
-    }
-
-    #if os(macOS)
-    // Each control is its own `ToolbarItem`, not an `HStack` inside a single `ToolbarItem`:
-    // a single opaque view doesn't break down correctly into the "»" menu when the window is
-    // narrow — macOS can only turn recognizable native controls into a submenu
-    // (e.g. the Picker below, which becomes "View").
-    //
-    // Mac conventions (Finder/Photos/Books): no "Modifica" mode — a click selects, ⌘/⇧-click
-    // extends, double click or Return opens, Delete removes — so the edit-mode pill is gone and
-    // the bulk actions (status, group, trash) appear as plain toolbar items only while
-    // something is selected. "Raggruppato/A-Z" lives in the Libreria menu ("Raggruppa per
-    // serie"), Tools in ⌘, / the app menu: neither needs a toolbar pill of its own.
-    @ToolbarContentBuilder
-    private var macOSToolbarContent: some ToolbarContent {
-        ToolbarItem {
-            Picker("Vista", selection: $usesTableLayout) {
-                // Label here too: if the window is narrow, the whole Picker collapses into a
-                // "View" submenu — without text, the two entries would be two icons identical
-                // in shape but with no indication of what they select.
-                Label("Griglia", systemImage: "square.grid.2x2").tag(false)
-                Label("Lista", systemImage: "list.bullet").tag(true)
-            }
-            .pickerStyle(.segmented)
-            .labelStyle(.iconOnly)
-            .help("Griglia / Lista")
-            .accessibilityIdentifier("library.layoutPicker")
-        }
-        if !selectedIDs.isEmpty {
-            ToolbarItem { statusMenu.help("Stato") }
-            ToolbarItem { groupMenu.help("Gruppo") }
-            ToolbarItem {
-                Button(action: protectSelected) {
-                    Label("Proteggi", systemImage: "lock")
-                }
-                .help("Proteggi")
-            }
-            ToolbarItem {
-                Button(action: deleteSelected) {
-                    Label("Rimuovi", systemImage: "trash")
-                }
-                .help("Rimuovi")
-            }
-        }
-        ToolbarItem { sourcesMenu.help("Sorgenti e filtri") }
-        ToolbarItem { LibraryDownloadsIndicator { librarySheet = .downloads }.help("Download in corso") }
-        ToolbarItem { addMenu.help("Aggiungi fumetti o un server") }
-        // The sidebar has "In lettura"; recently added comics keep their popover here.
-        ToolbarItem { newComicsButton.help("Aggiunti di recente") }
-        ToolbarItem { accountsLink.help("Server e account") }
-    }
-
-    /// Click on a cover: plain click selects only it, ⌘-click toggles it in the selection,
-    /// ⇧-click adds it (no range extension — the grid has no single linear order across
-    /// collapsed sections that a range could follow reliably). Focus moves to the grid so
-    /// Return/Delete reach it even if the toolbar's search field had it.
-    private func macSelect(_ comic: ComicEntity) {
-        let modifiers = NSEvent.modifierFlags
-        let id = comic.objectID
-        if modifiers.contains(.command) {
-            if selectedIDs.contains(id) { selectedIDs.remove(id) } else { selectedIDs.insert(id) }
-        } else if modifiers.contains(.shift) {
-            selectedIDs.insert(id)
-        } else {
-            selectedIDs = [id]
-        }
-        isGridFocused = true
-    }
-
-    /// Return: opens every selected comic (each in its own reader window, like Finder opens
-    /// every selected file), in display order.
-    private func macOpenSelection(in filtered: [ComicEntity]) -> Bool {
-        let targets = filtered.filter { selectedIDs.contains($0.objectID) }
-        guard !targets.isEmpty else { return false }
-        // One reader window per comic: cap it so Return after ⌘A can't open dozens at once.
-        targets.prefix(5).forEach(openComic)
-        return true
-    }
-
-    /// Delete key / Edit ▸ Delete: same confirmations as the context menu (one comic) and the
-    /// toolbar trash (several).
-    private func macDeleteSelection(in filtered: [ComicEntity]) {
-        let targets = filtered.filter { selectedIDs.contains($0.objectID) }
-        if targets.count == 1 {
-            comicToDelete = targets[0]
-        } else if targets.count > 1 {
-            isConfirmingBulkDelete = true
-        }
-    }
-    #endif
-
-    /// Panel, not a full-screen push. It's also the entry point for importing comics
-    /// (Downloads / Web / iCloud Drive / other cloud services): there's no separate "Import"
-    /// button.
-    private var accountsLink: some View {
-        Button(action: { isAccountsPresented = true }) {
-            // Label, not a bare Image: when this button ends up in the overflow menu
-            // (narrow window on Mac, or iPhone in landscape), an icon without text doesn't
-            // explain what it does. Label shows only the icon in the normal toolbar and icon+text
-            // when collapsed into a menu.
-            Label("Server e account", systemImage: "server.rack")
-        }
-    }
-
-    /// Opens Settings directly (one page with colors, protection, support): from the library
-    /// there's nothing else the old "Tools" panel offered that Settings doesn't.
-    private var toolsMenu: some View {
-        Button(action: {
-            #if os(macOS)
-            // Settings is a window of its own on the Mac (see `ReaderContentView.openTools`).
-            openWindow(id: "settings")
-            #else
-            isToolsPresented = true
-            #endif
-        }) {
-            Label("Impostazioni", systemImage: "gearshape")
-        }
-    }
-
-    #if !os(tvOS)
-    /// "+": every way of bringing comics in — Files (NSOpenPanel on Mac), a browser on the same
-    /// Wi-Fi, a folder of images — and connecting a server.
-    private var addMenu: some View {
-        LibraryAddMenu(
-            onImportFiles: { importsFolder = false; isShowingFileImporter = true },
-            onImportFolder: { importsFolder = true; isShowingFileImporter = true },
-            onWebUpload: { librarySheet = .webUpload },
-            onAddServer: { librarySheet = .addServer($0) }
-        )
-    }
-    #endif
-
-    // MARK: - Content
-
-    /// "In lettura" (sidebar, or "Vedi tutti" on the iPhone card), unless searching.
-    private var isReadingList: Bool {
-        #if os(tvOS)
-        false
-        #else
-        effectiveSelection == .reading && searchText.isEmpty
-        #endif
-    }
-
-    private func content(filtered: [ComicEntity]) -> some View {
-        Group {
-            if isSearchPromptShown {
-                ContentUnavailableView(
-                    "Cerca nella libreria",
-                    systemImage: "magnifyingglass",
-                    description: Text("Scrivi un titolo o il nome di una serie.")
-                )
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-            } else if comics.isEmpty && !viewModel.isImporting {
-                emptyState
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
-            } else if filtered.isEmpty && !isReadingList {
-                noResultsState
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
-            } else if isReadingList {
-                // A reading list, not a grid: next issues, by last read, left halfway.
-                #if !os(tvOS)
-                ReadingListView(comics: Array(comics), open: openComic)
-                #endif
-            } else {
-                #if os(macOS)
-                if usesTableLayout {
-                    LibraryTableView(
-                        comics: filtered,
-                        pendingRelativePaths: downloadTracker.pendingRelativePaths,
-                        onSelect: openComic,
-                        onDelete: { comicToDelete = $0 },
-                        onShowInfo: { infoComic = $0 },
-                        onToggleProtection: { requestProtectionToggle(for: $0) },
-                        onDeleteMany: { comics in
-                            selectedIDs = Set(comics.map(\.objectID))
-                            isConfirmingBulkDelete = true
-                        },
-                        onSelectionChange: { comics in
-                            selectedIDs = Set(comics.map(\.objectID))
-                        }
-                    )
-                } else {
-                    libraryGrid(filtered: filtered)
-                        .focusable()
-                        .focusEffectDisabled()
-                        .focused($isGridFocused)
-                        .onKeyPress(.return) { macOpenSelection(in: filtered) ? .handled : .ignored }
-                        // Delete / ⌘⌫ / ⌦, ⌘A and Esc through a window-scoped key monitor:
-                        // verified live, neither `onKeyPress(.delete)` nor `onDeleteCommand` /
-                        // `onCommand(selectAll:)` ever fired on the focused grid (Edit ▸ Delete
-                        // and Select All stayed disabled) — same finding as `ReaderKeyMonitor`.
-                        // Text fields (the toolbar search) keep their keys: the monitor
-                        // steps aside whenever a field editor is first responder.
-                        .background(LibraryGridKeyMonitor { key in
-                            switch key {
-                            case .delete:
-                                guard !selectedIDs.isEmpty else { return false }
-                                macDeleteSelection(in: filtered)
-                            case .selectAll:
-                                selectedIDs = Set(filtered.map(\.objectID))
-                            case .escape:
-                                guard !selectedIDs.isEmpty else { return false }
-                                selectedIDs.removeAll()
-                            }
-                            return true
-                        })
-                }
-                #else
-                libraryGrid(filtered: filtered)
-                    #if os(iOS)
-                    .modifier(LibraryCoverPinch(size: coverSizeBinding))
-                    #endif
-                #endif
-            }
-        }
-        .environment(\.libraryShowsTitles, coverSize.showsTitles)
-    }
-
-    /// tvOS "Cerca" tab with nothing typed yet: a prompt, not the whole library again.
-    private var isSearchPromptShown: Bool {
-        #if os(tvOS)
-        isSearchTab && searchText.trimmingCharacters(in: .whitespaces).isEmpty
-        #else
-        false
-        #endif
-    }
-
-    /// Sources and view options. On iPhone it also picks the source (no sidebar there); on Mac and
-    /// iPad the sidebar does that, so only the options remain. Hidden when there are no remote
-    /// accounts and nothing to choose.
-    @ViewBuilder
-    private var sourcesMenu: some View {
-        if !accounts.isEmpty || includeRemoteInAll || isDownloadedOnly || hasDeviceAndICloudComics || showsProtectedFilter {
-            Menu {
-                sourcesMenuContent
-            } label: {
-                Label("Sorgenti e filtri", systemImage: "line.3.horizontal.decrease.circle")
-            }
-            .accessibilityIdentifier("library.sourcesMenu")
-        }
-    }
-
-    /// Source picker (iPhone) and source options: in the Mac's "Sorgenti e filtri" menu and at
-    /// the top of the iPhone/iPad filter menu.
-    @ViewBuilder
-    private var sourcesMenuContent: some View {
-        #if os(iOS)
-        if usesSourceMenuPicker {
-            Picker("Sorgente", selection: iOSSourceBinding) {
-                Label("Tutti i fumetti", systemImage: "books.vertical").tag(LibrarySelection?.none)
-                Label("In lettura", systemImage: "book").tag(LibrarySelection?.some(.reading))
-                Label("iCloud Drive", systemImage: "icloud").tag(LibrarySelection?.some(.source(nil)))
-                if comics.contains(where: \.isStoredOnDevice) {
-                    Label("Su questo dispositivo", systemImage: "internaldrive").tag(LibrarySelection?.some(.device))
-                }
-                if showsProtectedFilter {
-                    Label("Protetti", systemImage: "lock").tag(LibrarySelection?.some(.protected))
-                }
-                ForEach(accounts) { account in
-                    Label(account.name ?? "Account", systemImage: account.kind.systemImage)
-                        .tag(LibrarySelection?.some(.source(account.id)))
-                }
-            }
-            .pickerStyle(.inline)
-        }
-        #endif
-        if !accounts.isEmpty || includeRemoteInAll {
-            Toggle(isOn: $includeRemoteInAll) {
-                Label("Mostra gli account in «Tutti i fumetti»", systemImage: "externaldrive.connected.to.line.below")
-            }
-        }
-        #if os(macOS)
-        Toggle(isOn: $isDownloadedOnly) {
-            Label("Solo scaricati", systemImage: "arrow.down.circle")
-        }
-        #endif
-        if folderGroupableAccount != nil {
-            Picker("Raggruppa per", selection: $groupsRemoteByFolder) {
-                Text("Cartella").tag(true)
-                Text("Serie").tag(false)
-            }
-        }
-    }
-
-    #if os(iOS)
-    private var isFilterActive: Bool {
-        isFavoritesOnly || isDownloadedOnly || statusFilter != nil || iOSSourceSelection != nil
-    }
-
-    private var filterMenu: some View {
-        LibraryFilterMenu(
-            favoritesOnly: $isFavoritesOnly,
-            showsFavorites: isFavoritesOnly || comics.contains(where: \.isFavorite),
-            downloadedOnly: $isDownloadedOnly,
-            showsDownloaded: isDownloadedOnly || comics.contains(where: \.isRemotePlaceholder),
-            status: $statusFilter,
-            isActive: isFilterActive,
-            onClear: {
-                isFavoritesOnly = false
-                isDownloadedOnly = false
-                statusFilter = nil
-                iOSSourceSelection = nil
-            },
-            sources: { sourcesMenuContent }
-        )
-    }
-    #endif
-
-    /// "Protetti" appears only after the unlock (see `LibrarySelection.protected`).
-    private var showsProtectedFilter: Bool {
-        #if os(iOS)
-        protection.isUnlocked && comics.contains { protection.isProtected($0) }
-        #else
-        false
-        #endif
-    }
-
-    /// Comics both in iCloud Drive and on this device: two sources to pick from, even with no account.
-    private var hasDeviceAndICloudComics: Bool {
-        comics.contains(where: \.isStoredOnDevice)
-            && comics.contains { $0.sourceAccountID == nil && !$0.isStoredOnDevice }
-    }
-
-    #if os(iOS)
-    /// Only without the sidebar (iPhone, iPad in a narrow window): otherwise the sidebar picks the
-    /// source (see `ContentView`) and a second picker here would fight it.
-    private var usesSourceMenuPicker: Bool {
-        horizontalSizeClass != .regular
-    }
-
-    private var iOSSourceBinding: Binding<LibrarySelection?> {
-        Binding(
-            get: { iOSSourceSelection },
-            set: { newValue in
-                iOSSourceSelection = newValue
-                if newValue != nil { isFavoritesOnly = false }
-            }
-        )
-    }
-    #endif
-
-    private var filteredComics: [ComicEntity] {
-        var result = LibrarySources.filter(Array(comics), selection: effectiveSelection, includeRemoteInAll: includeRemoteInAll)
-        if isDownloadedOnly {
-            result = result.filter { !$0.isRemotePlaceholder }
-        }
-        if let statusFilter {
-            result = result.filter { readStatus(for: $0) == statusFilter }
-        }
-        guard !searchText.isEmpty else { return result }
-        return result.filter { comic in
-            (comic.title ?? "").localizedCaseInsensitiveContains(searchText)
-                || (comic.seriesName ?? "").localizedCaseInsensitiveContains(searchText)
-        }
-    }
-
-    /// Gap between whole sections (end of one section's grid, start of the next section's
-    /// header) — same reasoning as `tvOSSectionHeaderSpacing`/`tvOSGridRowSpacing`: a focused
-    /// card's `.card` scale needs real margin on every side, not just within one section.
-    /// Confirmed on-device: at 8pt, the next section's header text ("ALTRI FUMETTI", its count)
-    /// visually collided with the previous section's last row of card titles.
-    private var tvOSSectionGap: CGFloat {
-        #if os(tvOS)
-        56
-        #else
-        8
-        #endif
-    }
-
-    private func libraryGrid(filtered: [ComicEntity]) -> some View {
-        // Raggruppamento e nomi dei gruppi una sola volta per valutazione: prima erano
-        // computed ricalcolati a ogni accesso, e ogni cella pagava l'ordinamento
-        // dell'intera libreria alla propria creazione (anche quelle materializzate
-        // pigramente durante lo scroll).
-        let sections = gridSections(for: filtered)
-        let names = existingGroupNames
-        #if os(macOS)
-        // Su macOS un solo container lazy: `LazyVStack` di N `LazyVGrid` costringe ogni
-        // griglia a misurarsi da sé a ogni frame di scroll (lento su AppKit, invisibile
-        // su iOS). iOS/tvOS tengono il percorso sotto, già fluido / tarato sul focus engine.
-        return macOSFlatGrid(filtered: filtered, sections: sections, names: names)
-        #else
-        return ScrollView {
-            LazyVStack(alignment: .leading, spacing: tvOSSectionGap) {
-                #if os(tvOS)
-                // No separate "Novità" tab/popover on tvOS (see `TVRootTabView`): recently
-                // added comics get their own section at the top of the grid instead, same
-                // `sectionView` used for every other group. Only on the unfiltered "Libreria"
-                // tab (`effectiveSelection == .all`) — on "Preferiti" or a series view this
-                // section listed comics outside that selection, defeating the point of being
-                // there (confirmed live: the Preferiti tab showed non-favorite comics under
-                // "Novità" even though `filteredComics` itself was correctly favorites-only).
-                //
-                // A horizontal row capped at `tvOSRecentLimit`, not a full grid section: as a
-                // grid it repeated a whole screen of comics that the series sections below show
-                // again. "Segna come visti" empties it (same `newTrayClearedAt` as the iOS/macOS
-                // "Novità" popover's "Cancella").
-                if showsTVRecentRow {
-                    recentComicsRow(names: names)
-                }
-                #endif
-                #if os(iOS)
-                // Only on the plain library: not while searching, selecting, or inside a
-                // filter/series/source view, where a comic from elsewhere would be out of place.
-                if effectiveSelection == .all, searchText.isEmpty, !isEditing,
-                   let current = ContinueReadingCard.featured(in: filtered) {
-                    ContinueReadingCard(comic: current, otherCount: LibrarySources.filter(Array(comics), selection: .reading, includeRemoteInAll: true).count - 1,
-                                        onShowAll: { iOSSourceSelection = .reading }) { openComic(current) }
-                        .padding(.horizontal, gridHorizontalPadding)
-                }
-                // What came in during the last week, in its own row (it used to be a "Novità"
-                // popover behind an envelope icon). Not when it would just repeat the whole
-                // library below it.
-                if effectiveSelection == .all, searchText.isEmpty, !isEditing,
-                   !recentComics.isEmpty, recentComics.count < filtered.count {
-                    recentRow(names: names)
-                }
-                #endif
-                switch displayMode {
-                case .grouped:
-                    ForEach(sections) { section in
-                        #if os(tvOS)
-                        sectionView(title: section.title, comics: section.comics, names: names, showsHeader: !(sections.count == 1 && !showsTVRecentRow))
-                        #else
-                        sectionView(title: section.title, comics: section.comics, names: names)
-                        #endif
-                    }
-                case .alphabetical:
-                    Text("Tutti i fumetti (\(filtered.count))")
-                        .font(.title3.weight(.semibold))
-                        .padding(.horizontal, gridHorizontalPadding)
-                    LazyVGrid(columns: gridColumns, spacing: tvOSGridRowSpacing) {
-                        ForEach(filtered) { comic in
-                            cell(for: comic, names: names)
-                        }
-                    }
-                    .padding(.horizontal, gridHorizontalPadding)
-                }
-            }
-            .padding(.vertical)
-            #if os(tvOS)
-            // Extra top/bottom padding on the scroll container so `.card`'s focus-scale
-            // doesn't get clipped at the very top/bottom of the grid — same idiom Apple's own
-            // "Destination Video" sample uses ("In tvOS, add vertical padding to accommodate
-            // card resizing").
-            .padding(.vertical, 60)
-            #endif
-        }
-        #if os(tvOS)
-        // Marks the grid as its own focus region, distinct from the top tab bar: without it,
-        // the focus engine's directional heuristics between the tab bar and this ScrollView
-        // were unreliable — reported live (and reproduced): Up from the grid reaches the tab
-        // bar fine, but Down from the tab bar back into the grid got stuck there instead of
-        // returning to the last-focused cell, so the bar never scrolled back out of the way.
-        // `.focusSection()` is Apple's own documented fix for exactly this "top bar above a
-        // scrollable region" shape.
-        .focusSection()
-        #endif
-        #endif
-    }
-
-    #if os(macOS)
-    /// Griglia macOS come unico `LazyVGrid` con `Section` (gli header occupano tutta la
-    /// larghezza da sé): niente `LazyVStack` di N griglie annidate. Stessi header
-    /// comprimibili e stesse celle del percorso condiviso, solo un layout piatto che
-    /// AppKit riesce a scrollare senza rimisurare tutto a ogni frame.
-    private func macOSFlatGrid(filtered: [ComicEntity], sections: [LibraryGrouping.Section], names: [String]) -> some View {
-        ScrollView {
-            LazyVGrid(columns: gridColumns, spacing: 20) {
-                switch displayMode {
-                case .grouped:
-                    ForEach(sections) { section in
-                        Section {
-                            if !collapsedGroups.contains(section.title) {
-                                ForEach(section.comics) { comic in
-                                    cell(for: comic, names: names)
-                                }
-                            }
-                        } header: {
-                            Button {
-                                withAnimation {
-                                    if collapsedGroups.contains(section.title) {
-                                        collapsedGroups.remove(section.title)
-                                    } else {
-                                        collapsedGroups.insert(section.title)
-                                    }
-                                }
-                            } label: {
-                                // Senza inset proprio: l'header occupa già la larghezza del
-                                // contenuto (dentro il padding della griglia) e il padding di
-                                // default lo disallineerebbe dalle celle di 16pt.
-                                sectionHeaderContent(title: section.title, comics: section.comics, horizontalPadding: 0)
-                            }
-                            .buttonStyle(PlainButtonStyle())
-                        }
-                    }
-                case .alphabetical:
-                    Section {
-                        ForEach(filtered) { comic in
-                            cell(for: comic, names: names)
-                        }
-                    } header: {
-                        Text("Tutti i fumetti (\(filtered.count))")
-                            .font(.subheadline.bold())
-                            .foregroundColor(theme.secondaryText)
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                    }
-                }
-            }
-            .padding(.horizontal, gridHorizontalPadding)
-            .padding(.vertical)
-        }
-        // Click on empty space (between or below the covers): deselect, like the Finder.
-        // A background, so the covers' own gestures win wherever there is one.
-        .background(
-            Color.clear
-                .contentShape(Rectangle())
-                .onTapGesture {
-                    selectedIDs.removeAll()
-                    isGridFocused = true
-                }
-        )
-    }
-    #endif
-
-    #if os(tvOS)
-    private static let tvOSRecentLimit = 10
-
-    private var showsTVRecentRow: Bool {
-        effectiveSelection == .all && !isSearchTab && searchText.isEmpty && !recentComics.isEmpty
-    }
-
-    private func recentComicsRow(names: [String]) -> some View {
-        let shown = Array(recentComics.prefix(Self.tvOSRecentLimit))
-        return VStack(alignment: .leading, spacing: tvOSSectionHeaderSpacing) {
-            sectionHeaderContent(title: LibraryGrouping.recentTitle, comics: shown)
-            ScrollView(.horizontal, showsIndicators: false) {
-                LazyHStack(alignment: .top, spacing: 40) {
-                    ForEach(shown) { comic in
-                        cell(for: comic, names: names)
-                            .frame(width: 260)
-                    }
-                    // At the end of the row, not in the header: Down from the tab bar should
-                    // land on the first cover, not on a button that empties the row.
-                    markRecentAsSeenButton
-                }
-                .padding(.horizontal, gridHorizontalPadding)
-                // Room for `.card`'s focus scale, which isn't part of layout.
-                .padding(.vertical, 30)
-            }
-            .scrollClipDisabled()
-            .focusSection()
-        }
-    }
-
-    private var markRecentAsSeenButton: some View {
-        Button(action: { newTrayClearedAtTimestamp = Date().timeIntervalSince1970 }) {
-            VStack(spacing: 16) {
-                Image(systemName: "checkmark.circle")
-                    .font(.system(size: 56))
-                    .accessibilityHidden(true)
-                Text("Segna come visti")
-                    .font(.callout.bold())
-                    .multilineTextAlignment(.center)
-            }
-            .frame(width: 260, height: 390)
-        }
-        .buttonStyle(.card)
-    }
-    #endif
-
-    #if os(iOS)
-    private func recentRow(names: [String]) -> some View {
-        VStack(alignment: .leading, spacing: 8) {
-            HStack {
-                Text("Aggiunti di recente")
-                    .font(.title3.weight(.semibold))
-                Spacer()
-                // Same "seen" mark the Mac popover's "Cancella" and the Apple TV row use.
-                Button("Nascondi") { newTrayClearedAtTimestamp = Date().timeIntervalSince1970 }
-                    .font(.subheadline)
-            }
-            .padding(.horizontal, gridHorizontalPadding)
-            ScrollView(.horizontal, showsIndicators: false) {
-                LazyHStack(alignment: .top, spacing: 12) {
-                    ForEach(Array(recentComics.prefix(12))) { comic in
-                        cell(for: comic, names: names)
-                            .frame(width: 110)
-                    }
-                }
-                .padding(.horizontal, gridHorizontalPadding)
-            }
-        }
-        .accessibilityIdentifier("library.recentRow")
-    }
-    #endif
-
-    /// Comics imported in the last 7 days and not yet "unmarked" with Clear: feed
-    /// the "New" popover, not a fixed section in the library.
-    private var recentComics: [ComicEntity] {
-        let cutoff = Calendar.current.date(byAdding: .day, value: -7, to: Date()) ?? .distantPast
-        let clearedAt = Date(timeIntervalSince1970: newTrayClearedAtTimestamp)
-        let effectiveCutoff = max(cutoff, clearedAt)
-        return comics
-            .filter { ($0.dateAdded ?? .distantPast) > effectiveCutoff }
-            .sorted { ($0.dateAdded ?? .distantPast) > ($1.dateAdded ?? .distantPast) }
-    }
-
-    /// Always visible, even without new comics.
-    private var newComicsButton: some View {
-        Button(action: { isNewComicsPresented = true }) {
-            Label("Aggiunti di recente", systemImage: "sparkles")
-        }
-        .platformPopover(isPresented: $isNewComicsPresented) {
-            NewComicsView(comics: recentComics) {
-                openComic($0)
-                isNewComicsPresented = false
-            } onClear: {
-                newTrayClearedAtTimestamp = Date().timeIntervalSince1970
-                isNewComicsPresented = false
-            }
-        }
-    }
-
-    private var gridColumns: [GridItem] {
-        #if os(tvOS)
-        // Fixed-size columns, not `.adaptive` (phone/tablet/Mac's sizing): tvOS's focus engine
-        // and `.card` button style behave more predictably with fixed geometry, per Apple's own
-        // "Destination Video" sample. 6 columns of 260×390pt (2:3 covers) fill the HIG-recommended
-        // 1760pt safe-area width (1920 − 80pt each side) with 40pt gaps between them.
-        Array(repeating: GridItem(.fixed(260), spacing: 40), count: 6)
-        #else
-        #if os(iOS)
-        return coverSize.columns(isCompactWidth: horizontalSizeClass == .compact)
-        #else
-        return coverSize.columns(isCompactWidth: false)
-        #endif
-        #endif
-    }
-
-    /// HIG side margin on tvOS (80pt); the default small inset everywhere else.
-    private var gridHorizontalPadding: CGFloat {
-        #if os(tvOS)
-        80
-        #else
-        16
-        #endif
-    }
-
-    private func sectionHeaderContent(title: String, comics: [ComicEntity], horizontalPadding: CGFloat? = nil) -> some View {
-        HStack {
-            #if !os(tvOS)
-            Image(systemName: collapsedGroups.contains(title) ? "chevron.right" : "chevron.down")
-                .font(.footnote.weight(.semibold))
-                .foregroundColor(theme.secondaryText)
-            #endif
-            // A server folder is a place, not a series: no issue range ("MARVEL 1" for a lone
-            // "Spider-Man 001" would read as an issue number).
-            #if os(tvOS)
-            Text(isFolderGrouped ? title.uppercased() : LibraryGrouping.headerText(title: title, comics: comics))
-                .font(.subheadline.bold())
-            #else
-            // Sentence case and larger, like the section headers of Books and the App Store.
-            Text(isFolderGrouped ? title : LibraryGrouping.headerText(title: title, comics: comics).capitalized)
-                .font(.title3.weight(.semibold))
-            #endif
-            // On tvOS's wide grid, pushing this metadata to the far edge with a full-width
-            // Spacer leaves it looking like an unrelated stray number — keep it next to the
-            // title instead, like the row content below it. No "started" badge here (unlike
-            // non-tvOS): each card already shows its own progress badge, so a section-level
-            // one is redundant, and a bare "· INIZIATA" reads as a cryptic status label
-            // instead of a count.
-            #if os(tvOS)
-            Text(AppLocalization.plural(
-                comics.count,
-                singularKey: "%d fumetto",
-                pluralKey: "%d fumetti",
-                comment: "Comic count in a library section"
-            ))
-                .font(.caption)
-                .foregroundColor(theme.secondaryText)
-            Spacer()
-            #else
-            Spacer()
-            // Each cover already shows its own progress: the count alone, in words.
-            Text(AppLocalization.plural(
-                comics.count,
-                singularKey: "%d fumetto",
-                pluralKey: "%d fumetti",
-                comment: "Comic count in a library section"
-            ))
-                .font(.footnote)
-                .foregroundColor(theme.secondaryText)
-            #endif
-        }
-        .padding(.horizontal, horizontalPadding ?? gridHorizontalPadding)
-    }
-
-    /// `.card`'s tvOS focus-scale is a transform, not a layout change: a focused card in the
-    /// first grid row visibly grows up into the section header above it. Confirmed on a real
-    /// device — a screenshot taken via `XCUIApplication.screenshot()` did NOT show this overlap
-    /// (the system compositor's focus-scale effect isn't captured by that API), so don't trust
-    /// automated screenshots to validate spacing fixes in this area — only a real on-device look.
-    private var tvOSSectionHeaderSpacing: CGFloat {
-        #if os(tvOS)
-        40
-        #else
-        8
-        #endif
-    }
-
-    private func sectionView(title: String, comics: [ComicEntity], names: [String], showsHeader: Bool = true) -> some View {
-        VStack(alignment: .leading, spacing: tvOSSectionHeaderSpacing) {
-            #if os(tvOS)
-            // No collapsible-section pattern on tvOS (a full-width focusable header bar
-            // is jarring on a TV) — the header is just a static label, always expanded.
-            if showsHeader {
-                sectionHeaderContent(title: title, comics: comics)
-            }
-            #else
-            Button {
-                withAnimation {
-                    if collapsedGroups.contains(title) {
-                        collapsedGroups.remove(title)
-                    } else {
-                        collapsedGroups.insert(title)
-                    }
-                }
-            } label: {
-                sectionHeaderContent(title: title, comics: comics)
-            }
-            .buttonStyle(PlainButtonStyle())
-            #endif
-
-            if !collapsedGroups.contains(title) {
-                LazyVGrid(columns: gridColumns, spacing: tvOSGridRowSpacing) {
-                    ForEach(comics) { comic in
-                        cell(for: comic, names: names)
-                    }
-                }
-                .padding(.horizontal, gridHorizontalPadding)
-            }
-        }
-    }
-
-    /// Same reasoning as `tvOSSectionHeaderSpacing`: a focused card's `.card` scale grows up
-    /// into the row above it, not just down toward its own title. `LazyVGrid`'s default row
-    /// spacing (20pt, fine on iOS/macOS where nothing scales on focus) isn't enough margin.
-    private var tvOSGridRowSpacing: CGFloat {
-        #if os(tvOS)
-        40
-        #else
-        coverSize.rowSpacing
-        #endif
-    }
-
-    // `names` arriva già calcolato da `libraryGrid` (una volta per valutazione di `body`),
-    // non ricalcolato qui dentro a ogni cella.
-    private func cell(for comic: ComicEntity, names: [String]) -> some View {
-        ComicCell(
-            comic: comic,
-            isEditing: isEditing,
-            isSelected: selectedIDs.contains(comic.objectID),
-            existingGroupNames: names,
-            isPendingDownload: downloadTracker.pendingRelativePaths.contains(comic.relativePath ?? ""),
-            isProtected: protection.isProtected(comic),
-            onToggleProtection: { requestProtectionToggle(for: comic) },
-            onSelect: { handleTap(on: comic) },
-            onOpen: { openComic(comic) },
-            onDelete: {
-                comicToDelete = comic
-                #if os(iOS)
-                isDeleteAnchoredToCell = true
-                #endif
-            },
-            isConfirmingDelete: Binding(
-                get: { isDeleteAnchoredToCell && comicToDelete?.objectID == comic.objectID },
-                set: { if !$0 { cancelDeleteComic() } }
-            ),
-            onConfirmDelete: confirmDeleteComic,
-            onAssignGroup: { assignGroup($0, to: comic) },
-            onShowInfo: {
-                #if !os(tvOS)
-                infoComic = comic
-                #endif
-            }
-        )
-    }
-
-    /// Same effect as `applyGroup`, for a single comic instead of the current bulk selection —
-    /// used by `ComicCell`'s own context menu, the only per-comic entry point to grouping.
-    private func assignGroup(_ name: String?, to comic: ComicEntity) {
-        comic.seriesName = name ?? LibraryViewModel.deriveSeriesName(fromFallbackTitle: comic.title ?? "")
-        try? context.save()
-    }
-
-    private func requestProtectionToggle(for comic: ComicEntity) {
-        protectionRequest = ProtectionRequest(kind: protection.isProtected(comic) ? .unprotect : .protect, comics: [comic])
-    }
-
-    /// Bulk action: only protects. Removing protections asks for the passcode, one comic at a time.
-    private func protectSelected() {
-        let selected = filteredComics.filter { selectedIDs.contains($0.objectID) }
-        guard !selected.isEmpty else { return }
-        protectionRequest = ProtectionRequest(kind: .protect, comics: selected)
-        #if os(iOS)
-        selectedIDs.removeAll()
-        isEditing = false
-        #endif
-    }
-
-    private func handleTap(on comic: ComicEntity) {
-        #if os(macOS)
-        // Mac: a click selects (see `macSelect`); opening is a double click or Return.
-        macSelect(comic)
-        #else
-        if isEditing {
-            if selectedIDs.contains(comic.objectID) {
-                selectedIDs.remove(comic.objectID)
-            } else {
-                selectedIDs.insert(comic.objectID)
-            }
-        } else {
-            openComic(comic)
-        }
-        #endif
-    }
-
-    /// The single place from which a comic is "opened": on iOS it sets the state that presents the
-    /// `fullScreenCover`, on tvOS it pushes the detail screen (whose button opens the reader
-    /// overlay), on Mac it opens an independent window (see `ComicID`,
-    /// `ReaderWindowContainer`).
-    private func openComic(_ comic: ComicEntity) {
-        #if os(macOS)
-        guard let id = ComicID(comic) else {
-            // In practice this shouldn't happen (insertion saves the entity synchronously
-            // before it appears in the grid, so its objectID is already permanent), but
-            // if it does happen the tap shouldn't go without any feedback: the same
-            // error channel already used for failed imports is reused.
-            viewModel.importError = AppLocalization.localizedString("Impossibile aprire questo fumetto.", comment: "Comic open error")
-            return
-        }
-        openWindow(value: id)
-        #elseif os(tvOS)
-        detailComic = comic
-        #else
-        reader.libraryComics = filteredComics
-        selectedComic = comic
-        #endif
-    }
-
-    #if os(iOS)
-    /// Reopens the comic that was open when iOS ended the app in the background (see
-    /// `OpenReaderMemory`). Not over the lock screen, and not in UI tests that don't ask for it:
-    /// a comic left open by another test would cover the library.
-    private func restoreOpenReaderIfNeeded() {
-        guard !Self.didRestoreOpenReader, !ParentalLock.shared.isLocked, selectedComic == nil, !comics.isEmpty else { return }
-        let arguments = CommandLine.arguments
-        guard !arguments.contains("--uitesting") || arguments.contains("--uitesting-restore-reader") else { return }
-        Self.didRestoreOpenReader = true
-        guard let comic = OpenReaderMemory.rememberedComic(in: comics, context: context) else {
-            OpenReaderMemory.forget()
-            return
-        }
-        reader.libraryComics = filteredComics
-        selectedComic = comic
-    }
-    #endif
-
-    /// Closes everything this view presents above the lock screen (see the `onChange` on
-    /// `lock.isLocked`). Without animation: the lock usually fires while the scene is going to
-    /// the background, where an animated dismissal may never get to run.
-    private func dismissPresentationsForLock() {
-        var transaction = Transaction()
-        transaction.disablesAnimations = true
-        withTransaction(transaction) {
-            #if os(iOS)
-            if selectedComic != nil {
-                isDismissingReaderForLock = true
-                selectedComic = nil
-            }
-            #endif
-            isToolsPresented = false
-            isAccountsPresented = false
-            isShowingFileImporter = false
-            isNewComicsPresented = false
-            #if !os(tvOS)
-            librarySheet = nil
-            #endif
-            isNewGroupPromptPresented = false
-            isConfirmingBulkDelete = false
-            comicToDelete = nil
-            isDeleteAnchoredToCell = false
-            protectionRequest = nil
-        }
-    }
-
-    private func confirmDeleteComic() {
-        if let comicToDelete {
-            selectedIDs.remove(comicToDelete.objectID)
-            viewModel.delete(comicToDelete, from: context)
-        }
-        cancelDeleteComic()
-    }
-
-    private func cancelDeleteComic() {
-        comicToDelete = nil
-        isDeleteAnchoredToCell = false
-    }
-
-    private func deleteSelected() {
-        isConfirmingBulkDelete = true
-    }
-
-    private func performDeleteSelected() {
-        for comic in filteredComics where selectedIDs.contains(comic.objectID) {
-            viewModel.delete(comic, from: context)
-        }
-        selectedIDs.removeAll()
-        isEditing = false
-    }
-
-    // MARK: - Misc
-
-    private var isErrorPresented: Binding<Bool> {
-        Binding(
-            get: { viewModel.importError != nil },
-            set: { if !$0 { viewModel.importError = nil } }
-        )
-    }
-
-    /// The text is decided by the view model (`importStatus`): the same scan pass that
-    /// runs automatically on every foreground used to show "Importing…" even when it wasn't
-    /// importing anything, without saying what it was actually doing.
-    ///
-    /// Explicit, non-inherited colors: the box is fixed dark, but `.foregroundColor(theme.text)`
-    /// and `.accentColor(theme.accent)` further down also apply to this overlay — with a
-    /// theme with dark text, the spinner and label ended up black on black and all that was left
-    /// was an empty rectangle with nothing written inside it.
-    private var importingOverlay: some View {
-        Group {
-            if viewModel.isImporting {
-                HStack(spacing: 12) {
-                    ProgressView()
-                        .progressViewStyle(.circular)
-                        .tint(.white)
-                    Text(viewModel.importStatus ?? "Importazione…")
-                        .font(.callout)
-                        .foregroundColor(.white)
-                }
-                .padding(.horizontal, 20)
-                .padding(.vertical, 14)
-                .background(Color(white: 0.15).opacity(0.92))
-                .cornerRadius(12)
-                .shadow(radius: 8)
-                .accessibilityElement(children: .combine)
-            } else {
-                EmptyView()
-            }
-        }
-    }
-
-    private var emptyState: some View {
-        ContentUnavailableView {
-            Label("La tua libreria è vuota", systemImage: "books.vertical")
-        } description: {
-            #if os(tvOS)
-            Text("Se hai già una libreria su iPhone o Mac con lo stesso Apple ID, comparirà qui automaticamente. Altrimenti apri \"Account\" per caricare fumetti da un browser sulla stessa rete.")
-            #else
-            Text("Importa fumetti in formato CBZ, CBR, CBT, PDF o EPUB per iniziare a leggere.")
-            #endif
-        } actions: {
-            // No system file picker on tvOS: import there only happens via `accountsLink`
-            // (LocalUploadServer / iCloud), already in the tvOS toolbar.
-            #if !os(tvOS)
-            Button(action: { isShowingFileImporter = true }) {
-                Label("Importa fumetti", systemImage: "plus.circle.fill")
-            }
-            .buttonStyle(.borderedProminent)
-            #endif
-        }
-    }
-
-    @ViewBuilder
-    private var noResultsState: some View {
-        // A search-phrased message is wrong when there was no search at all — e.g. the
-        // "Preferiti" tab/filter with a non-empty library that just has nothing favorited yet.
-        if searchText.isEmpty && effectiveSelection == .favorites {
-            #if os(tvOS)
-            ContentUnavailableView(
-                "Nessun preferito",
-                systemImage: "star",
-                description: Text("Per aggiungerne uno, apri un fumetto dalla Libreria e scegli \"Preferito\", oppure tieni premuto Seleziona su una copertina.")
-            )
-            #else
-            ContentUnavailableView("Nessun preferito", systemImage: "star")
-            #endif
-        } else {
-            ContentUnavailableView(
-                "Nessun risultato per \"\(searchText)\"",
-                systemImage: "magnifyingglass"
-            )
         }
     }
 }
