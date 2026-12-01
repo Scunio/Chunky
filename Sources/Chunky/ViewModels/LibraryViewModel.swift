@@ -247,7 +247,7 @@ final class LibraryViewModel: ObservableObject {
         let coverData = analysis?.coverData
         let metadata = analysis?.metadata
 
-        let fallbackTitle = (relativePath as NSString).deletingPathExtension
+        let fallbackTitle = ComicFormat.baseTitle(relativePath)
         let title = Self.displayTitle(from: metadata, fallbackTitle: fallbackTitle)
         let seriesName = metadata?.series ?? Self.deriveSeriesName(fromFallbackTitle: fallbackTitle)
 
@@ -986,7 +986,7 @@ final class LibraryViewModel: ObservableObject {
             CoverThumbnailCache.invalidate(for: comic)
             comic.coverImageDataInline = analysis.coverData
 
-            let fallbackTitle = (relativePath as NSString).deletingPathExtension
+            let fallbackTitle = ComicFormat.baseTitle(relativePath)
             let title = Self.displayTitle(from: analysis.metadata, fallbackTitle: fallbackTitle)
             if title != fallbackTitle {
                 comic.title = title

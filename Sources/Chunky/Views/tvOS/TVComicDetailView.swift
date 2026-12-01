@@ -164,9 +164,7 @@ struct TVComicDetailView: View {
     /// Back to page 1 and straight into the reader. Not `ReadStatus.unread`: that also clears
     /// `dateLastOpened`, dropping the comic out of "In lettura" for no reason.
     private func restartFromBeginning() {
-        comic.lastReadPage = 0
-        comic.dateLastOpened = Date()
-        try? comic.managedObjectContext?.save()
+        restartComicFromBeginning(comic)
         Task { @MainActor in RemoteProgressSync.requestPush(comic) }
         onRead()
     }

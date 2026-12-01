@@ -178,6 +178,8 @@ targets:
               - public.zip-archive
               - com.rarlab.rar-archive
               - org.7-zip.7-zip-archive
+              - org.gnu.gnu-zip-archive
+              - org.gnu.gnu-zip-tar-archive
             LSHandlerRank: Alternate
         UTExportedTypeDeclarations:
           - UTTypeIdentifier: com.scunio.chunky.cbz
@@ -275,6 +277,8 @@ targets:
               - public.zip-archive
               - com.rarlab.rar-archive
               - org.7-zip.7-zip-archive
+              - org.gnu.gnu-zip-archive
+              - org.gnu.gnu-zip-tar-archive
             LSHandlerRank: Alternate
         UTExportedTypeDeclarations:
           - UTTypeIdentifier: com.scunio.chunky.cbz
@@ -369,6 +373,8 @@ targets:
               - public.zip-archive
               - com.rarlab.rar-archive
               - org.7-zip.7-zip-archive
+              - org.gnu.gnu-zip-archive
+              - org.gnu.gnu-zip-tar-archive
             LSHandlerRank: Alternate
         UTExportedTypeDeclarations:
           - UTTypeIdentifier: com.scunio.chunky.cbz

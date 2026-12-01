@@ -115,7 +115,7 @@ extension ReaderContentView {
     /// Left/Right/Space key equivalent from the search or page-jump fields.
     private var isReaderKeyboardActive: Bool {
         !(isFindPresented || isPageJumpPresented || isPanelSelectionPresented || isInfoPresented
-          || isToolsPresented || isAccountsPresented || isNewComicsPresented || isNowReadingPresented
+          || isToolsPresented || isAccountsPresented
           || isEndCardVisible)
     }
 

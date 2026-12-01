@@ -137,7 +137,7 @@ enum ComicDownloadService {
                         finish(item, key: sourcePath, error: nil, completion: completion)
                         return
                     }
-                    let fallbackTitle = (relativePath as NSString).deletingPathExtension
+                    let fallbackTitle = ComicFormat.baseTitle(relativePath)
                     comic.title = LibraryViewModel.displayTitle(from: analysis?.metadata, fallbackTitle: fallbackTitle)
                     comic.seriesName = analysis?.metadata?.series ?? comic.seriesName
                     comic.pageCount = Int32(analysis?.pageCount ?? 0)
@@ -172,7 +172,7 @@ enum ComicDownloadService {
                     finish(item, key: sourcePath, error: nil, completion: completion)
                     return
                 }
-                let fallbackTitle = (relativePath as NSString).deletingPathExtension
+                let fallbackTitle = ComicFormat.baseTitle(relativePath)
                 comic.title = LibraryViewModel.displayTitle(from: analysis?.metadata, fallbackTitle: fallbackTitle)
                 comic.seriesName = analysis?.metadata?.series ?? comic.seriesName
                 comic.pageCount = Int32(analysis?.pageCount ?? 0)

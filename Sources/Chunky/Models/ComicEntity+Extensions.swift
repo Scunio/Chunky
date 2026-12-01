@@ -54,7 +54,8 @@ enum ComicFormat: String {
         case "cbz", "zip": self = .cbz
         case "cbr", "rar": self = .cbr
         case "pdf": self = .pdf
-        case "cbt", "tar": self = .cbt
+        // Gzipped TARs too: decompressed once into the cache (see `GzipTARPageProvider`).
+        case "cbt", "tar", "gz", "tgz": self = .cbt
         case "epub": self = .epub
         case "cb7", "7z": self = .cb7
         default: return nil
@@ -64,7 +65,21 @@ enum ComicFormat: String {
     /// A generic archive extension (`.zip`, `.rar`, `.7z`, `.tar`), not a comic one: such a
     /// file might hold anything, so an import checks it has pages first.
     static func isGenericArchive(_ fileExtension: String) -> Bool {
-        ["zip", "rar", "7z", "tar"].contains(fileExtension.lowercased())
+        ["zip", "rar", "7z", "tar", "gz", "tgz"].contains(fileExtension.lowercased())
+    }
+
+    /// Every file extension recognized as a comic, aliases included.
+    static let supportedExtensions: [String] = ["cbz", "cbr", "cbt", "cb7", "pdf", "epub", "zip", "rar", "7z", "tar", "gz", "tgz"]
+
+    /// A file's title from its name: without the extension, and without the `.tar` of a
+    /// `.tar.gz` ("Tex 1.tar.gz" → "Tex 1").
+    static func baseTitle(_ name: String) -> String {
+        let base = (name as NSString).deletingPathExtension
+        let ext = (name as NSString).pathExtension.lowercased()
+        if ext == "gz", (base as NSString).pathExtension.lowercased() == "tar" {
+            return (base as NSString).deletingPathExtension
+        }
+        return base
     }
 }
 

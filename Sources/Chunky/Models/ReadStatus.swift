@@ -34,6 +34,15 @@ enum ReadStatus: CaseIterable, Identifiable {
     }
 }
 
+/// Back to page 1, keeping the comic "in lettura" (unlike `ReadStatus.unread`, which also
+/// clears `dateLastOpened`). Bookmarks are untouched (they live in `Bookmarks`). The newer
+/// `dateLastOpened` makes the restart win against older progress on other devices.
+func restartComicFromBeginning(_ comic: ComicEntity, now: Date = Date()) {
+    comic.lastReadPage = 0
+    comic.dateLastOpened = now
+    try? comic.managedObjectContext?.save()
+}
+
 func readStatus(for comic: ComicEntity) -> ReadStatus {
     if comic.lastReadPage <= 0 { return .unread }
     if comic.isFinished { return .finished }

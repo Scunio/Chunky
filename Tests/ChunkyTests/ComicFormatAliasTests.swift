@@ -10,7 +10,8 @@ struct ComicFormatAliasTests {
         #expect(ComicFormat(fileExtension: "rar") == .cbr)
         #expect(ComicFormat(fileExtension: "7z") == .cb7)
         #expect(ComicFormat(fileExtension: "tar") == .cbt)
-        #expect(ComicFormat(fileExtension: "gz") == nil)
+        #expect(ComicFormat(fileExtension: "gz") == .cbt)
+        #expect(ComicFormat(fileExtension: "doc") == nil)
     }
 
     @Test func onlyGenericExtensionsAreChecked() {

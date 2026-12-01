@@ -108,7 +108,7 @@ enum RemoteAccountScanner {
         duplicateRequest.fetchLimit = 1
         if let existing = (try? context.fetch(duplicateRequest))?.first { return existing }
 
-        let fallbackTitle = (entry.title as NSString).deletingPathExtension
+        let fallbackTitle = ComicFormat.baseTitle(entry.title)
         let seriesName = account.smartFoldersEnabled ? LibraryViewModel.deriveSeriesName(fromFallbackTitle: fallbackTitle) : nil
         let relativePath = reserveUniqueRelativePath(suggestedName: entry.title, in: context)
 

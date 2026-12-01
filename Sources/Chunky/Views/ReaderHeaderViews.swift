@@ -121,36 +121,9 @@ extension ReaderContentView {
                     .disabled(provider == nil)
             }
         }
+        // Only the reader's own settings here: new comics, "now reading" and the accounts
+        // are library destinations, in the library window (as on iPad).
         ToolbarItemGroup(placement: .primaryAction) {
-            Button(action: { isNewComicsPresented = true }) {
-                Label("Nuovi fumetti", systemImage: "envelope")
-            }
-            .help("Novità")
-            .popover(isPresented: $isNewComicsPresented, arrowEdge: .bottom) {
-                NewComicsView(comics: recentComics) {
-                    isNewComicsPresented = false
-                    if $0 != comic { onSwitchComic($0) }
-                } onClear: {
-                    newTrayClearedAtTimestamp = Date().timeIntervalSince1970
-                    isNewComicsPresented = false
-                }
-            }
-            if let lastRead = lastReadComic {
-                Button(action: { isNowReadingPresented = true }) {
-                    Label("Ora in lettura", systemImage: "book")
-                }
-                .help("Ora in lettura")
-                .popover(isPresented: $isNowReadingPresented, arrowEdge: .bottom) {
-                    NowReadingView(comic: lastRead) {
-                        isNowReadingPresented = false
-                        if lastRead != comic { onSwitchComic(lastRead) }
-                    }
-                }
-            }
-            Button(action: { isAccountsPresented = true }) {
-                Label("Account", systemImage: "cloud")
-            }
-            .help("Account")
             Button(action: openTools) {
                 Label("Impostazioni", systemImage: "gearshape")
             }
@@ -570,31 +543,13 @@ extension ReaderContentView {
         #endif
     }
 
-    /// Comics imported in the last 7 days, as in the library (same "Clear" key shared via
-    /// @AppStorage). Empty if the reader is opened without a library context.
-    private var recentComics: [ComicEntity] {
-        let cutoff = Calendar.current.date(byAdding: .day, value: -7, to: Date()) ?? .distantPast
-        let clearedAt = Date(timeIntervalSince1970: newTrayClearedAtTimestamp)
-        let effectiveCutoff = max(cutoff, clearedAt)
-        return libraryComics
-            .filter { ($0.dateAdded ?? .distantPast) > effectiveCutoff }
-            .sorted { ($0.dateAdded ?? .distantPast) > ($1.dateAdded ?? .distantPast) }
-    }
-
     /// On for right-to-left: the checkmark in the menu shows the current direction at a glance.
-    private var mangaReadingBinding: Binding<Bool> {
+    var mangaReadingBinding: Binding<Bool> {
         Binding(
             get: { comic.readingDirection == .rightToLeft },
             set: { isManga in
                 if isManga != (comic.readingDirection == .rightToLeft) { toggleReadingDirection() }
             }
         )
-    }
-
-    /// The most recently opened comic in the library, as in the button of the same name there.
-    private var lastReadComic: ComicEntity? {
-        libraryComics
-            .filter { $0.dateLastOpened != nil }
-            .max { ($0.dateLastOpened ?? .distantPast) < ($1.dateLastOpened ?? .distantPast) }
     }
 }

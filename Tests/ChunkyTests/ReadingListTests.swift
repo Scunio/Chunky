@@ -63,3 +63,29 @@ struct ReadingListTests {
         #expect(list.upNext.isEmpty)
     }
 }
+
+/// "Ricomincia dall'inizio": page 1, still in progress, favorites and bookmarks untouched.
+@MainActor
+struct RestartFromBeginningTests {
+    @Test func backToFirstPageKeepingTheRest() throws {
+        let context = try TestStore.makeContext()
+        let comic = ComicEntity.create(title: "Tex", relativePath: "tex.cbz", format: .cbz, in: context)
+        comic.pageCount = 20
+        comic.lastReadPage = 12
+        comic.isFavorite = true
+        let opened = Date(timeIntervalSince1970: 1_700_000_000)
+        comic.dateLastOpened = opened
+        let suite = "restart-\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: suite) ?? .standard
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let bookmarks = Bookmarks(defaults: defaults, cloud: nil)
+        bookmarks.toggle(5, in: comic.id)
+
+        restartComicFromBeginning(comic, now: opened.addingTimeInterval(60))
+
+        #expect(comic.lastReadPage == 0)
+        #expect((comic.dateLastOpened ?? .distantPast) > opened)
+        #expect(comic.isFavorite)
+        #expect(bookmarks.pages(for: comic.id) == [5])
+    }
+}

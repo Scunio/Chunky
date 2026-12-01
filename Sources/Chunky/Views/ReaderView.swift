@@ -373,9 +373,6 @@ struct ReaderContentView: View {
     /// doesn't make it disappear halfway through.
     @State private var brightnessHideToken = 0
     #endif
-    @State var isNewComicsPresented = false
-    @State var isNowReadingPresented = false
-    @AppStorage("newTrayClearedAt") var newTrayClearedAtTimestamp: Double = 0
     @AppStorage("pageBackground") private var pageBackgroundRawValue = PageBackground.black.rawValue
     @Environment(\.colorScheme) private var colorScheme
 

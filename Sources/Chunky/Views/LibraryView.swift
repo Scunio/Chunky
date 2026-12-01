@@ -1707,6 +1707,13 @@ private struct ComicCell: View {
                         Label("Apri", systemImage: "book")
                     }
                 }
+                if comic.lastReadPage > 0 {
+                    Button {
+                        restartComicFromBeginning(comic)
+                        Task { @MainActor in RemoteProgressSync.requestPush(comic) }
+                        onOpen()
+                    } label: { Label("Ricomincia dall'inizio", systemImage: "arrow.counterclockwise") }
+                }
                 Button(action: toggleFavorite) {
                     Label(comic.isFavorite ? "Rimuovi dai preferiti" : "Aggiungi ai preferiti",
                           systemImage: comic.isFavorite ? "star.slash" : "star")
@@ -1939,7 +1946,8 @@ extension UTType {
     static let cb7 = UTType(exportedAs: "com.scunio.chunky.cb7")
     /// Every file type the library can import, for the file pickers.
     static let comicFiles: [UTType] = [.cbz, .cbr, .cbt, .cb7, .pdf, .epub, UTType("public.tar-archive"), .zip,
-                                       UTType("com.rarlab.rar-archive"), UTType("org.7-zip.7-zip-archive")].compactMap { $0 }
+                                       UTType("com.rarlab.rar-archive"), UTType("org.7-zip.7-zip-archive"),
+                                       UTType(filenameExtension: "gz"), UTType(filenameExtension: "tgz")].compactMap { $0 }
 }
 
 #Preview {

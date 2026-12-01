@@ -118,6 +118,13 @@ struct LibraryTableView: View {
         Button(action: { onSelect(comic) }) {
             Label("Apri", systemImage: "book")
         }
+        if comic.lastReadPage > 0 {
+            Button {
+                restartComicFromBeginning(comic)
+                Task { @MainActor in RemoteProgressSync.requestPush(comic) }
+                onSelect(comic)
+            } label: { Label("Ricomincia dall'inizio", systemImage: "arrow.counterclockwise") }
+        }
         Button(action: { toggleFavorite(comic) }) {
             Label(comic.isFavorite ? "Rimuovi dai preferiti" : "Aggiungi ai preferiti",
                   systemImage: comic.isFavorite ? "star.slash" : "star")
@@ -142,7 +149,7 @@ struct LibraryTableView: View {
                   systemImage: protection.isProtected(comic) ? "lock.open" : "lock")
         }
         Button(action: { onShowInfo(comic) }) {
-            Label("Informazioni", systemImage: "info.circle")
+            Label("Info fumetto", systemImage: "info.circle")
         }
         Button(action: { revealInFinder(comic) }) {
             Label("Mostra nel Finder", systemImage: "folder")
