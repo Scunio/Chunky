@@ -46,6 +46,14 @@ extension LibraryView {
             Text(isFolderGrouped ? title : LibraryGrouping.headerText(title: title, comics: comics).capitalized)
                 .font(.title3.weight(.semibold))
             #endif
+            #if !os(tvOS)
+            if LibraryGrouping.isFullyRead(comics) {
+                Image(systemName: "checkmark.circle.fill")
+                    .font(.footnote)
+                    .foregroundStyle(theme.accent ?? .accentColor)
+                    .accessibilityLabel(Text("Tutti letti"))
+            }
+            #endif
             // On tvOS's wide grid, pushing this metadata to the far edge with a full-width
             // Spacer leaves it looking like an unrelated stray number — keep it next to the
             // title instead, like the row content below it. No "started" badge here (unlike

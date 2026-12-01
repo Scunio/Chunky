@@ -95,4 +95,21 @@ struct SeriesBackfillTests {
         #expect(LibraryViewModel().backfillSeriesNames(in: context) == 0)
         #expect(try context.fetch(ComicEntity.fetchRequest()).first?.seriesName == nil)
     }
+
+    @Test("Un gruppo è «tutto letto» solo se ha fumetti e li ha finiti tutti")
+    func fullyReadGroups() throws {
+        let context = try TestStore.makeContext()
+        func comic(_ name: String, page: Int32) -> ComicEntity {
+            let comic = ComicEntity.create(title: name, relativePath: "\(name).cbz", format: .cbz, in: context)
+            comic.pageCount = 10
+            comic.lastReadPage = page
+            return comic
+        }
+        #expect(!LibraryGrouping.isFullyRead([]))
+        #expect(LibraryGrouping.isFullyRead([comic("A", page: 9), comic("B", page: 9)]))
+        #expect(!LibraryGrouping.isFullyRead([comic("C", page: 9), comic("D", page: 4)]))
+        #expect(!LibraryGrouping.isFullyRead([comic("E", page: 0)]))
+        let section = LibraryGrouping.Section(title: "X", comics: [comic("F", page: 9)])
+        #expect(section.isFullyRead)
+    }
 }

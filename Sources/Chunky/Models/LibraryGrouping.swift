@@ -14,6 +14,15 @@ enum LibraryGrouping {
         let comics: [ComicEntity]
 
         var id: String { title }
+
+        /// Every comic in the group is finished (see `isFullyRead`).
+        var isFullyRead: Bool { LibraryGrouping.isFullyRead(comics) }
+    }
+
+    /// A group is "all read" when it has comics and every one is finished: the header shows a
+    /// checkmark, so a finished series reads as done at a glance.
+    static func isFullyRead(_ comics: [ComicEntity]) -> Bool {
+        !comics.isEmpty && comics.allSatisfy(\.isFinished)
     }
 
     /// Series sorted alphabetically; comics without a series end up in a separate section,
