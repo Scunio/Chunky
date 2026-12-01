@@ -599,3 +599,5 @@
 "Avanti e indietro seguono il verso di lettura: in un manga \"avanti\" è verso sinistra." = "Adelante y atrás siguen la dirección de lectura: en un manga, «adelante» es hacia la izquierda.";
 "Grigio scuro" = "Gris oscuro";
 "Lo sfondo dietro le pagine nel lettore. \"Nero\" è nero puro: sugli schermi OLED la zona intorno alla pagina resta spenta. \"Automatico\" segue la modalità chiara/scura di sistema." = "El fondo detrás de las páginas en el lector. «Negro» es negro puro: en pantallas OLED la zona alrededor de la página queda apagada. «Automático» sigue el modo claro/oscuro del sistema.";
+"Mantieni lo zoom" = "Mantener el zoom";
+"Cambiando pagina lo zoom resta uguale, partendo dall'inizio della pagina, finché chiudi il fumetto." = "Al pasar de página el zoom se mantiene, empezando por el principio de la página, hasta que cierres el cómic.";

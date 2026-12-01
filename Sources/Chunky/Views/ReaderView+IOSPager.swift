@@ -96,8 +96,10 @@ extension ReaderContentView {
         var view = PageSpreadView(provider: provider, leadingIndex: start, pagination: pagination(pageCount: provider.pageCount), isZoomed: $isZoomed, imageCache: pageCache, isActive: start == currentPage, tapZoneOptions: tapZoneOptions)
         let pageCount = provider.pageCount
         view.upscaleTargetSize = { pageUpscaleTargetSize(for: $0, pageCount: pageCount) }
+        zoomLock.isEnabled = isZoomLockEnabled
         return view
             .environment(\.layoutDirection, comic.readingDirection == .rightToLeft ? .rightToLeft : .leftToRight)
+            .environment(\.zoomLock, zoomLock)
     }
 
     /// The tap zones are mounted once here, as a sibling of the pager, not inside each page's
@@ -178,7 +180,9 @@ extension ReaderContentView {
             // See the identical comment on `tapZoneOptions`.
             topInset: isControlsVisible ? headerHeight : 0,
             bottomInset: isControlsVisible ? footerHeight : 0,
-            isZoomed: isZoomed
+            // With "Mantieni lo zoom" the page is meant to stay zoomed while reading, so the
+            // edges keep turning pages instead of being suspended until the reader zooms out.
+            isZoomed: isZoomed && !isZoomLockEnabled
         ) {
             // The leftward turn: the left edge, or both edges when their shared action moves
             // left (forward in a manga, back otherwise). `advancePage` is spatial.

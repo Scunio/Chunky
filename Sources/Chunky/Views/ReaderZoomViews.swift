@@ -156,6 +156,9 @@ struct ZoomableImageView: UIViewRepresentable {
         hotCorners: false, zonesEnabled: false, topInset: 0, bottomInset: 0
     )
 
+    @Environment(\.zoomLock) private var zoomLock
+    @Environment(\.layoutDirection) private var layoutDirection
+
     func makeCoordinator() -> Coordinator { Coordinator(isZoomed: isZoomed) }
 
     func makeUIView(context: Context) -> UIScrollView {
@@ -189,8 +192,11 @@ struct ZoomableImageView: UIViewRepresentable {
     }
 
     func updateUIView(_ scrollView: UIScrollView, context: Context) {
-        context.coordinator.isZoomed = isZoomed
-        context.coordinator.tapZoneOptions = tapZoneOptions
+        let coordinator = context.coordinator
+        coordinator.isZoomed = isZoomed
+        coordinator.tapZoneOptions = tapZoneOptions
+        coordinator.zoomLock = zoomLock
+        let becameActive = !coordinator.isActive && isActive
         // The pager keeps nearby pages alive for smooth swiping (see `isActive`'s doc
         // comment below): if a page goes from active to inactive while still zoomed in
         // (e.g. the user zooms, then taps/swipes to another page without zooming back out
@@ -198,19 +204,27 @@ struct ZoomableImageView: UIViewRepresentable {
         // view again, and the shared `isZoomed` binding — which gates every swipe-to-turn
         // path — stays stuck at `true` for the rest of the session. Resetting here as soon
         // as the page deactivates keeps the binding in sync with what's actually on screen.
-        if context.coordinator.isActive, !isActive, scrollView.zoomScale > 1.01 {
-            scrollView.setZoomScale(1, animated: false)
+        if coordinator.isActive, !isActive, scrollView.zoomScale > 1.01 {
+            coordinator.zoomProgrammatically { scrollView.setZoomScale(1, animated: false) }
             if isZoomed.wrappedValue { isZoomed.wrappedValue = false }
         }
-        context.coordinator.isActive = isActive
-        guard let imageView = context.coordinator.imageView else { return }
+        coordinator.isActive = isActive
+        // A page that left the screen before getting its size must not zoom later on its own.
+        if !isActive { coordinator.pendingLockedZoom = nil }
+        guard let imageView = coordinator.imageView else { return }
+        var imageChanged = false
         if imageView.image !== image {
             imageView.image = image
-            // Page change: always restart from unzoomed, as in the original app (zoom
-            // doesn't "follow" from one page to the next).
-            scrollView.setZoomScale(1, animated: false)
+            imageChanged = true
+            // Page change: restart from unzoomed (the lock below may zoom it right back).
+            coordinator.zoomProgrammatically { scrollView.setZoomScale(1, animated: false) }
         }
-        context.coordinator.layOutImage(in: scrollView)
+        coordinator.layOutImage(in: scrollView)
+        // "Mantieni lo zoom": the page that just became the visible one takes the kept scale.
+        // Next turn of the run loop, once the fit-to-screen layout above has its final bounds.
+        if isActive, becameActive || imageChanged, image != nil, let scale = zoomLock?.scaleToApply {
+            coordinator.requestLockedZoom(scale, rightToLeft: layoutDirection == .rightToLeft)
+        }
     }
 
     /// Lets `ZoomableImageView` size itself the way `Image().scaledToFit()` would: without
@@ -269,6 +283,34 @@ struct ZoomableImageView: UIViewRepresentable {
 
         init(isZoomed: Binding<Bool>) { self.isZoomed = isZoomed }
 
+        weak var zoomLock: ZoomLock?
+        /// True while the zoom changes for a reason other than the reader's hand (page change
+        /// reset, applying the kept zoom): those must not be recorded as the reader's choice.
+        private var isZoomingProgrammatically = false
+
+        func zoomProgrammatically(_ change: () -> Void) {
+            isZoomingProgrammatically = true
+            change()
+            isZoomingProgrammatically = false
+        }
+
+        /// The kept zoom waiting for this page to have a real size: a page that just became
+        /// visible can still be at zero size when SwiftUI updates it (a fresh pager cell), and
+        /// zooming then does nothing. Applied by `layOutImage` once the fit-to-screen layout is done.
+        var pendingLockedZoom: (scale: CGFloat, rightToLeft: Bool)?
+
+        func requestLockedZoom(_ scale: CGFloat, rightToLeft: Bool) {
+            pendingLockedZoom = (scale, rightToLeft)
+            if let scrollView { layOutImage(in: scrollView) }
+        }
+
+        private func applyPendingLockedZoom(in scrollView: UIScrollView) {
+            guard let pending = pendingLockedZoom, isActive, imageView?.image != nil,
+                  scrollView.bounds.width > 0, scrollView.contentSize.width > 0 else { return }
+            pendingLockedZoom = nil
+            zoomProgrammatically { scrollView.applyLockedZoom(pending.scale, rightToLeft: pending.rightToLeft) }
+        }
+
         func layOutImage(in scrollView: UIScrollView) {
             guard let imageView, let image = imageView.image else { return }
             // `layoutSubviews` (which calls this method, see `ZoomingScrollView`) also fires
@@ -294,6 +336,7 @@ struct ZoomableImageView: UIViewRepresentable {
             }
             scrollView.centerContentWithInsets()
             scrollView.contentOffset = scrollView.clampedContentOffset(scrollView.contentOffset)
+            applyPendingLockedZoom(in: scrollView)
         }
 
         func viewForZooming(in scrollView: UIScrollView) -> UIView? { imageView }
@@ -308,6 +351,7 @@ struct ZoomableImageView: UIViewRepresentable {
             if clamped != scrollView.contentOffset { scrollView.contentOffset = clamped }
             let zoomed = scrollView.zoomScale > 1.01
             if isZoomed.wrappedValue != zoomed { isZoomed.wrappedValue = zoomed }
+            if isActive, !isZoomingProgrammatically { zoomLock?.record(scrollView.zoomScale) }
         }
 
         /// Receives every touch regardless of who wins the hit-test (see comment on
@@ -401,6 +445,9 @@ struct SpreadZoomableImageView: UIViewRepresentable {
         hotCorners: false, zonesEnabled: false, topInset: 0, bottomInset: 0
     )
 
+    @Environment(\.zoomLock) private var zoomLock
+    @Environment(\.layoutDirection) private var layoutDirection
+
     func makeCoordinator() -> Coordinator { Coordinator(isZoomed: isZoomed) }
 
     func makeUIView(context: Context) -> UIScrollView {
@@ -439,27 +486,35 @@ struct SpreadZoomableImageView: UIViewRepresentable {
     }
 
     func updateUIView(_ scrollView: UIScrollView, context: Context) {
-        context.coordinator.isZoomed = isZoomed
-        context.coordinator.tapZoneOptions = tapZoneOptions
+        let coordinator = context.coordinator
+        coordinator.isZoomed = isZoomed
+        coordinator.tapZoneOptions = tapZoneOptions
+        coordinator.zoomLock = zoomLock
+        let becameActive = !coordinator.isActive && isActive
         // See the identical guard in `ZoomableImageView.updateUIView`: same shared
         // `isZoomed` binding, same stuck-scroll risk if a zoomed spread deactivates
         // without zooming back out first.
-        if context.coordinator.isActive, !isActive, scrollView.zoomScale > 1.01 {
-            scrollView.setZoomScale(1, animated: false)
+        if coordinator.isActive, !isActive, scrollView.zoomScale > 1.01 {
+            coordinator.zoomProgrammatically { scrollView.setZoomScale(1, animated: false) }
             if isZoomed.wrappedValue { isZoomed.wrappedValue = false }
         }
-        context.coordinator.isActive = isActive
-        let spreadChanged = context.coordinator.images.count != images.count
-            || zip(context.coordinator.images, images).contains { $0 !== $1 }
-        context.coordinator.images = images
+        coordinator.isActive = isActive
+        if !isActive { coordinator.pendingLockedZoom = nil }
+        let spreadChanged = coordinator.images.count != images.count
+            || zip(coordinator.images, images).contains { $0 !== $1 }
+        coordinator.images = images
         if spreadChanged {
             // Spread change: always restart from unzoomed, exactly as in the single-page
             // path (`ZoomableImageView.updateUIView`). Without this, zoom "followed" from
             // one spread to the next, and on top of that `layOutImages` stayed blocked by
-            // the zoom guard, leaving the new pages inside the old ones' frames.
-            scrollView.setZoomScale(1, animated: false)
+            // the zoom guard, leaving the new pages inside the old ones' frames. The kept
+            // zoom ("Mantieni lo zoom") is applied again below, after the new layout.
+            coordinator.zoomProgrammatically { scrollView.setZoomScale(1, animated: false) }
         }
-        context.coordinator.layOutImages(in: scrollView)
+        coordinator.layOutImages(in: scrollView)
+        if isActive, becameActive || spreadChanged, images.count == 2, let scale = zoomLock?.scaleToApply {
+            coordinator.requestLockedZoom(scale, rightToLeft: layoutDirection == .rightToLeft)
+        }
     }
 
     /// Recomputes the layout on every real bounds change, not only when SwiftUI calls
@@ -489,6 +544,31 @@ struct SpreadZoomableImageView: UIViewRepresentable {
         weak var scrollView: UIScrollView?
 
         init(isZoomed: Binding<Bool>) { self.isZoomed = isZoomed }
+
+        weak var zoomLock: ZoomLock?
+        /// See `ZoomableImageView.Coordinator.isZoomingProgrammatically`.
+        private var isZoomingProgrammatically = false
+
+        func zoomProgrammatically(_ change: () -> Void) {
+            isZoomingProgrammatically = true
+            change()
+            isZoomingProgrammatically = false
+        }
+
+        /// See `ZoomableImageView.Coordinator.pendingLockedZoom`.
+        var pendingLockedZoom: (scale: CGFloat, rightToLeft: Bool)?
+
+        func requestLockedZoom(_ scale: CGFloat, rightToLeft: Bool) {
+            pendingLockedZoom = (scale, rightToLeft)
+            if let scrollView { layOutImages(in: scrollView) }
+        }
+
+        private func applyPendingLockedZoom(in scrollView: UIScrollView) {
+            guard let pending = pendingLockedZoom, isActive, images.count == 2,
+                  scrollView.bounds.width > 0, scrollView.contentSize.width > 0 else { return }
+            pendingLockedZoom = nil
+            zoomProgrammatically { scrollView.applyLockedZoom(pending.scale, rightToLeft: pending.rightToLeft) }
+        }
 
         func layOutImages(in scrollView: UIScrollView) {
             guard
@@ -525,6 +605,7 @@ struct SpreadZoomableImageView: UIViewRepresentable {
             }
             scrollView.centerContentWithInsets()
             scrollView.contentOffset = scrollView.clampedContentOffset(scrollView.contentOffset)
+            applyPendingLockedZoom(in: scrollView)
         }
 
         func viewForZooming(in scrollView: UIScrollView) -> UIView? { container }
@@ -538,6 +619,7 @@ struct SpreadZoomableImageView: UIViewRepresentable {
             if clamped != scrollView.contentOffset { scrollView.contentOffset = clamped }
             let zoomed = scrollView.zoomScale > 1.01
             if isZoomed.wrappedValue != zoomed { isZoomed.wrappedValue = zoomed }
+            if isActive, !isZoomingProgrammatically { zoomLock?.record(scrollView.zoomScale) }
         }
 
         func gestureRecognizer(

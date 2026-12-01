@@ -143,6 +143,9 @@ struct SettingsView: View {
     @AppStorage("twoFingerBrightnessEnabled") private var isTwoFingerBrightnessEnabled = true
     @AppStorage(ReviewPrompter.enabledKey) private var isAskingForReviews = true
     @AppStorage("singlePageZoomMode") private var singlePageZoomMode = PageZoomMode.fitPage
+    #if os(iOS)
+    @AppStorage(ZoomLock.enabledKey) private var isZoomLockEnabled = false
+    #endif
     @AppStorage("doublePageZoomMode") private var doublePageZoomMode = PageZoomMode.fitPage
     #if os(macOS)
     @AppStorage("includeInBackup") private var isIncludedInBackup = true
@@ -193,6 +196,11 @@ struct SettingsView: View {
                         Text(mode.label).tag(mode)
                     }
                 }
+                #if os(iOS)
+                Toggle(isOn: $isZoomLockEnabled) {
+                    infoLabel("Mantieni lo zoom", subtitle: "Cambiando pagina lo zoom resta uguale, partendo dall'inizio della pagina, finché chiudi il fumetto.", info: nil)
+                }
+                #endif
                 #if os(macOS)
                 // iPhone/iPad zoom a double spread as one pair (`SpreadPairView`), always
                 // fitted to the screen: a "Fit width" choice for it would do nothing there.

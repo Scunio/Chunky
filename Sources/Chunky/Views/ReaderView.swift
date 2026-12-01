@@ -163,6 +163,11 @@ struct ReaderContentView: View {
     @AppStorage("hotCornersEnabled") var isHotCornersEnabled = false
     @AppStorage(EdgeTapBehavior.sharedActionKey) var isTapToPanEnabled = false
     @AppStorage(EdgeTapBehavior.goesBackKey) var tapEdgesGoBack = false
+    #if os(iOS)
+    @AppStorage(ZoomLock.enabledKey) var isZoomLockEnabled = false
+    /// One per open comic: this view is rebuilt for every comic, so the kept zoom ends with it.
+    @State var zoomLock = ZoomLock()
+    #endif
     @AppStorage("twoFingerBrightnessEnabled") private var isTwoFingerBrightnessEnabled = true
     /// Raised by PageView (via binding) so the pager knows whether the current page is
     /// zoomed in: with zoom active, swipe-to-change-page must be suspended, otherwise it
