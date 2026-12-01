@@ -4,6 +4,9 @@ import SwiftUI
 /// cover, progress and pages left, one tap to pick up where you stopped.
 struct ContinueReadingCard: View {
     @ObservedObject var comic: ComicEntity
+    /// The other comics in progress: "Vedi tutti" opens the reading list when there are some.
+    var otherCount = 0
+    var onShowAll: (() -> Void)?
     let onResume: () -> Void
     @ObservedObject private var protection = ProtectedComics.shared
     @ObservedObject private var theme = AppTheme.shared
@@ -20,6 +23,21 @@ struct ContinueReadingCard: View {
     private var pagesLeft: Int { max(pageCount - currentPage, 0) }
 
     var body: some View {
+        VStack(alignment: .trailing, spacing: 6) {
+            card
+            if otherCount > 0, let onShowAll {
+                Button(action: onShowAll) {
+                    Text("Vedi tutti (\(otherCount + 1))")
+                        .font(.subheadline.weight(.semibold))
+                }
+                .buttonStyle(.plain)
+                .foregroundStyle(theme.accent ?? .accentColor)
+                .padding(.trailing, 6)
+            }
+        }
+    }
+
+    private var card: some View {
         Button(action: onResume) {
             HStack(spacing: 16) {
                 cover

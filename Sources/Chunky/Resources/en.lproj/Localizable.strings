@@ -684,3 +684,12 @@
 "Cartella iCloud Drive…" = "iCloud Drive Folder…";
 "Continua da pagina %lld" = "Continue from Page %lld";
 "Condividi file" = "Share File";
+
+"Niente in lettura" = "Nothing in Progress";
+"I fumetti che inizi compaiono qui, dal più recente." = "Comics you start appear here, most recent first.";
+"PROSSIMO" = "UP NEXT";
+"IN CORSO" = "IN PROGRESS";
+"LASCIATI A METÀ" = "LEFT HALFWAY";
+"Il prossimo della serie" = "Next in the series";
+"Togli da In lettura" = "Remove from Reading";
+"Vedi tutti (%lld)" = "See All (%lld)";

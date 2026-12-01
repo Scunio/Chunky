@@ -684,3 +684,12 @@
 "Cartella iCloud Drive…" = "Dossier iCloud Drive…";
 "Continua da pagina %lld" = "Reprendre à la page %lld";
 "Condividi file" = "Partager le fichier";
+
+"Niente in lettura" = "Rien en cours";
+"I fumetti che inizi compaiono qui, dal più recente." = "Les BD commencées apparaissent ici, de la plus récente.";
+"PROSSIMO" = "À SUIVRE";
+"IN CORSO" = "EN COURS";
+"LASCIATI A METÀ" = "LAISSÉES EN PLAN";
+"Il prossimo della serie" = "La suivante de la série";
+"Togli da In lettura" = "Retirer de En cours";
+"Vedi tutti (%lld)" = "Tout afficher (%lld)";

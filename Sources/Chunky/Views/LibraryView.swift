@@ -19,7 +19,7 @@ struct LibraryView: View {
     var isSearchTab = false
     #endif
 
-    @Environment(\.managedObjectContext) private var context
+    @Environment(\.managedObjectContext) var context
     @StateObject private var safeComicResults = SafeComicResults()
     #if os(macOS)
     @Environment(\.openWindow) private var openWindow
@@ -28,7 +28,7 @@ struct LibraryView: View {
     /// Which cells show "Proteggi con codice" or "Rimuovi protezione" (the covers observe it on their own).
     @ObservedObject private var protection = ProtectedComics.shared
     @State private var protectionRequest: ProtectionRequest?
-    private var comics: [ComicEntity] { safeComicResults.comics }
+    var comics: [ComicEntity] { safeComicResults.comics }
 
     @EnvironmentObject private var viewModel: LibraryViewModel
     @ObservedObject private var theme = AppTheme.shared
@@ -80,7 +80,7 @@ struct LibraryView: View {
     @State private var displayMode: LibraryDisplayMode = .grouped
     @State private var searchText = ""
     @State private var isEditing = false
-    @State private var selectedIDs: Set<NSManagedObjectID> = []
+    @State var selectedIDs: Set<NSManagedObjectID> = []
     @State private var comicToDelete: ComicEntity?
     /// iOS: the confirmation for `comicToDelete` hangs off its own cover (see `ComicCell`), not
     /// off the whole library. Since iOS 26 a confirmation dialog is a popover pointing at the
@@ -112,7 +112,7 @@ struct LibraryView: View {
     @State private var importsFolder = false
     /// Filter by reading status (filter menu); nil = every comic.
     @State private var statusFilter: ReadStatus?
-    @State private var isNewGroupPromptPresented = false
+    @State var isNewGroupPromptPresented = false
     @State private var newGroupName = ""
     /// Only for the drag & drop visual indication: there's no other state to track, the
     /// drop itself is handled entirely inside `.dropDestination`.
@@ -635,92 +635,6 @@ struct LibraryView: View {
         }
     }
 
-    /// Marks the selected comics as Unread/Reading/Finished by acting directly on
-    /// `lastReadPage`, the only state the model already tracks (no need for a
-    /// dedicated field).
-    private var statusMenu: some View {
-        Menu {
-            Picker("Stato", selection: statusBinding) {
-                ForEach(ReadStatus.allCases) { status in
-                    Text(status.label).tag(status)
-                }
-            }
-        } label: {
-            Image(systemName: "flag")
-        }
-    }
-
-    /// Auto re-derives the series name from the title (same heuristic used at import time), otherwise
-    /// an existing group is assigned or a new one is created.
-    private var groupMenu: some View {
-        Menu {
-            Picker("Gruppo", selection: groupBinding) {
-                Text("Auto").tag(Self.autoGroupTag)
-            }
-            Button("Nuovo gruppo…") { isNewGroupPromptPresented = true }
-            if !existingGroupNames.isEmpty {
-                Picker("Gruppi esistenti", selection: groupBinding) {
-                    ForEach(existingGroupNames, id: \.self) { name in
-                        Text(name).tag(name)
-                    }
-                }
-            }
-        } label: {
-            Image(systemName: "rectangle.stack")
-        }
-    }
-
-    private var selectedComics: [ComicEntity] {
-        comics.filter { selectedIDs.contains($0.objectID) }
-    }
-
-    private var statusBinding: Binding<ReadStatus> {
-        Binding(
-            get: {
-                let statuses = Set(selectedComics.map(readStatus(for:)))
-                // Mixed (or empty) selection: the picker shows "Reading" without applying anything.
-                guard statuses.count == 1, let onlyStatus = statuses.first else { return .reading }
-                return onlyStatus
-            },
-            set: applyStatus
-        )
-    }
-
-    private func applyStatus(_ status: ReadStatus) {
-        for comic in selectedComics {
-            status.apply(to: comic)
-        }
-        try? context.save()
-        // Explicit status changes (e.g. "mark unread") must propagate cross-device too:
-        // a reset nils `dateLastOpened`, and the push carries it as newer-than-anything.
-        Task { @MainActor in RemoteProgressSync.requestPush(selectedComics) }
-    }
-
-    private static let autoGroupTag = "__auto__"
-
-    private var existingGroupNames: [String] {
-        Set(comics.compactMap(\.seriesName))
-            .sorted { $0.localizedStandardCompare($1) == .orderedAscending }
-    }
-
-    private var groupBinding: Binding<String> {
-        Binding(
-            get: {
-                let names = Set(selectedComics.map { $0.seriesName ?? Self.autoGroupTag })
-                guard names.count == 1, let onlyName = names.first else { return Self.autoGroupTag }
-                return onlyName
-            },
-            set: { applyGroup($0 == Self.autoGroupTag ? nil : $0) }
-        )
-    }
-
-    private func applyGroup(_ name: String?) {
-        for comic in selectedComics {
-            comic.seriesName = name ?? LibraryViewModel.deriveSeriesName(fromFallbackTitle: comic.title ?? "")
-        }
-        try? context.save()
-    }
-
     #if !os(tvOS)
     /// "+": every way of bringing comics in — Files (NSOpenPanel on Mac), a browser on the same
     /// Wi-Fi, a folder of images — and connecting a server.
@@ -736,6 +650,15 @@ struct LibraryView: View {
 
     // MARK: - Content
 
+    /// "In lettura" (sidebar, or "Vedi tutti" on the iPhone card), unless searching.
+    private var isReadingList: Bool {
+        #if os(tvOS)
+        false
+        #else
+        effectiveSelection == .reading && searchText.isEmpty
+        #endif
+    }
+
     private func content(filtered: [ComicEntity]) -> some View {
         Group {
             if isSearchPromptShown {
@@ -748,9 +671,14 @@ struct LibraryView: View {
             } else if comics.isEmpty && !viewModel.isImporting {
                 emptyState
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
-            } else if filtered.isEmpty {
+            } else if filtered.isEmpty && !isReadingList {
                 noResultsState
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
+            } else if isReadingList {
+                // A reading list, not a grid: next issues, by last read, left halfway.
+                #if !os(tvOS)
+                ReadingListView(comics: Array(comics), open: openComic)
+                #endif
             } else {
                 #if os(macOS)
                 if usesTableLayout {
@@ -989,7 +917,8 @@ struct LibraryView: View {
                 // filter/series/source view, where a comic from elsewhere would be out of place.
                 if effectiveSelection == .all, searchText.isEmpty, !isEditing,
                    let current = ContinueReadingCard.featured(in: filtered) {
-                    ContinueReadingCard(comic: current) { openComic(current) }
+                    ContinueReadingCard(comic: current, otherCount: LibrarySources.filter(Array(comics), selection: .reading, includeRemoteInAll: true).count - 1,
+                                        onShowAll: { iOSSourceSelection = .reading }) { openComic(current) }
                         .padding(.horizontal, gridHorizontalPadding)
                 }
                 // What came in during the last week, in its own row (it used to be a "Novità"
