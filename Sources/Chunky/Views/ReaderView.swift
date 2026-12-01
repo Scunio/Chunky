@@ -618,21 +618,25 @@ struct ReaderContentView: View {
                     // both the same way when the edges share one action — leftward when that
                     // action moves left (forward in a manga, or "Entrambi indietro").
                     EdgeTapHint(behavior: edgeTapBehavior, sharedMovesLeft: sharedEdgeTapMovesLeft, color: chromeForeground)
+                        .clearOfCamera()
                 }
                 #endif
             }
 
             if isEndCardVisible {
                 nextComicConfirmation(pendingNextComic)
+                    .clearOfCamera()
             }
 
             if let remote = pendingRemotePage, provider != nil,
                !isPanelSelectionPresented && !isFindPresented && !isEndCardVisible {
                 remotePageBanner(target: remote)
+                    .clearOfCamera()
             }
 
             if isPageJumpPresented, let provider = provider {
                 pageJumpCard(provider: provider)
+                    .clearOfCamera()
             }
 
             #if os(tvOS)
@@ -660,6 +664,7 @@ struct ReaderContentView: View {
                     readerFocus = .pager
                     #endif
                 }
+                .clearOfCamera()
             }
 
             // Overlaid directly on the already-visible page (not another screen/sheet):
@@ -671,6 +676,7 @@ struct ReaderContentView: View {
                 } onCancel: {
                     isPanelSelectionPresented = false
                 }
+                .clearOfCamera()
             }
         }
         #if os(iOS)

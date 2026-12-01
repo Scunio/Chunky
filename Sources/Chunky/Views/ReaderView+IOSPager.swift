@@ -271,3 +271,26 @@ struct PagesClearOfCamera: ViewModifier {
     }
 }
 #endif
+
+#if os(iOS)
+/// `PagesClearOfCamera`, driven by the Settings › Lettura switch.
+private struct ClearOfCameraFromSettings: ViewModifier {
+    @AppStorage(ReaderLayoutKeys.keepsPagesClearOfCamera) private var isOn = true
+
+    func body(content: Content) -> some View {
+        content.modifier(PagesClearOfCamera(isOn: isOn))
+    }
+}
+#endif
+
+extension View {
+    /// Keeps a floating card or banner out of the camera column; a no-op off iOS.
+    @ViewBuilder
+    func clearOfCamera() -> some View {
+        #if os(iOS)
+        modifier(ClearOfCameraFromSettings())
+        #else
+        self
+        #endif
+    }
+}
