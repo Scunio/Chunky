@@ -153,6 +153,7 @@ struct SettingsView: View {
 
     @Environment(\.managedObjectContext) private var context
     @State private var pendingDirection: ReadingDirection?
+    @State private var isShowingOnboarding = false
 
     private var defaultReadingDirection: Binding<ReadingDirection> {
         ReadingDirection.defaultBinding(rawValue: $defaultReadingDirectionRawValue, pending: $pendingDirection, context: context)
@@ -342,6 +343,9 @@ struct SettingsView: View {
                         .foregroundColor(.secondary)
                 }
                 NavigationLink("Licenze open source", destination: AcknowledgementsView())
+                #if !os(tvOS)
+                Button("Mostra il benvenuto") { isShowingOnboarding = true }
+                #endif
             }
         }
         #if os(macOS)
@@ -357,6 +361,9 @@ struct SettingsView: View {
         #endif
         .navigationTitle("Impostazioni")
         .modifier(ReadingDirectionApplyPrompt(pending: $pendingDirection))
+        #if !os(tvOS)
+        .sheet(isPresented: $isShowingOnboarding) { OnboardingView() }
+        #endif
     }
 
     private var appVersion: String {

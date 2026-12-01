@@ -406,6 +406,9 @@ struct LibraryView: View {
             .protectionFlow($protectionRequest)
             .modifier(SpotlightLibrarySync(comics: comics, open: openComic))
             #if !os(tvOS)
+            .modifier(OnboardingPresenter(isLibraryEmpty: comics.isEmpty))
+            #endif
+            #if !os(tvOS)
             // On tvOS "Novità" is a section inline in the grid (see `newComicsSection`) and
             // "Ora in lettura" is its own root tab (`TVRootTabView`) — neither needs a sheet
             // here. Account is a tab too, but its own sheet above stays shared: `AccountsView`

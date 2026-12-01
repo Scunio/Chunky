@@ -601,3 +601,13 @@
 "Lo sfondo dietro le pagine nel lettore. \"Nero\" è nero puro: sugli schermi OLED la zona intorno alla pagina resta spenta. \"Automatico\" segue la modalità chiara/scura di sistema." = "De achtergrond achter de pagina’s in de lezer. ‘Zwart’ is puur zwart: op oled-schermen blijft het gebied rond de pagina uit. ‘Automatisch’ volgt de lichte/donkere modus van het systeem.";
 "Mantieni lo zoom" = "Zoom behouden";
 "Cambiando pagina lo zoom resta uguale, partendo dall'inizio della pagina, finché chiudi il fumetto." = "Bij het omslaan blijft de zoom gelijk, vanaf het begin van de pagina, tot je de strip sluit.";
+"Salta" = "Sla over";
+"Continua" = "Ga door";
+"Inizia" = "Begin";
+"Mostra il benvenuto" = "Toon welkomstscherm";
+"Benvenuto in Chunky" = "Welkom bij Chunky";
+"Il lettore di fumetti per iPhone, iPad, Mac e Apple TV. Nessun account, nessuna pubblicità, nessun dato raccolto." = "De striplezer voor iPhone, iPad, Mac en Apple TV. Geen account, geen advertenties, geen gegevens verzameld.";
+"Porta la tua collezione" = "Neem je collectie mee";
+"Aggiungi fumetti da File e iCloud Drive, dal computer via Wi-Fi, o collega un NAS (SMB, WebDAV) o un server OPDS. Con iCloud la libreria è la stessa su tutti i tuoi dispositivi." = "Voeg strips toe vanuit Bestanden en iCloud Drive, via wifi vanaf je computer, of koppel een NAS (SMB, WebDAV) of een OPDS-server. Met iCloud is je bibliotheek op al je apparaten hetzelfde.";
+"Leggi a modo tuo" = "Lees zoals jij wilt";
+"Manga da destra a sinistra, doppia pagina automatica, zoom che resta tra le pagine, bordi ritagliati e pagine più nitide. Trovi tutto in Impostazioni." = "Manga van rechts naar links, automatische dubbele pagina's, zoom die blijft tussen pagina's, bijgesneden randen en scherpere pagina's. Alles staat in Instellingen.";

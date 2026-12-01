@@ -601,3 +601,13 @@
 "Lo sfondo dietro le pagine nel lettore. \"Nero\" è nero puro: sugli schermi OLED la zona intorno alla pagina resta spenta. \"Automatico\" segue la modalità chiara/scura di sistema." = "L’arrière-plan derrière les pages dans le lecteur. « Noir » est un noir pur : sur les écrans OLED, la zone autour de la page reste éteinte. « Automatique » suit le mode clair/sombre du système.";
 "Mantieni lo zoom" = "Conserver le zoom";
 "Cambiando pagina lo zoom resta uguale, partendo dall'inizio della pagina, finché chiudi il fumetto." = "En tournant la page, le zoom reste le même, en partant du début de la page, jusqu’à ce que vous fermiez la BD.";
+"Salta" = "Passer";
+"Continua" = "Continuer";
+"Inizia" = "Commencer";
+"Mostra il benvenuto" = "Afficher l’accueil";
+"Benvenuto in Chunky" = "Bienvenue dans Chunky";
+"Il lettore di fumetti per iPhone, iPad, Mac e Apple TV. Nessun account, nessuna pubblicità, nessun dato raccolto." = "Le lecteur de BD pour iPhone, iPad, Mac et Apple TV. Pas de compte, pas de publicité, aucune donnée collectée.";
+"Porta la tua collezione" = "Apportez votre collection";
+"Aggiungi fumetti da File e iCloud Drive, dal computer via Wi-Fi, o collega un NAS (SMB, WebDAV) o un server OPDS. Con iCloud la libreria è la stessa su tutti i tuoi dispositivi." = "Ajoutez des BD depuis Fichiers et iCloud Drive, depuis votre ordinateur en Wi-Fi, ou connectez un NAS (SMB, WebDAV) ou un serveur OPDS. Avec iCloud, votre bibliothèque est la même sur tous vos appareils.";
+"Leggi a modo tuo" = "Lisez à votre façon";
+"Manga da destra a sinistra, doppia pagina automatica, zoom che resta tra le pagine, bordi ritagliati e pagine più nitide. Trovi tutto in Impostazioni." = "Mangas de droite à gauche, double page automatique, zoom conservé d’une page à l’autre, marges rognées et pages plus nettes. Tout se trouve dans Réglages.";

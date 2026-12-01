@@ -601,3 +601,13 @@
 "Lo sfondo dietro le pagine nel lettore. \"Nero\" è nero puro: sugli schermi OLED la zona intorno alla pagina resta spenta. \"Automatico\" segue la modalità chiara/scura di sistema." = "Der Hintergrund hinter den Seiten im Reader. „Schwarz“ ist reines Schwarz: Auf OLED-Bildschirmen bleibt der Bereich um die Seite ausgeschaltet. „Automatisch“ folgt dem hellen/dunklen Modus des Systems.";
 "Mantieni lo zoom" = "Zoom beibehalten";
 "Cambiando pagina lo zoom resta uguale, partendo dall'inizio della pagina, finché chiudi il fumetto." = "Beim Umblättern bleibt der Zoom gleich und beginnt am Anfang der Seite, bis du den Comic schließt.";
+"Salta" = "Überspringen";
+"Continua" = "Weiter";
+"Inizia" = "Los geht's";
+"Mostra il benvenuto" = "Willkommensbildschirm zeigen";
+"Benvenuto in Chunky" = "Willkommen bei Chunky";
+"Il lettore di fumetti per iPhone, iPad, Mac e Apple TV. Nessun account, nessuna pubblicità, nessun dato raccolto." = "Der Comic-Reader für iPhone, iPad, Mac und Apple TV. Kein Konto, keine Werbung, keine Datenerfassung.";
+"Porta la tua collezione" = "Bring deine Sammlung mit";
+"Aggiungi fumetti da File e iCloud Drive, dal computer via Wi-Fi, o collega un NAS (SMB, WebDAV) o un server OPDS. Con iCloud la libreria è la stessa su tutti i tuoi dispositivi." = "Füge Comics aus Dateien und iCloud Drive hinzu, per WLAN vom Computer, oder verbinde ein NAS (SMB, WebDAV) oder einen OPDS-Server. Mit iCloud ist deine Bibliothek auf allen Geräten gleich.";
+"Leggi a modo tuo" = "Lies, wie du willst";
+"Manga da destra a sinistra, doppia pagina automatica, zoom che resta tra le pagine, bordi ritagliati e pagine più nitide. Trovi tutto in Impostazioni." = "Manga von rechts nach links, automatische Doppelseiten, Zoom, der beim Umblättern bleibt, beschnittene Ränder und schärfere Seiten. Alles in den Einstellungen.";
