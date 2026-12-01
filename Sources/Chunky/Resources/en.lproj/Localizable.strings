@@ -597,3 +597,5 @@
 "Entrambi indietro" = "Both Back";
 "Avanti e indietro seguono il verso di lettura, anche nei manga." = "Forward and back follow the reading direction, manga included.";
 "Avanti e indietro seguono il verso di lettura: in un manga \"avanti\" è verso sinistra." = "Forward and back follow the reading direction: in a manga, \"forward\" is to the left.";
+"Grigio scuro" = "Dark Gray";
+"Lo sfondo dietro le pagine nel lettore. \"Nero\" è nero puro: sugli schermi OLED la zona intorno alla pagina resta spenta. \"Automatico\" segue la modalità chiara/scura di sistema." = "The background behind the pages in the reader. \"Black\" is pure black: on OLED screens the area around the page stays off. \"Automatic\" follows the system light/dark mode.";

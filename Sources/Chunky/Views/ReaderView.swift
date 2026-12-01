@@ -426,19 +426,11 @@ struct ReaderContentView: View {
     }
 
     private var readerBackground: Color {
-        switch PageBackground(rawValue: pageBackgroundRawValue) ?? .black {
-        case .black: return .black
-        case .white: return .white
-        case .automatic: return colorScheme == .dark ? .black : .white
-        }
+        (PageBackground(rawValue: pageBackgroundRawValue) ?? .black).color(systemIsDark: colorScheme == .dark)
     }
 
     var isBackgroundDark: Bool {
-        switch PageBackground(rawValue: pageBackgroundRawValue) ?? .black {
-        case .black: return true
-        case .white: return false
-        case .automatic: return colorScheme == .dark
-        }
+        (PageBackground(rawValue: pageBackgroundRawValue) ?? .black).isDark(systemIsDark: colorScheme == .dark)
     }
 
     /// The reader's header/footer/menu were designed for an always-black background

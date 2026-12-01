@@ -597,3 +597,5 @@
 "Entrambi indietro" = "Beide terug";
 "Avanti e indietro seguono il verso di lettura, anche nei manga." = "Vooruit en terug volgen de leesrichting, ook bij manga.";
 "Avanti e indietro seguono il verso di lettura: in un manga \"avanti\" è verso sinistra." = "Vooruit en terug volgen de leesrichting: bij manga is ‘vooruit’ naar links.";
+"Grigio scuro" = "Donkergrijs";
+"Lo sfondo dietro le pagine nel lettore. \"Nero\" è nero puro: sugli schermi OLED la zona intorno alla pagina resta spenta. \"Automatico\" segue la modalità chiara/scura di sistema." = "De achtergrond achter de pagina’s in de lezer. ‘Zwart’ is puur zwart: op oled-schermen blijft het gebied rond de pagina uit. ‘Automatisch’ volgt de lichte/donkere modus van het systeem.";

@@ -7,7 +7,11 @@ import AppKit
 
 enum PageBackground: String, CaseIterable, Identifiable {
     case automatic
+    /// Pure #000: on OLED screens the area around the page is switched off.
     case black
+    /// Softer than pure black for reading in a lit room.
+    case darkGray
+    case sepia
     case white
 
     var id: String { rawValue }
@@ -16,7 +20,29 @@ enum PageBackground: String, CaseIterable, Identifiable {
         switch self {
         case .automatic: AppLocalization.localizedString("Automatico", comment: "Page background mode")
         case .black: AppLocalization.localizedString("Nero", comment: "Page background mode")
+        case .darkGray: AppLocalization.localizedString("Grigio scuro", comment: "Page background mode")
+        case .sepia: AppLocalization.localizedString("Seppia", comment: "Page background mode")
         case .white: AppLocalization.localizedString("Bianco", comment: "Page background mode")
+        }
+    }
+
+    /// The color behind the pages; `systemIsDark` resolves "Automatico".
+    func color(systemIsDark: Bool) -> Color {
+        switch self {
+        case .black: .black
+        case .darkGray: Color(red: 0x2C / 255, green: 0x2C / 255, blue: 0x2E / 255)
+        case .sepia: Color(red: 0xF4 / 255, green: 0xEC / 255, blue: 0xD8 / 255)
+        case .white: .white
+        case .automatic: systemIsDark ? .black : .white
+        }
+    }
+
+    /// Whether the reader chrome over this background needs light text and icons.
+    func isDark(systemIsDark: Bool) -> Bool {
+        switch self {
+        case .black, .darkGray: true
+        case .sepia, .white: false
+        case .automatic: systemIsDark
         }
     }
 }
@@ -107,7 +133,7 @@ struct ColorThemeView: View {
             #else
             Section(
                 header: Text("Lettura"),
-                footer: Text("Lo sfondo dietro le pagine nel lettore. \"Automatico\" segue la modalità chiara/scura di sistema.")
+                footer: Text("Lo sfondo dietro le pagine nel lettore. \"Nero\" è nero puro: sugli schermi OLED la zona intorno alla pagina resta spenta. \"Automatico\" segue la modalità chiara/scura di sistema.")
             ) {
                 Picker("Sfondo pagina", selection: pageBackground) {
                     ForEach(PageBackground.allCases) { option in

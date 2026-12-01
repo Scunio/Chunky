@@ -597,3 +597,5 @@
 "Entrambi indietro" = "Ambas recuam";
 "Avanti e indietro seguono il verso di lettura, anche nei manga." = "Avançar e recuar seguem o sentido de leitura, também na manga.";
 "Avanti e indietro seguono il verso di lettura: in un manga \"avanti\" è verso sinistra." = "Avançar e recuar seguem o sentido de leitura: numa manga, «avançar» é para a esquerda.";
+"Grigio scuro" = "Cinzento escuro";
+"Lo sfondo dietro le pagine nel lettore. \"Nero\" è nero puro: sugli schermi OLED la zona intorno alla pagina resta spenta. \"Automatico\" segue la modalità chiara/scura di sistema." = "O fundo atrás das páginas no leitor. «Preto» é preto puro: em ecrãs OLED a zona à volta da página fica apagada. «Automático» segue o modo claro/escuro do sistema.";
