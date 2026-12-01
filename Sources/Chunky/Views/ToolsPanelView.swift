@@ -10,7 +10,11 @@ import AppKit
 /// Settings › Controlli. A real list with navigation — not a dropdown Menu, which on this target fails
 /// to push the NavigationLinks inside it. Everything else is in "Tutte le impostazioni".
 struct ToolsPanelView: View {
+    /// The open comic: its own layout choices (`ComicReaderOverrides`) are shown and reset here.
+    var comicID: UUID?
     @Environment(\.dismiss) private var dismiss
+    @ObservedObject private var overrides = ComicReaderOverrides.shared
+    @AppStorage("doublePageCoverAlone") private var defaultCoverAlone = true
     @State private var brightness: Double = ToolsPanelView.currentBrightness()
     @AppStorage("pageBackground") private var pageBackgroundRawValue = PageBackground.black.rawValue
     @AppStorage(ZoomLock.enabledKey) private var isZoomLockEnabled = false
@@ -19,6 +23,13 @@ struct ToolsPanelView: View {
         Binding(
             get: { PageBackground(rawValue: pageBackgroundRawValue) ?? .black },
             set: { pageBackgroundRawValue = $0.rawValue }
+        )
+    }
+
+    private func coverAlone(_ comicID: UUID) -> Binding<Bool> {
+        Binding(
+            get: { overrides.override(for: comicID).coverAlone ?? defaultCoverAlone },
+            set: { value in overrides.update(comicID) { $0.coverAlone = value } }
         )
     }
 
@@ -45,6 +56,21 @@ struct ToolsPanelView: View {
                     #if os(iOS)
                     Toggle("Mantieni lo zoom", isOn: $isZoomLockEnabled)
                     #endif
+                }
+
+                if let comicID {
+                    Section {
+                        Toggle(isOn: coverAlone(comicID)) {
+                            infoLabel("Copertina da sola", subtitle: "In doppia pagina, la prima pagina resta da sola.", info: nil)
+                        }
+                        if !overrides.override(for: comicID).isEmpty {
+                            Button("Usa le impostazioni predefinite") { overrides.reset(comicID) }
+                        }
+                    } header: {
+                        Text("Questo fumetto")
+                    } footer: {
+                        Text("Layout, modalità e copertina scelti nel lettore valgono solo per questo fumetto.")
+                    }
                 }
 
                 Section {

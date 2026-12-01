@@ -276,7 +276,7 @@ struct SettingsView: View {
 
         // Own section so the reading-direction footer above sits right under the
         // direction picker it explains, not under "Copertina da sola".
-        Section {
+        Section(footer: Text("Valgono per tutti i fumetti, tranne quelli in cui le hai cambiate dal lettore.")) {
             Picker("Layout pagine", selection: PageLayoutChoice.binding(autoMode: $isDoublePageAutoMode, doublePage: $isDoublePageEnabled)) {
                 ForEach(PageLayoutChoice.allCases) { choice in
                     Text(choice.label).tag(choice)
@@ -288,7 +288,7 @@ struct SettingsView: View {
             }
             #endif
             Toggle(isOn: $isCoverAlone) {
-                infoLabel("Copertina da sola", info: "In doppia pagina, mostra sempre la prima pagina (di solito la copertina) da sola invece che affiancata alla seconda. L'accoppiamento a due pagine riprende dalla seconda pagina in poi.")
+                infoLabel("Copertina da sola", subtitle: "In doppia pagina, la prima pagina resta da sola.", info: nil)
             }
         }
         #if os(iOS)
@@ -369,12 +369,12 @@ struct SettingsView: View {
             }
             .disabled(tapPageTurnStyle == .disabled)
             Toggle(isOn: $isHotCornersEnabled) {
-                infoLabel("Angoli attivi", subtitle: "Tocca un angolo per uscire, aprire gli strumenti o passare alla doppia pagina.", info: "Angoli per raggiungere velocemente alcuni controlli comuni senza richiamare i controlli. Tocca l'angolo in alto a sinistra per uscire dalla lettura, in alto a destra per gli strumenti, in basso a destra per alternare la doppia pagina.")
+                infoLabel("Angoli attivi", subtitle: "Tocca un angolo per uscire, aprire gli strumenti o passare alla doppia pagina.", info: nil)
             }
             .disabled(tapPageTurnStyle == .disabled)
             #if os(iOS)
             Toggle(isOn: $isTwoFingerBrightnessEnabled) {
-                infoLabel("Luminosità con due dita", info: "Se attivo, puoi regolare la luminosità dello schermo trascinando su e giù con due dita nella vista di lettura.")
+                infoLabel("Luminosità con due dita", subtitle: "Trascina su e giù con due dita mentre leggi.", info: nil)
             }
             #endif
         }
@@ -389,13 +389,13 @@ struct SettingsView: View {
             header: Text("Qualità immagine")
         ) {
             Toggle(isOn: $isAutoCropEnabled) {
-                infoLabel("Ritaglia bordi bianchi", info: "Ritaglia i margini bianchi dei fumetti per sfruttare al meglio lo spazio sullo schermo.")
+                infoLabel("Ritaglia bordi bianchi", subtitle: "Toglie i margini bianchi per pagine più grandi.", info: nil)
             }
             Toggle(isOn: $isAutoTintContrastEnabled) {
                 infoLabel("Tinta e contrasto automatici", subtitle: "Ravviva le pagine ingiallite e l'inchiostro sbiadito.", info: nil)
             }
             Toggle(isOn: $isUpscalingEnabled) {
-                infoLabel("Upscaling pagine a bassa risoluzione", info: "Ingrandisce le pagine a bassa risoluzione con un filtro di qualità invece del semplice ridimensionamento, per tavole più nitide.")
+                infoLabel("Upscaling pagine a bassa risoluzione", subtitle: "Pagine piccole più nitide, con un filtro di qualità.", info: nil)
             }
         }
     }

@@ -137,7 +137,7 @@ private struct ReadingSettingsTab: View {
                     }
                 }
                 Toggle(isOn: $isCoverAlone) {
-                    infoLabel("Copertina da sola", info: "In doppia pagina, mostra sempre la prima pagina (di solito la copertina) da sola invece che affiancata alla seconda. L'accoppiamento a due pagine riprende dalla seconda pagina in poi.")
+                    infoLabel("Copertina da sola", subtitle: "In doppia pagina, la prima pagina resta da sola.", info: nil)
                 }
             }
 
@@ -177,11 +177,11 @@ private struct NavigationSettingsTab: View {
                 Picker(selection: EdgeTapBehavior.binding(sharedAction: $isTapToPanEnabled, goesBack: $tapEdgesGoBack)) {
                     ForEach(EdgeTapBehavior.allCases) { Text($0.label).tag($0) }
                 } label: {
-                    infoLabel("Clic sui bordi", info: "Avanti e indietro seguono il verso di lettura: in un manga \"avanti\" è verso sinistra.", compact: true)
+                    infoLabel("Clic sui bordi", subtitle: "Avanti e indietro seguono il verso di lettura, anche nei manga.", info: nil, compact: true)
                 }
                 .disabled(tapPageTurnStyle == .disabled)
                 Toggle(isOn: $isHotCornersEnabled) {
-                    infoLabel("Angoli attivi", info: "Angoli per raggiungere velocemente alcuni controlli comuni senza richiamare i controlli. Fai clic nell'angolo in alto a sinistra per uscire dalla lettura, in alto a destra per le impostazioni, in basso a destra per alternare la doppia pagina.")
+                    infoLabel("Angoli attivi", subtitle: "Fai clic in un angolo per uscire, aprire le impostazioni o passare alla doppia pagina.", info: nil)
                 }
                 .disabled(tapPageTurnStyle == .disabled)
                 Picker("Cambio pagina al clic", selection: $tapPageTurnStyle) {
@@ -212,13 +212,13 @@ private struct ImageQualitySettingsTab: View {
                 header: Text("Qualità immagine")
             ) {
                 Toggle(isOn: $isAutoCropEnabled) {
-                    infoLabel("Ritaglia bordi bianchi", info: "Ritaglia i margini bianchi dei fumetti per sfruttare al meglio lo spazio sullo schermo.")
+                    infoLabel("Ritaglia bordi bianchi", subtitle: "Toglie i margini bianchi per pagine più grandi.", info: nil)
                 }
                 Toggle(isOn: $isAutoTintContrastEnabled) {
-                    infoLabel("Tinta e contrasto automatici", info: "Corregge pagine ingiallite e inchiostro sbiadito. Lascialo disattivato per fumetti già di buona qualità.")
+                    infoLabel("Tinta e contrasto automatici", subtitle: "Ravviva le pagine ingiallite e l'inchiostro sbiadito.", info: nil)
                 }
                 Toggle(isOn: $isUpscalingEnabled) {
-                    infoLabel("Upscaling pagine a bassa risoluzione", info: "Ingrandisce le pagine a bassa risoluzione con un filtro di qualità invece del semplice ridimensionamento, per tavole più nitide.")
+                    infoLabel("Upscaling pagine a bassa risoluzione", subtitle: "Pagine piccole più nitide, con un filtro di qualità.", info: nil)
                 }
             }
         }

@@ -727,3 +727,12 @@
 "E-mail" = "Email";
 "iCloud" = "iCloud";
 "Invia un feedback" = "Send Feedback";
+"In doppia pagina, la prima pagina resta da sola." = "In double page, the first page stays on its own.";
+"Toglie i margini bianchi per pagine più grandi." = "Removes white margins for bigger pages.";
+"Pagine piccole più nitide, con un filtro di qualità." = "Sharper small pages, with a quality filter.";
+"Trascina su e giù con due dita mentre leggi." = "Drag up and down with two fingers while reading.";
+"Fai clic in un angolo per uscire, aprire le impostazioni o passare alla doppia pagina." = "Click a corner to exit, open settings or switch to double page.";
+"Valgono per tutti i fumetti, tranne quelli in cui le hai cambiate dal lettore." = "They apply to every comic, except those you changed from the reader.";
+"Questo fumetto" = "This Comic";
+"Usa le impostazioni predefinite" = "Use Default Settings";
+"Layout, modalità e copertina scelti nel lettore valgono solo per questo fumetto." = "Layout, mode and cover chosen in the reader apply only to this comic.";

@@ -148,13 +148,12 @@ struct ReaderContentView: View {
     // it, which is the real equivalent of "exit the reader" here.
     @Environment(\.dismissWindow) private var dismissWindow
     #endif
-    /// Explicit single/double page choice, only valid when not in automatic mode.
-    @AppStorage("doublePageMode") var isDoublePageEnabled = false
-    /// In automatic mode, double page simply follows the available space (isDoublePageAllowed).
-    @AppStorage("doublePageAutoMode") var isDoublePageAutoMode = true
-    /// If true, the first page (usually the cover) is always shown alone even in double
-    /// page, and pairing into two pages resumes from the second one.
-    @AppStorage("doublePageCoverAlone") private var isCoverAlone = true
+    /// Defaults from Settings › Lettura; this comic's own choices (`ComicReaderOverrides`) win,
+    /// see `isDoublePageEnabled` and the others in ReaderView+Overrides.swift.
+    @AppStorage("doublePageMode") var defaultDoublePageEnabled = false
+    @AppStorage("doublePageAutoMode") var defaultDoublePageAutoMode = true
+    @AppStorage("doublePageCoverAlone") var defaultCoverAlone = true
+    @ObservedObject var readerOverrides = ComicReaderOverrides.shared
     @AppStorage("tapPageTurnStyle") var tapPageTurnStyle = TapPageTurnStyle.slide
     @AppStorage("swipePageTurnStyle") var swipePageTurnStyle = TapPageTurnStyle.slide
     /// Duration of the "Dissolvenza" (`.fade`) page-turn style's cross-dissolve — see
@@ -165,7 +164,7 @@ struct ReaderContentView: View {
     @AppStorage(EdgeTapBehavior.goesBackKey) var tapEdgesGoBack = false
     #if os(iOS)
     @AppStorage(ZoomLock.enabledKey) var isZoomLockEnabled = false
-    @AppStorage("verticalScrollEnabled") var isVerticalScrollEnabled = false
+    @AppStorage("verticalScrollEnabled") var defaultVerticalScrollEnabled = false
     /// One per open comic: this view is rebuilt for every comic, so the kept zoom ends with it.
     @State var zoomLock = ZoomLock()
     #endif
@@ -781,7 +780,7 @@ struct ReaderContentView: View {
         }
         #endif
         .sheet(isPresented: $isToolsPresented) {
-            ToolsPanelView()
+            ToolsPanelView(comicID: comic.id)
         }
         #if os(iOS)
         .fullScreenCover(isPresented: $isThumbnailGridPresented) { thumbnailGrid }
