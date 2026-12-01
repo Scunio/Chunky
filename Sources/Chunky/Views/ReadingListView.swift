@@ -129,6 +129,7 @@ private struct ReadingListRow: View {
 
     private func set(_ status: ReadStatus) {
         status.apply(to: comic)
+        Haptics.tap()
         try? comic.managedObjectContext?.save()
         Task { @MainActor in RemoteProgressSync.requestPush(comic) }
     }

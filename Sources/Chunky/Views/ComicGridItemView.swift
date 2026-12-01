@@ -14,14 +14,17 @@ struct ComicGridItemView: View {
     /// Passato dal genitore (che osserva `ICloudDownloadTracker` una sola volta per
     /// tutta la griglia) — vedi `ComicCoverView.isPendingDownload`.
     var isPendingDownload = false
+    @Environment(\.libraryShowsTitles) private var showsTitle
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             ComicCoverView(comic: comic, showsPendingDownloadBadge: showsPendingDownloadBadge, isPendingDownload: isPendingDownload)
-            Text(comic.title ?? AppLocalization.localizedString("Senza titolo", comment: "Untitled comic fallback"))
-                .font(.caption.bold())
-                .lineLimit(2)
-                .frame(maxWidth: .infinity, alignment: .leading)
+            if showsTitle {
+                Text(comic.title ?? AppLocalization.localizedString("Senza titolo", comment: "Untitled comic fallback"))
+                    .font(.caption.bold())
+                    .lineLimit(2)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
         }
     }
 }

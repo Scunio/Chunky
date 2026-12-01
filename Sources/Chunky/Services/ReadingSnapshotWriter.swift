@@ -25,26 +25,56 @@ enum ReadingSnapshotWriter {
             .filter { $0.dateLastOpened != nil && !$0.isFinished && !isProtected($0) }
             .sorted { ($0.dateLastOpened ?? .distantPast) > ($1.dateLastOpened ?? .distantPast) }
             .prefix(ReadingSnapshot.maxItems)
-            .compactMap { comic in
-                guard let id = comic.id?.uuidString, let opened = comic.dateLastOpened else { return nil }
-                return ReadingSnapshot.Item(
-                    id: id,
-                    title: comic.title ?? "",
-                    series: comic.seriesName,
-                    page: Int(comic.lastReadPage),
-                    pageCount: Int(comic.pageCount),
-                    lastOpened: opened,
-                    coverFile: comic.safeCoverImageData == nil ? nil : "\(id).jpg"
-                )
-            }
+            .compactMap(item(for:))
+    }
+
+    static func item(for comic: ComicEntity) -> ReadingSnapshot.Item? {
+        guard let id = comic.id?.uuidString else { return nil }
+        return ReadingSnapshot.Item(
+            id: id,
+            title: comic.title ?? "",
+            series: comic.seriesName,
+            page: Int(comic.lastReadPage),
+            pageCount: Int(comic.pageCount),
+            lastOpened: comic.dateLastOpened ?? comic.dateAdded ?? Date(timeIntervalSince1970: 0),
+            coverFile: comic.safeCoverImageData == nil ? nil : "\(id).jpg"
+        )
+    }
+
+    /// The whole snapshot: comics in progress, the next issues, the latest additions and the
+    /// reading stats. With the app lock on it's empty; protected comics never appear.
+    static func snapshot(for comics: [ComicEntity], stats: ReadingStatsData, now: Date = Date(),
+                         appLockEnabled: Bool, isProtected: (ComicEntity) -> Bool) -> ReadingSnapshot {
+        guard !appLockEnabled else { return ReadingSnapshot() }
+        let visible = comics.filter { !isProtected($0) }
+        let list = ReadingList.build(visible.enumerated().map { index, comic in
+            ReadingList.Item(id: index, title: comic.title ?? "", series: comic.seriesName,
+                             lastReadPage: Int(comic.lastReadPage), pageCount: Int(comic.pageCount),
+                             lastOpened: comic.dateLastOpened)
+        }, now: now)
+        let upNext = list.upNext.prefix(ReadingSnapshot.maxUpNext).compactMap { item(for: visible[$0]) }
+        let recent = visible
+            .sorted { ($0.dateAdded ?? .distantPast) > ($1.dateAdded ?? .distantPast) }
+            .prefix(ReadingSnapshot.maxRecent)
+            .compactMap(item(for:))
+        let days = stats.lastDays(ReadingSnapshot.statsDays, endingOn: now)
+            .filter { $0.day.pages > 0 || $0.day.seconds > 0 }
+            .map { ReadingSnapshot.Day(date: $0.date, pages: $0.day.pages, seconds: $0.day.seconds) }
+        return ReadingSnapshot(
+            items: items(for: comics, appLockEnabled: false, isProtected: isProtected),
+            upNext: upNext,
+            recent: recent,
+            days: days,
+            longestStreak: stats.longestStreak()
+        )
     }
 
     static func sync(_ comics: [ComicEntity], defaults: UserDefaults = .standard) {
         // UI tests must not leave anything in the shared container.
         guard !CommandLine.arguments.contains("--uitesting"), let folder = ReadingSnapshot.folder else { return }
         let protection = ProtectedComics.shared
-        let items = items(for: comics, appLockEnabled: ParentalLock.shared.isEnabled) { protection.isProtected($0) }
-        let snapshot = ReadingSnapshot(items: items)
+        let snapshot = snapshot(for: comics, stats: ReadingStats.shared.data,
+                                appLockEnabled: ParentalLock.shared.isEnabled) { protection.isProtected($0) }
         guard let encoded = try? JSONEncoder().encode(snapshot) else { return }
         let signature = encoded.base64EncodedString()
         guard defaults.string(forKey: signatureKey) != signature else { return }
@@ -55,7 +85,7 @@ enum ReadingSnapshotWriter {
             guard let id = comic.id?.uuidString else { return nil }
             return (id, comic)
         })
-        for item in items {
+        for item in snapshot.allItems {
             guard let file = item.coverFile else { continue }
             let target = folder.appendingPathComponent(file)
             guard !fileManager.fileExists(atPath: target.path),
@@ -64,7 +94,7 @@ enum ReadingSnapshotWriter {
             try? small.write(to: target, options: .atomic)
         }
         // Covers of comics no longer shown: gone (nothing protected or locked stays behind).
-        let keep = Set(items.compactMap(\.coverFile) + [ReadingSnapshot.fileName])
+        let keep = Set(snapshot.allItems.compactMap(\.coverFile) + [ReadingSnapshot.fileName])
         for file in (try? fileManager.contentsOfDirectory(atPath: folder.path)) ?? [] where !keep.contains(file) {
             try? fileManager.removeItem(at: folder.appendingPathComponent(file))
         }

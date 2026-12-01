@@ -8,48 +8,72 @@ import SwiftUI
 extension View {
     /// A capsule of glass behind the content. `interactive` makes the glass react to touches;
     /// only for a capsule that is a single control, otherwise the whole group lights up when
-    /// one of its buttons is pressed.
-    @ViewBuilder
+    /// one of its buttons is pressed. Tinted with the cover's colour when there is one
+    /// (`readerTint`).
     func readerGlassCapsule(interactive: Bool = false) -> some View {
-        // The glass APIs exist only in the iOS 26 SDK (Swift 6.2): older Xcodes, like the CI's,
-        // build the material version.
-        #if compiler(>=6.2)
-        if #available(iOS 26, *) {
-            glassEffect(interactive ? .regular.interactive() : .regular, in: .capsule)
-        } else {
-            materialCapsule
-        }
-        #else
-        materialCapsule
-        #endif
+        modifier(ReaderGlassCapsule(interactive: interactive))
     }
 
     /// The reader's bottom bar: a capsule, or — with the thumbnails open — a taller dark
     /// rounded panel the capsule grows into.
-    @ViewBuilder
     func readerFooterGlass(expanded: Bool) -> some View {
+        modifier(ReaderFooterGlass(expanded: expanded))
+    }
+}
+
+private struct ReaderGlassCapsule: ViewModifier {
+    let interactive: Bool
+    @Environment(\.readerTint) private var tint
+
+    func body(content: Content) -> some View {
+        // The glass APIs exist only in the iOS 26 SDK (Swift 6.2): older Xcodes, like the CI's,
+        // build the material version.
+        #if compiler(>=6.2)
+        if #available(iOS 26, *) {
+            let glass: Glass = tint.map { .regular.tint($0.opacity(0.35)) } ?? .regular
+            content.glassEffect(interactive ? glass.interactive() : glass, in: .capsule)
+        } else {
+            materialCapsule(content)
+        }
+        #else
+        materialCapsule(content)
+        #endif
+    }
+
+    private func materialCapsule(_ content: Content) -> some View {
+        content
+            .background(.ultraThinMaterial, in: Capsule())
+            .background(tint.map { $0.opacity(0.25) } ?? .clear, in: Capsule())
+            .overlay(Capsule().strokeBorder(Color.primary.opacity(0.08), lineWidth: 0.5))
+            .shadow(color: .black.opacity(0.18), radius: 8, y: 2)
+    }
+}
+
+private struct ReaderFooterGlass: ViewModifier {
+    let expanded: Bool
+    @Environment(\.readerTint) private var tint
+
+    func body(content: Content) -> some View {
         if expanded {
+            let shape = RoundedRectangle(cornerRadius: 28, style: .continuous)
             #if compiler(>=6.2)
             if #available(iOS 26, *) {
-                glassEffect(.regular.tint(.black.opacity(0.35)), in: .rect(cornerRadius: 28))
+                content
+                    .glassEffect(.regular.tint((tint ?? .black).opacity(tint == nil ? 0.35 : 0.45)), in: .rect(cornerRadius: 28))
                     .environment(\.colorScheme, .dark)
             } else {
-                background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 28, style: .continuous))
+                content.background(.ultraThinMaterial, in: shape)
+                    .background(tint.map { $0.opacity(0.3) } ?? .clear, in: shape)
                     .environment(\.colorScheme, .dark)
             }
             #else
-            background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 28, style: .continuous))
+            content.background(.ultraThinMaterial, in: shape)
+                .background(tint.map { $0.opacity(0.3) } ?? .clear, in: shape)
                 .environment(\.colorScheme, .dark)
             #endif
         } else {
-            readerGlassCapsule()
+            content.readerGlassCapsule()
         }
-    }
-
-    private var materialCapsule: some View {
-        background(.ultraThinMaterial, in: Capsule())
-            .overlay(Capsule().strokeBorder(Color.primary.opacity(0.08), lineWidth: 0.5))
-            .shadow(color: .black.opacity(0.18), radius: 8, y: 2)
     }
 }
 

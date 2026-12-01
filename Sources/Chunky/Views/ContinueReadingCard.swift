@@ -72,6 +72,8 @@ struct ContinueReadingCard: View {
             }
             .padding(14)
             .background(.thinMaterial, in: RoundedRectangle(cornerRadius: 20))
+            // The cover's colour, faintly, behind the card (as the reader's controls).
+            .background((CoverTint.color(for: comic) ?? .clear).opacity(0.28), in: RoundedRectangle(cornerRadius: 20))
             .contentShape(RoundedRectangle(cornerRadius: 20))
         }
         .buttonStyle(.plain)

@@ -121,6 +121,12 @@ extension ReaderContentView {
     func nextComicConfirmation(_ next: ComicEntity?) -> some View {
         VStack(spacing: 16) {
             VStack(spacing: 4) {
+                Image(systemName: "checkmark.seal.fill")
+                    .font(.system(size: 36))
+                    .symbolRenderingMode(.palette)
+                    .foregroundStyle(.white, Color.accentColor)
+                    .padding(.bottom, 4)
+                    .accessibilityHidden(true)
                 Text("Fine del fumetto")
                     #if os(tvOS)
                     .font(.title2.bold())
@@ -135,6 +141,8 @@ extension ReaderContentView {
                     #endif
                     .foregroundColor(.white.opacity(0.75))
                     .multilineTextAlignment(.center)
+                finishStats
+                    .padding(.top, 8)
             }
             .foregroundColor(.white)
 
@@ -187,8 +195,36 @@ extension ReaderContentView {
         }
         .padding(readerCardPadding)
         .frame(maxWidth: readerCardMaxWidth)
-        .background(readerCardBackground)
+        .background(Color(white: 0.1))
         .cornerRadius(16)
+    }
+
+    /// Time spent on this comic since it was opened, and the days-in-a-row streak (with today
+    /// counted, since a page was just read). Only what's worth showing.
+    @ViewBuilder private var finishStats: some View {
+        let minutes = Int(Date().timeIntervalSince(readerOpenedAt) / 60)
+        let streak = ReadingStats.shared.data.streak(today: Date())
+        if minutes > 0 || streak > 1 {
+            HStack(spacing: 24) {
+                if minutes > 0 {
+                    finishFigure(systemImage: "clock", value: minutes < 60 ? "\(minutes) min" : "\(minutes / 60) h \(minutes % 60) min",
+                                 label: "di lettura", tint: .white)
+                }
+                if streak > 1 {
+                    finishFigure(systemImage: "flame.fill", value: "\(streak)", label: "giorni di fila", tint: .orange)
+                }
+            }
+        }
+    }
+
+    private func finishFigure(systemImage: String, value: String, label: LocalizedStringKey, tint: Color) -> some View {
+        VStack(spacing: 2) {
+            Label { Text(verbatim: value) } icon: { Image(systemName: systemImage).foregroundStyle(tint) }
+                .font(.headline.monospacedDigit())
+            Text(label)
+                .font(.caption2)
+                .foregroundColor(.white.opacity(0.7))
+        }
     }
 
     /// "24 pagine · Dylan Dog: 3 di 12 letti" — the series part only for comics in a series.
@@ -225,6 +261,9 @@ extension ReaderContentView {
     private func endCardButton(_ title: LocalizedStringKey, prominent: Bool, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Text(title)
+                .lineLimit(1)
+                .minimumScaleFactor(0.75)
+                .padding(.horizontal, 6)
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, readerCardButtonVerticalPadding)
                 #if !os(tvOS)

@@ -311,6 +311,8 @@ struct ReaderContentView: View {
     /// The end-of-comic card with no next comic to offer (last of the library or of the list
     /// the reader was opened from): the summary and a way back to the library.
     @State var isShowingFinishCard = false
+    /// When this comic was opened: the end card says how long the reading took.
+    @State var readerOpenedAt = Date()
     /// Either end-of-comic card is up: page turns and the remote-page banner wait for it.
     var isEndCardVisible: Bool { pendingNextComic != nil || isShowingFinishCard }
     @State var isPanelSelectionPresented = false
@@ -487,6 +489,7 @@ struct ReaderContentView: View {
         // `StatusBarControllingHost` for why it's a view controller, not `.statusBar(hidden:)`.
         StatusBarControllingHost(isStatusBarHidden: !isControlsVisible) {
             readerContent
+                .environment(\.readerTint, CoverTint.color(for: comic))
         }
         // Two separate insets to defeat: `safeAreaRegions` stops the hosting controller from
         // insetting its SwiftUI content, this stops SwiftUI from handing the representable a
@@ -856,6 +859,7 @@ struct ReaderContentView: View {
     func toggleFavorite() {
         comic.isFavorite.toggle()
         try? context.save()
+        Haptics.tap()
     }
 
     /// Opens the search card, creating the index on first use and restarting the scan from
@@ -1048,6 +1052,7 @@ struct ReaderContentView: View {
                 } else {
                     isShowingFinishCard = true
                 }
+                Haptics.success()
                 #if os(tvOS)
                 // Explicit target, same reasoning as the header's Up case: `isPagerFocusable`
                 // going false because of `pendingNextComic` isn't enough on its own to land

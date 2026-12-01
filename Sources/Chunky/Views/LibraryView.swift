@@ -63,6 +63,11 @@ struct LibraryView: View {
     // Nasconde i segnaposto mai scaricati (restano sul NAS e nello scan, ma non in vista).
     // Fuori dall'#if: il toggle sta solo nella toolbar iOS, ma il filtro è condiviso.
     @AppStorage("libraryDownloadedOnly") private var isDownloadedOnly = false
+    @AppStorage(LibraryCoverSize.storageKey) private var coverSizeRaw = LibraryCoverSize.medium.rawValue
+    private var coverSize: LibraryCoverSize { LibraryCoverSize(rawValue: coverSizeRaw) ?? .medium }
+    private var coverSizeBinding: Binding<LibraryCoverSize> {
+        Binding(get: { coverSize }, set: { coverSizeRaw = $0.rawValue })
+    }
     @AppStorage(LibrarySources.includeRemoteInAllKey) private var includeRemoteInAll = false
     @AppStorage(LibrarySources.groupRemoteByFolderKey) private var groupsRemoteByFolder = true
     /// Remote accounts, for the source titles/menu and the folder grouping of an account page.
@@ -292,6 +297,7 @@ struct LibraryView: View {
                         LibraryMoreMenu(
                             onSelect: { isEditing = true },
                             displayMode: $displayMode,
+                            coverSize: coverSizeBinding,
                             onServers: { isAccountsPresented = true },
                             onDownloads: { librarySheet = .downloads }
                         )
@@ -736,9 +742,13 @@ struct LibraryView: View {
                 }
                 #else
                 libraryGrid(filtered: filtered)
+                    #if os(iOS)
+                    .modifier(LibraryCoverPinch(size: coverSizeBinding))
+                    #endif
                 #endif
             }
         }
+        .environment(\.libraryShowsTitles, coverSize.showsTitles)
     }
 
     /// tvOS "Cerca" tab with nothing typed yet: a prompt, not the whole library again.
@@ -1156,13 +1166,10 @@ struct LibraryView: View {
         Array(repeating: GridItem(.fixed(260), spacing: 40), count: 6)
         #else
         #if os(iOS)
-        // iPhone: three covers a row (about the size of the "recently added" row's), not two
-        // half-screen ones; iPad keeps the larger tiles.
-        if horizontalSizeClass == .compact {
-            return [GridItem(.adaptive(minimum: 100, maximum: 120), spacing: 12)]
-        }
+        return coverSize.columns(isCompactWidth: horizontalSizeClass == .compact)
+        #else
+        return coverSize.columns(isCompactWidth: false)
         #endif
-        return [GridItem(.adaptive(minimum: 130, maximum: 180), spacing: 16)]
         #endif
     }
 
@@ -1278,7 +1285,7 @@ struct LibraryView: View {
         #if os(tvOS)
         40
         #else
-        20
+        coverSize.rowSpacing
         #endif
     }
 
@@ -1758,10 +1765,12 @@ private struct ComicCell: View {
     private func toggleFavorite() {
         comic.isFavorite.toggle()
         try? comic.managedObjectContext?.save()
+        Haptics.tap()
     }
 
     private func markStatus(_ status: ReadStatus) {
         status.apply(to: comic)
+        Haptics.tap()
         try? comic.managedObjectContext?.save()
         Task { @MainActor in RemoteProgressSync.requestPush(comic) }
     }

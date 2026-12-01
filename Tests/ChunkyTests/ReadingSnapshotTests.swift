@@ -49,3 +49,54 @@ struct ReadingSnapshotTests {
         #expect(!thumb.isEmpty)
     }
 }
+
+/// The widgets' streak and week, computed from the days in the snapshot.
+struct ReadingSnapshotStatsTests {
+    private let calendar = Calendar(identifier: .gregorian)
+
+    private func day(_ offset: Int, from today: Date, pages: Int) -> ReadingSnapshot.Day {
+        let date = calendar.date(byAdding: .day, value: offset, to: calendar.startOfDay(for: today)) ?? today
+        return ReadingSnapshot.Day(date: date, pages: pages, seconds: pages * 30)
+    }
+
+    @Test func streakCountsBackFromTodayOrYesterday() {
+        let today = Date(timeIntervalSince1970: 1_800_000_000)
+        let reading = ReadingSnapshot(days: [day(-3, from: today, pages: 4), day(-2, from: today, pages: 1),
+                                             day(-1, from: today, pages: 9)])
+        // Nothing yet today: the streak isn't broken until tomorrow.
+        #expect(reading.streak(today: today, calendar: calendar) == 3)
+        var withToday = reading
+        withToday.days.append(day(0, from: today, pages: 2))
+        #expect(withToday.streak(today: today, calendar: calendar) == 4)
+        let broken = ReadingSnapshot(days: [day(-2, from: today, pages: 4)])
+        #expect(broken.streak(today: today, calendar: calendar) == 0)
+    }
+
+    @Test func weekHasSevenDaysEndingToday() {
+        let today = Date(timeIntervalSince1970: 1_800_000_000)
+        let snapshot = ReadingSnapshot(days: [day(-10, from: today, pages: 50), day(-6, from: today, pages: 3),
+                                              day(0, from: today, pages: 7)])
+        let week = snapshot.week(endingOn: today, calendar: calendar)
+        #expect(week.count == 7)
+        #expect(week.map(\.pages) == [3, 0, 0, 0, 0, 0, 7])
+        #expect(week.last?.date == calendar.startOfDay(for: today))
+    }
+
+    @Test func oldSnapshotsStillDecode() throws {
+        let json = #"{"items":[]}"#
+        let decoded = try JSONDecoder().decode(ReadingSnapshot.self, from: Data(json.utf8))
+        #expect(decoded.upNext.isEmpty && decoded.recent.isEmpty && decoded.days.isEmpty)
+        #expect(decoded.longestStreak == 0)
+    }
+
+    @Test func newFieldsRoundTrip() throws {
+        let today = Date(timeIntervalSince1970: 1_800_000_000)
+        let item = ReadingSnapshot.Item(id: "x", title: "Tex", series: "Tex", page: 0, pageCount: 9,
+                                        lastOpened: today, coverFile: nil)
+        let snapshot = ReadingSnapshot(items: [], upNext: [item], recent: [item],
+                                       days: [day(0, from: today, pages: 2)], longestStreak: 4)
+        let decoded = try JSONDecoder().decode(ReadingSnapshot.self, from: JSONEncoder().encode(snapshot))
+        #expect(decoded == snapshot)
+        #expect(decoded.allItems.count == 2)
+    }
+}

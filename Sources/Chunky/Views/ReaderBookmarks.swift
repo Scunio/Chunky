@@ -10,6 +10,7 @@ extension ReaderContentView {
 
     func toggleBookmark() {
         bookmarks.toggle(currentPage, in: comic.id)
+        Haptics.tap()
     }
 
     /// Same page turn as "Vai a pagina".

@@ -110,6 +110,7 @@ struct LibraryFilterMenu<Sources: View>: View {
 struct LibraryMoreMenu: View {
     let onSelect: () -> Void
     @Binding var displayMode: LibraryDisplayMode
+    @Binding var coverSize: LibraryCoverSize
     let onServers: () -> Void
     let onDownloads: () -> Void
 
@@ -124,6 +125,15 @@ struct LibraryMoreMenu: View {
                     Label("A–Z", systemImage: "textformat").tag(LibraryDisplayMode.alphabetical)
                 }
                 .pickerStyle(.inline)
+            }
+            // A row of four icons, as in Photos: smallest to largest.
+            Section("Copertine") {
+                Picker("Copertine", selection: $coverSize) {
+                    ForEach(LibraryCoverSize.allCases) { size in
+                        Label(size.label, systemImage: size.systemImage).tag(size)
+                    }
+                }
+                .pickerStyle(.palette)
             }
             Section {
                 Button(action: onServers) {

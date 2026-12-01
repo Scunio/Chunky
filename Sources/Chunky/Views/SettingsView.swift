@@ -134,6 +134,7 @@ enum SettingsPage {
 struct SettingsView: View {
     var page: SettingsPage = .root
     @AppStorage(PageThumbnails.enabledKey) private var isPageThumbnailsEnabled = true
+    @AppStorage(CoverTint.enabledKey) private var isCoverTintEnabled = true
     @AppStorage("defaultReadingDirection") private var defaultReadingDirectionRawValue = ReadingDirection.leftToRight.rawValue
     @AppStorage("doublePageMode") private var isDoublePageEnabled = false
     @AppStorage("doublePageAutoMode") private var isDoublePageAutoMode = true
@@ -383,6 +384,11 @@ struct SettingsView: View {
     @ViewBuilder private var appearanceSections: some View {
         Section {
             NavigationLink("Colori e sfondo pagina", destination: ColorThemeView())
+            #if os(iOS)
+            Toggle(isOn: $isCoverTintEnabled) {
+                infoLabel("Colori dalla copertina", subtitle: "I controlli del lettore prendono il colore della copertina.", info: nil)
+            }
+            #endif
         }
 
         Section(

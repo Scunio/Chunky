@@ -25,13 +25,83 @@ struct ReadingSnapshot: Codable, Equatable {
         var openURL: URL? { ReadingSnapshot.openURL(forComicID: id) }
     }
 
+    /// Pages read and time spent on one day, for the streak and the week's activity.
+    struct Day: Codable, Equatable {
+        /// Start of the day, in the user's calendar.
+        let date: Date
+        let pages: Int
+        let seconds: Int
+    }
+
+    /// Comics in progress, most recently opened first.
     var items: [Item] = []
+    /// The next issue of a series just finished ("Il prossimo della serie").
+    var upNext: [Item] = []
+    /// The comics added last, newest first (the shelf widget).
+    var recent: [Item] = []
+    /// The last `statsDays` days, oldest first. Empty with the app lock on.
+    var days: [Day] = []
+    /// Longest run of reading days ever.
+    var longestStreak = 0
+
+    init(items: [Item] = [], upNext: [Item] = [], recent: [Item] = [], days: [Day] = [], longestStreak: Int = 0) {
+        self.items = items
+        self.upNext = upNext
+        self.recent = recent
+        self.days = days
+        self.longestStreak = longestStreak
+    }
+
+    /// Older snapshots only have `items`: the rest falls back to empty.
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        items = try container.decodeIfPresent([Item].self, forKey: .items) ?? []
+        upNext = try container.decodeIfPresent([Item].self, forKey: .upNext) ?? []
+        recent = try container.decodeIfPresent([Item].self, forKey: .recent) ?? []
+        days = try container.decodeIfPresent([Day].self, forKey: .days) ?? []
+        longestStreak = try container.decodeIfPresent(Int.self, forKey: .longestStreak) ?? 0
+    }
+
+    /// Consecutive reading days ending `today` — or yesterday, so the streak doesn't look
+    /// broken in the morning before today's reading (as in the app's stats).
+    func streak(today: Date, calendar: Calendar = .current) -> Int {
+        let pagesByDay = Dictionary(days.map { (calendar.startOfDay(for: $0.date), $0.pages) }, uniquingKeysWith: +)
+        var date = calendar.startOfDay(for: today)
+        if (pagesByDay[date] ?? 0) == 0 {
+            guard let yesterday = calendar.date(byAdding: .day, value: -1, to: date) else { return 0 }
+            date = yesterday
+        }
+        var count = 0
+        while (pagesByDay[date] ?? 0) > 0 {
+            count += 1
+            guard let previous = calendar.date(byAdding: .day, value: -1, to: date) else { break }
+            date = previous
+        }
+        return count
+    }
+
+    /// The 7 days ending `today`, oldest first, days without reading included.
+    func week(endingOn today: Date, calendar: Calendar = .current) -> [Day] {
+        let byDay = Dictionary(days.map { (calendar.startOfDay(for: $0.date), $0) }, uniquingKeysWith: { first, _ in first })
+        let start = calendar.startOfDay(for: today)
+        return (0..<7).reversed().compactMap { offset in
+            guard let date = calendar.date(byAdding: .day, value: -offset, to: start) else { return nil }
+            return byDay[date] ?? Day(date: date, pages: 0, seconds: 0)
+        }
+    }
+
+    /// Every comic the snapshot mentions (each one may have a cover file).
+    var allItems: [Item] { items + upNext + recent }
 
     static let appGroup = "group.com.scunio.Chunky"
     static let urlScheme = "chunky"
     static let fileName = "ReadingSnapshot.json"
     /// How many comics the snapshot keeps (the Top Shelf row, the largest widget).
     static let maxItems = 8
+    static let maxUpNext = 3
+    static let maxRecent = 8
+    /// Enough history for a month-long streak.
+    static let statsDays = 60
 
     static var folder: URL? {
         FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: appGroup)?
