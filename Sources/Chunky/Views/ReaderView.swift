@@ -333,6 +333,11 @@ struct ReaderContentView: View {
     @State var isPanelReadingEnabled = false
     /// The page under the finger while dragging the slider: shown in a bubble above it.
     @State var scrubPage: Int?
+    /// Page thumbnails (see `ReaderThumbnails.swift`): the strip above the bottom bar, the grid.
+    @AppStorage(PageThumbnails.enabledKey) var isPageThumbnailsEnabled = true
+    @State var isThumbnailStripPresented = false
+    @State var isThumbnailGridPresented = false
+    @State var thumbnailCache: ThumbnailCache?
     @State var isPreparingTranslation = false
     @State var isNoTextToTranslatePresented = false
     @State var isToolsPresented = false
@@ -593,8 +598,9 @@ struct ReaderContentView: View {
                 // `.fullScreenCover` never proposes more than the safe-area frame here, so
                 // this positions `footer` the ordinary way; its own `.offset` (see `footer`)
                 // is what reaches the true bottom edge.
-                VStack(spacing: 0) {
+                VStack(spacing: 8) {
                     Spacer()
+                    thumbnailStrip
                     footer
                 }
                 .allowsHitTesting(true)
@@ -778,6 +784,9 @@ struct ReaderContentView: View {
         .sheet(isPresented: $isToolsPresented) {
             ToolsPanelView()
         }
+        #if os(iOS)
+        .sheet(isPresented: $isThumbnailGridPresented) { thumbnailGrid }
+        #endif
         .modifier(PageTranslationPresenter(
             isPresented: $isTranslationPresented,
             text: translationText,
@@ -1073,6 +1082,8 @@ struct ReaderContentView: View {
     func toggleControls() {
         withAnimation(.easeInOut(duration: 0.22)) {
             isControlsVisible.toggle()
+            // The strip goes away with the controls, and doesn't come back on its own.
+            if !isControlsVisible { isThumbnailStripPresented = false }
         }
         #if os(macOS)
         if isControlsVisible { scheduleMacChromeAutoHide() } else { macChromeIdle.hideWorkItem?.cancel() }

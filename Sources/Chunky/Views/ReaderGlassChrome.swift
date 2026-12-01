@@ -24,6 +24,20 @@ extension View {
         #endif
     }
 
+    /// The same glass on a rounded rectangle, for taller panels (the thumbnail strip).
+    @ViewBuilder
+    func readerGlassPanel(cornerRadius: CGFloat = 24) -> some View {
+        #if compiler(>=6.2)
+        if #available(iOS 26, *) {
+            glassEffect(.regular, in: .rect(cornerRadius: cornerRadius))
+        } else {
+            background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: cornerRadius, style: .continuous))
+        }
+        #else
+        background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: cornerRadius, style: .continuous))
+        #endif
+    }
+
     private var materialCapsule: some View {
         background(.ultraThinMaterial, in: Capsule())
             .overlay(Capsule().strokeBorder(Color.primary.opacity(0.08), lineWidth: 0.5))

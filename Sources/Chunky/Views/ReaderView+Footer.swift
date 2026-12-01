@@ -47,10 +47,7 @@ extension ReaderContentView {
                     //
                     // Tapping it opens "Go to page" (it used to flip the side of the old
                     // one-handed mode on iOS, a chevron nobody could guess the meaning of).
-                    Button(action: {
-                        jumpPageNumber = currentPage + 1
-                        isPageJumpPresented = true
-                    }) {
+                    Button(action: pageCounterTapped) {
                         VStack(spacing: 0) {
                             Text(label)
                                 .font(.callout.monospacedDigit())
@@ -76,7 +73,7 @@ extension ReaderContentView {
                     #else
                     .frame(width: max(labelWidth, 64), height: 44)
                     #endif
-                    .accessibilityHint(Text("Vai a pagina"))
+                    .accessibilityHint(Text(isPageThumbnailsEnabled ? "Mostra le miniature delle pagine" : "Vai a pagina"))
                     pageSlider(provider: provider)
                     if isDoublePageAllowed && !isLayoutButtonInHeader {
                         // Cycles single → double → automatic page.

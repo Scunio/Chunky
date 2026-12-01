@@ -126,7 +126,14 @@ func labelWithInfo(_ title: LocalizedStringKey, info: LocalizedStringKey, compac
     infoLabel(title, info: info, compact: compact)
 }
 
+/// The sub-pages of Settings on iPhone/iPad.
+enum SettingsPage {
+    case root, reading, controls, appearance, library
+}
+
 struct SettingsView: View {
+    var page: SettingsPage = .root
+    @AppStorage(PageThumbnails.enabledKey) private var isPageThumbnailsEnabled = true
     @AppStorage("defaultReadingDirection") private var defaultReadingDirectionRawValue = ReadingDirection.leftToRight.rawValue
     @AppStorage("doublePageMode") private var isDoublePageEnabled = false
     @AppStorage("doublePageAutoMode") private var isDoublePageAutoMode = true
@@ -161,210 +168,7 @@ struct SettingsView: View {
     }
 
     var body: some View {
-        Form {
-            #if !os(tvOS)
-            Section {
-                NavigationLink(destination: ReadingStatsView()) {
-                    Label("Statistiche di lettura", systemImage: "flame")
-                }
-            }
-            #endif
-
-            Section(
-                header: Text("Lettura"),
-                footer: Text("La direzione predefinita si applica ai nuovi fumetti importati. Puoi comunque cambiarla per ogni fumetto dal lettore.")
-            ) {
-                Picker("Direzione predefinita", selection: defaultReadingDirection) {
-                    ForEach(ReadingDirection.allCases) { direction in
-                        Text(direction.label).tag(direction)
-                    }
-                }
-                #if os(iOS)
-                .pickerStyle(.inline)
-                #endif
-            }
-
-            // Own section so the reading-direction footer above sits right under the
-            // direction picker it explains, not under "Copertina da sola".
-            Section {
-                Picker("Pagine", selection: PageLayoutChoice.binding(autoMode: $isDoublePageAutoMode, doublePage: $isDoublePageEnabled)) {
-                    ForEach(PageLayoutChoice.allCases) { choice in
-                        Text(choice.label).tag(choice)
-                    }
-                }
-                #if os(iOS)
-                Toggle(isOn: $isVerticalScrollEnabled) {
-                    infoLabel("Scorrimento verticale", subtitle: "Le pagine una sotto l'altra, da scorrere come un webtoon.", info: nil)
-                }
-                #endif
-                Toggle(isOn: $isCoverAlone) {
-                    infoLabel("Copertina da sola", info: "In doppia pagina, mostra sempre la prima pagina (di solito la copertina) da sola invece che affiancata alla seconda. L'accoppiamento a due pagine riprende dalla seconda pagina in poi.")
-                }
-            }
-
-            Section(
-                header: Text("Zoom"),
-                footer: Text("\"Adatta pagina\" mostra sempre l'intera pagina. \"Adatta larghezza\" scala alla larghezza dello schermo e rende la pagina scorrevole verticalmente se più alta dello schermo.")
-            ) {
-                Picker("Pagine singole", selection: $singlePageZoomMode) {
-                    ForEach(PageZoomMode.allCases) { mode in
-                        Text(mode.label).tag(mode)
-                    }
-                }
-                #if os(iOS)
-                Toggle(isOn: $isZoomLockEnabled) {
-                    infoLabel("Mantieni lo zoom", subtitle: "Cambiando pagina lo zoom resta uguale, partendo dall'inizio della pagina, finché chiudi il fumetto.", info: nil)
-                }
-                #endif
-                #if os(macOS)
-                // iPhone/iPad zoom a double spread as one pair (`SpreadPairView`), always
-                // fitted to the screen: a "Fit width" choice for it would do nothing there.
-                Picker("Pagine doppie", selection: $doublePageZoomMode) {
-                    ForEach(PageZoomMode.allCases) { mode in
-                        Text(mode.label).tag(mode)
-                    }
-                }
-                #endif
-            }
-
-            Section(
-                header: Text("Navigazione"),
-                footer: Text("Avanti e indietro seguono il verso di lettura, anche nei manga.")
-            ) {
-                // One choice instead of a toggle plus the old unlabelled arrow under the page
-                // number that flipped it: both edges forward, both back, or one each.
-                Picker(selection: EdgeTapBehavior.binding(sharedAction: $isTapToPanEnabled, goesBack: $tapEdgesGoBack)) {
-                    ForEach(EdgeTapBehavior.allCases) { Text($0.label).tag($0) }
-                } label: {
-                    // A plain label: a subtitle here pushed the picker's value onto its own line.
-                    Text("Tocco sui bordi")
-                }
-                .disabled(tapPageTurnStyle == .disabled)
-                Toggle(isOn: $isHotCornersEnabled) {
-                    infoLabel("Angoli attivi", subtitle: "Tocca un angolo per uscire, aprire gli strumenti o passare alla doppia pagina.", info: "Angoli per raggiungere velocemente alcuni controlli comuni senza richiamare i controlli. Tocca l'angolo in alto a sinistra per uscire dalla lettura, in alto a destra per gli strumenti, in basso a destra per alternare la doppia pagina.")
-                }
-                .disabled(tapPageTurnStyle == .disabled)
-                #if os(iOS)
-                Toggle(isOn: $isTwoFingerBrightnessEnabled) {
-                    infoLabel("Luminosità con due dita", info: "Se attivo, puoi regolare la luminosità dello schermo trascinando su e giù con due dita nella vista di lettura.")
-                }
-                #endif
-            }
-
-            // Short labels under their own header: "Cambio pagina con scorrimento" was too long
-            // for an iPhone row, and the Form pushed its value onto a second line.
-            Section(header: Text("Cambio pagina")) {
-                Picker("Al tocco", selection: $tapPageTurnStyle) {
-                    ForEach(TapPageTurnStyle.allCases) { style in
-                        Text(style.label).tag(style)
-                    }
-                }
-                Picker("Con lo scorrimento", selection: $swipePageTurnStyle) {
-                    ForEach(TapPageTurnStyle.allCases) { style in
-                        Text(style.label).tag(style)
-                    }
-                }
-                #if os(iOS)
-                // Only affects the iOS pager's cross-dissolve (`PageCollectionPager`):
-                // macOS's `.fade` still uses the plain SwiftUI `.opacity` transition, so
-                // the slider stays off there rather than sitting next to a control with no
-                // visible effect.
-                if tapPageTurnStyle == .fade || swipePageTurnStyle == .fade {
-                    VStack(alignment: .leading) {
-                        Text("Velocità dissolvenza")
-                        HStack {
-                            Text("Veloce").font(.caption).foregroundStyle(.secondary)
-                            Slider(value: $fadeTransitionDuration, in: 0.1...0.6)
-                            Text("Lenta").font(.caption).foregroundStyle(.secondary)
-                        }
-                    }
-                }
-                #endif
-            }
-
-            Section(
-                header: Text("Qualità immagine")
-            ) {
-                Toggle(isOn: $isAutoCropEnabled) {
-                    infoLabel("Ritaglia bordi bianchi", info: "Ritaglia i margini bianchi dei fumetti per sfruttare al meglio lo spazio sullo schermo.")
-                }
-                Toggle(isOn: $isAutoTintContrastEnabled) {
-                    infoLabel("Tinta e contrasto automatici", subtitle: "Ravviva le pagine ingiallite e l'inchiostro sbiadito.", info: nil)
-                }
-                Toggle(isOn: $isUpscalingEnabled) {
-                    infoLabel("Upscaling pagine a bassa risoluzione", info: "Ingrandisce le pagine a bassa risoluzione con un filtro di qualità invece del semplice ridimensionamento, per tavole più nitide.")
-                }
-            }
-
-            Section(header: Text("Aspetto")) {
-                NavigationLink("Colori", destination: ColorThemeView())
-                NavigationLink("Lingua", destination: AppLanguageSettings())
-            }
-
-            #if !os(tvOS)
-            LibraryLocationSection()
-            #endif
-
-            Section(header: Text("Libreria e sincronizzazione")) {
-                NavigationLink("Stato iCloud", destination: ICloudStatusView())
-                // Moved here from the Accounts screen: which iCloud Drive folder the library
-                // syncs is a library setting, not a server.
-                NavigationLink("Cartella iCloud Drive", destination: ICloudSyncFolderView())
-                #if os(macOS)
-                // Without iCloud the library folder lives inside the sandbox container
-                // (~/Library/Containers/com.scunio.Chunky/...), which nobody finds on their
-                // own in the Finder: a direct way to get there, instead of leaving it hidden.
-                Button("Mostra la cartella della libreria nel Finder") {
-                    RevealInFinder.reveal(LibraryStorage.storesNewComicsOnDevice ? LibraryStorage.deviceRootURL : LibraryStorage.rootFolderURL())
-                }
-                // Time Machine: on iPhone/iPad the library sits in iCloud Drive, which the
-                // device backup never includes anyway, so the toggle is Mac-only.
-                Toggle("Includi fumetti nel backup", isOn: Binding(
-                    get: { isIncludedInBackup },
-                    set: { newValue in
-                        isIncludedInBackup = newValue
-                        LibraryStorage.setExcludedFromBackup(!newValue)
-                    }
-                ))
-                #endif
-            }
-
-            RebuildLibrarySection()
-
-            Section(header: Text("Privacy")) {
-                NavigationLink("Codice e protezione", destination: ParentalLockSettingsView())
-            }
-
-            // Support: for when something goes wrong, so after everything else.
-            Section(
-                header: Text("Supporto"),
-                footer: Text("Dopo aver finito un fumetto, Chunky può chiederti ogni tanto una valutazione. Disattiva per non ricevere più queste richieste.")
-            ) {
-                NavigationLink("Diagnostica", destination: DiagnosticsView())
-                Button(action: ToolsPanelView.sendFeedbackEmail) {
-                    Label("Feedback / Segnala un problema", systemImage: "envelope")
-                }
-                #if !os(tvOS)
-                Link(destination: ReviewPrompter.writeReviewURL) {
-                    Label("Lascia una recensione", systemImage: "star")
-                }
-                Toggle("Chiedi una valutazione", isOn: $isAskingForReviews)
-                #endif
-            }
-
-            Section(header: Text("Informazioni")) {
-                HStack {
-                    Text("Versione")
-                    Spacer()
-                    Text(appVersion)
-                        .foregroundColor(.secondary)
-                }
-                NavigationLink("Licenze open source", destination: AcknowledgementsView())
-                #if !os(tvOS)
-                Button("Mostra il benvenuto") { isShowingOnboarding = true }
-                #endif
-            }
-        }
+        content
         #if os(macOS)
         // Without an explicit style, a Form pushed into a NavigationStack (not root) on
         // macOS falls back to a flat list with no grouped backgrounds — verified live,
@@ -376,11 +180,300 @@ struct SettingsView: View {
         // own, like any other scrollable list/form.
         .frame(maxWidth: 600)
         #endif
-        .navigationTitle("Impostazioni")
         .modifier(ReadingDirectionApplyPrompt(pending: $pendingDirection))
         #if !os(tvOS)
         .sheet(isPresented: $isShowingOnboarding) { OnboardingView() }
         #endif
+    }
+
+    @ViewBuilder
+    private var content: some View {
+        #if os(iOS)
+        // iPhone/iPad: a short first page that leads to one page per topic (like the Mac's
+        // sidebar categories), instead of fifteen sections in one scroll.
+        switch page {
+        case .root:
+            Form {
+                statsSection
+                Section {
+                    NavigationLink(destination: SettingsView(page: .reading)) {
+                        Label("Lettura", systemImage: "book")
+                    }
+                    NavigationLink(destination: SettingsView(page: .controls)) {
+                        Label("Controlli", systemImage: "hand.tap")
+                    }
+                    NavigationLink(destination: SettingsView(page: .appearance)) {
+                        Label("Aspetto", systemImage: "paintpalette")
+                    }
+                    NavigationLink(destination: SettingsView(page: .library)) {
+                        Label("Libreria e sincronizzazione", systemImage: "books.vertical")
+                    }
+                }
+                Section {
+                    NavigationLink(destination: ParentalLockSettingsView()) {
+                        Label("Codice e protezione", systemImage: "lock")
+                    }
+                    NavigationLink(destination: AppLanguageSettings()) {
+                        Label("Lingua", systemImage: "globe")
+                    }
+                }
+                supportSection
+                infoSection
+            }
+            .navigationTitle("Impostazioni")
+        case .reading:
+            Form { readingSections }.navigationTitle("Lettura")
+        case .controls:
+            Form { controlsSection }.navigationTitle("Controlli")
+        case .appearance:
+            Form { appearanceSections }.navigationTitle("Aspetto")
+        case .library:
+            Form { librarySections }.navigationTitle("Libreria e sincronizzazione")
+        }
+        #else
+        Form {
+            statsSection
+            readingSections
+            controlsSection
+            appearanceSections
+            privacyAndAppearanceSection
+            librarySections
+            supportSection
+            infoSection
+        }
+        .navigationTitle("Impostazioni")
+        #endif
+    }
+
+    // MARK: - Sections (one long Form on Mac/tvOS, sub-pages on iPhone/iPad)
+
+    @ViewBuilder private var statsSection: some View {
+        #if !os(tvOS)
+        Section {
+            NavigationLink(destination: ReadingStatsView()) {
+                Label("Statistiche di lettura", systemImage: "flame")
+            }
+        }
+        #endif
+    }
+
+    @ViewBuilder private var readingSections: some View {
+        Section(
+            // On its own "Lettura" page the header would just repeat the title.
+            header: Text(page == .reading ? "Direzione" : "Lettura"),
+            footer: Text("La direzione predefinita si applica ai nuovi fumetti importati. Puoi comunque cambiarla per ogni fumetto dal lettore.")
+        ) {
+            Picker("Direzione predefinita", selection: defaultReadingDirection) {
+                ForEach(ReadingDirection.allCases) { direction in
+                    Text(direction.label).tag(direction)
+                }
+            }
+            #if os(iOS)
+            .pickerStyle(.inline)
+            #endif
+        }
+
+        // Own section so the reading-direction footer above sits right under the
+        // direction picker it explains, not under "Copertina da sola".
+        Section {
+            Picker("Pagine", selection: PageLayoutChoice.binding(autoMode: $isDoublePageAutoMode, doublePage: $isDoublePageEnabled)) {
+                ForEach(PageLayoutChoice.allCases) { choice in
+                    Text(choice.label).tag(choice)
+                }
+            }
+            #if os(iOS)
+            Toggle(isOn: $isVerticalScrollEnabled) {
+                infoLabel("Scorrimento verticale", subtitle: "Le pagine una sotto l'altra, da scorrere come un webtoon.", info: nil)
+            }
+            #endif
+            Toggle(isOn: $isCoverAlone) {
+                infoLabel("Copertina da sola", info: "In doppia pagina, mostra sempre la prima pagina (di solito la copertina) da sola invece che affiancata alla seconda. L'accoppiamento a due pagine riprende dalla seconda pagina in poi.")
+            }
+        }
+        #if os(iOS)
+        Section(footer: Text("Tocca il numero di pagina nel lettore per scorrere le miniature.")) {
+            Toggle("Miniature delle pagine", isOn: $isPageThumbnailsEnabled)
+        }
+        #endif
+
+        Section(
+            header: Text("Zoom"),
+            footer: Text("\"Adatta pagina\" mostra sempre l'intera pagina. \"Adatta larghezza\" scala alla larghezza dello schermo e rende la pagina scorrevole verticalmente se più alta dello schermo.")
+        ) {
+            Picker("Pagine singole", selection: $singlePageZoomMode) {
+                ForEach(PageZoomMode.allCases) { mode in
+                    Text(mode.label).tag(mode)
+                }
+            }
+            #if os(iOS)
+            Toggle(isOn: $isZoomLockEnabled) {
+                infoLabel("Mantieni lo zoom", subtitle: "Cambiando pagina lo zoom resta uguale, partendo dall'inizio della pagina, finché chiudi il fumetto.", info: nil)
+            }
+            #endif
+            #if os(macOS)
+            // iPhone/iPad zoom a double spread as one pair (`SpreadPairView`), always
+            // fitted to the screen: a "Fit width" choice for it would do nothing there.
+            Picker("Pagine doppie", selection: $doublePageZoomMode) {
+                ForEach(PageZoomMode.allCases) { mode in
+                    Text(mode.label).tag(mode)
+                }
+            }
+            #endif
+        }
+
+        // Short labels under their own header: "Cambio pagina con scorrimento" was too long
+        // for an iPhone row, and the Form pushed its value onto a second line.
+        Section(header: Text("Cambio pagina")) {
+            Picker("Al tocco", selection: $tapPageTurnStyle) {
+                ForEach(TapPageTurnStyle.allCases) { style in
+                    Text(style.label).tag(style)
+                }
+            }
+            Picker("Con lo scorrimento", selection: $swipePageTurnStyle) {
+                ForEach(TapPageTurnStyle.allCases) { style in
+                    Text(style.label).tag(style)
+                }
+            }
+            #if os(iOS)
+            // Only affects the iOS pager's cross-dissolve (`PageCollectionPager`):
+            // macOS's `.fade` still uses the plain SwiftUI `.opacity` transition, so
+            // the slider stays off there rather than sitting next to a control with no
+            // visible effect.
+            if tapPageTurnStyle == .fade || swipePageTurnStyle == .fade {
+                VStack(alignment: .leading) {
+                    Text("Velocità dissolvenza")
+                    HStack {
+                        Text("Veloce").font(.caption).foregroundStyle(.secondary)
+                        Slider(value: $fadeTransitionDuration, in: 0.1...0.6)
+                        Text("Lenta").font(.caption).foregroundStyle(.secondary)
+                    }
+                }
+            }
+            #endif
+        }
+    }
+
+    @ViewBuilder private var controlsSection: some View {
+        Section(
+            header: Text("Navigazione"),
+            footer: Text("Avanti e indietro seguono il verso di lettura, anche nei manga.")
+        ) {
+            // One choice instead of a toggle plus the old unlabelled arrow under the page
+            // number that flipped it: both edges forward, both back, or one each.
+            Picker(selection: EdgeTapBehavior.binding(sharedAction: $isTapToPanEnabled, goesBack: $tapEdgesGoBack)) {
+                ForEach(EdgeTapBehavior.allCases) { Text($0.label).tag($0) }
+            } label: {
+                // A plain label: a subtitle here pushed the picker's value onto its own line.
+                Text("Tocco sui bordi")
+            }
+            .disabled(tapPageTurnStyle == .disabled)
+            Toggle(isOn: $isHotCornersEnabled) {
+                infoLabel("Angoli attivi", subtitle: "Tocca un angolo per uscire, aprire gli strumenti o passare alla doppia pagina.", info: "Angoli per raggiungere velocemente alcuni controlli comuni senza richiamare i controlli. Tocca l'angolo in alto a sinistra per uscire dalla lettura, in alto a destra per gli strumenti, in basso a destra per alternare la doppia pagina.")
+            }
+            .disabled(tapPageTurnStyle == .disabled)
+            #if os(iOS)
+            Toggle(isOn: $isTwoFingerBrightnessEnabled) {
+                infoLabel("Luminosità con due dita", info: "Se attivo, puoi regolare la luminosità dello schermo trascinando su e giù con due dita nella vista di lettura.")
+            }
+            #endif
+        }
+    }
+
+    @ViewBuilder private var appearanceSections: some View {
+        Section {
+            NavigationLink("Colori e sfondo pagina", destination: ColorThemeView())
+        }
+
+        Section(
+            header: Text("Qualità immagine")
+        ) {
+            Toggle(isOn: $isAutoCropEnabled) {
+                infoLabel("Ritaglia bordi bianchi", info: "Ritaglia i margini bianchi dei fumetti per sfruttare al meglio lo spazio sullo schermo.")
+            }
+            Toggle(isOn: $isAutoTintContrastEnabled) {
+                infoLabel("Tinta e contrasto automatici", subtitle: "Ravviva le pagine ingiallite e l'inchiostro sbiadito.", info: nil)
+            }
+            Toggle(isOn: $isUpscalingEnabled) {
+                infoLabel("Upscaling pagine a bassa risoluzione", info: "Ingrandisce le pagine a bassa risoluzione con un filtro di qualità invece del semplice ridimensionamento, per tavole più nitide.")
+            }
+        }
+    }
+
+    @ViewBuilder private var librarySections: some View {
+        #if !os(tvOS)
+        LibraryLocationSection()
+        #endif
+
+        Section(header: Text("Libreria e sincronizzazione")) {
+            NavigationLink("Stato iCloud", destination: ICloudStatusView())
+            // Moved here from the Accounts screen: which iCloud Drive folder the library
+            // syncs is a library setting, not a server.
+            NavigationLink("Cartella iCloud Drive", destination: ICloudSyncFolderView())
+            #if os(macOS)
+            // Without iCloud the library folder lives inside the sandbox container
+            // (~/Library/Containers/com.scunio.Chunky/...), which nobody finds on their
+            // own in the Finder: a direct way to get there, instead of leaving it hidden.
+            Button("Mostra la cartella della libreria nel Finder") {
+                RevealInFinder.reveal(LibraryStorage.storesNewComicsOnDevice ? LibraryStorage.deviceRootURL : LibraryStorage.rootFolderURL())
+            }
+            // Time Machine: on iPhone/iPad the library sits in iCloud Drive, which the
+            // device backup never includes anyway, so the toggle is Mac-only.
+            Toggle("Includi fumetti nel backup", isOn: Binding(
+                get: { isIncludedInBackup },
+                set: { newValue in
+                    isIncludedInBackup = newValue
+                    LibraryStorage.setExcludedFromBackup(!newValue)
+                }
+            ))
+            #endif
+        }
+
+        RebuildLibrarySection()
+    }
+
+    @ViewBuilder private var privacyAndAppearanceSection: some View {
+        Section(header: Text("Aspetto")) {
+            NavigationLink("Colori", destination: ColorThemeView())
+            NavigationLink("Lingua", destination: AppLanguageSettings())
+        }
+
+        Section(header: Text("Privacy")) {
+            NavigationLink("Codice e protezione", destination: ParentalLockSettingsView())
+        }
+    }
+
+    @ViewBuilder private var supportSection: some View {
+        // Support: for when something goes wrong, so after everything else.
+        Section(
+            header: Text("Supporto"),
+            footer: Text("Dopo aver finito un fumetto, Chunky può chiederti ogni tanto una valutazione. Disattiva per non ricevere più queste richieste.")
+        ) {
+            NavigationLink("Diagnostica", destination: DiagnosticsView())
+            Button(action: ToolsPanelView.sendFeedbackEmail) {
+                Label("Feedback / Segnala un problema", systemImage: "envelope")
+            }
+            #if !os(tvOS)
+            Link(destination: ReviewPrompter.writeReviewURL) {
+                Label("Lascia una recensione", systemImage: "star")
+            }
+            Toggle("Chiedi una valutazione", isOn: $isAskingForReviews)
+            #endif
+        }
+    }
+
+    @ViewBuilder private var infoSection: some View {
+        Section(header: Text("Informazioni")) {
+            HStack {
+                Text("Versione")
+                Spacer()
+                Text(appVersion)
+                    .foregroundColor(.secondary)
+            }
+            NavigationLink("Licenze open source", destination: AcknowledgementsView())
+            #if !os(tvOS)
+            Button("Mostra il benvenuto") { isShowingOnboarding = true }
+            #endif
+        }
     }
 
     private var appVersion: String {

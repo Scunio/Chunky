@@ -5,14 +5,13 @@ import UIKit
 import AppKit
 #endif
 
-/// "Aspetto": how the page looks and behaves while reading, one tap from the reader (like
-/// "Aa" in Books). A real list with navigation — not a dropdown Menu, which on this target fails
+/// "Aspetto": only what changes the open page right away (brightness, background, zoom), one
+/// tap from the reader (like "Aa" in Books). Set-once choices like the edge taps live in
+/// Settings › Controlli. A real list with navigation — not a dropdown Menu, which on this target fails
 /// to push the NavigationLinks inside it. Everything else is in "Tutte le impostazioni".
 struct ToolsPanelView: View {
     @Environment(\.dismiss) private var dismiss
     @State private var brightness: Double = ToolsPanelView.currentBrightness()
-    @AppStorage(EdgeTapBehavior.sharedActionKey) private var isTapToPanEnabled = false
-    @AppStorage(EdgeTapBehavior.goesBackKey) private var tapEdgesGoBack = false
     @AppStorage("pageBackground") private var pageBackgroundRawValue = PageBackground.black.rawValue
     @AppStorage(ZoomLock.enabledKey) private var isZoomLockEnabled = false
 
@@ -48,19 +47,10 @@ struct ToolsPanelView: View {
                     #endif
                 }
 
-                #if os(iOS)
-                // Here as well as in Settings: how the edges should turn depends on how the
-                // phone is held right now.
-                Section(footer: Text("Avanti e indietro seguono il verso di lettura, anche nei manga.")) {
-                    Picker("Tocco sui bordi", selection: EdgeTapBehavior.binding(sharedAction: $isTapToPanEnabled, goesBack: $tapEdgesGoBack)) {
-                        ForEach(EdgeTapBehavior.allCases) { Text($0.label).tag($0) }
-                    }
-                }
-                #endif
-
                 Section {
-                    NavigationLink(destination: SettingsView()) {
-                        Label("Tutte le impostazioni", systemImage: "gearshape")
+                    // Straight to the reading settings: what someone here is looking for.
+                    NavigationLink(destination: SettingsView(page: .reading)) {
+                        Label("Impostazioni di lettura", systemImage: "gearshape")
                     }
                 }
             }
