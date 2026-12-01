@@ -11,13 +11,23 @@ extension View {
     /// one of its buttons is pressed.
     @ViewBuilder
     func readerGlassCapsule(interactive: Bool = false) -> some View {
+        // The glass APIs exist only in the iOS 26 SDK (Swift 6.2): older Xcodes, like the CI's,
+        // build the material version.
+        #if compiler(>=6.2)
         if #available(iOS 26, *) {
             glassEffect(interactive ? .regular.interactive() : .regular, in: .capsule)
         } else {
-            background(.ultraThinMaterial, in: Capsule())
-                .overlay(Capsule().strokeBorder(Color.primary.opacity(0.08), lineWidth: 0.5))
-                .shadow(color: .black.opacity(0.18), radius: 8, y: 2)
+            materialCapsule
         }
+        #else
+        materialCapsule
+        #endif
+    }
+
+    private var materialCapsule: some View {
+        background(.ultraThinMaterial, in: Capsule())
+            .overlay(Capsule().strokeBorder(Color.primary.opacity(0.08), lineWidth: 0.5))
+            .shadow(color: .black.opacity(0.18), radius: 8, y: 2)
     }
 }
 
@@ -28,11 +38,15 @@ struct ReaderGlassGroup<Content: View>: View {
     @ViewBuilder var content: () -> Content
 
     var body: some View {
+        #if compiler(>=6.2)
         if #available(iOS 26, *) {
             GlassEffectContainer(spacing: spacing) { content() }
         } else {
             content()
         }
+        #else
+        content()
+        #endif
     }
 }
 #endif
