@@ -188,6 +188,8 @@ extension ReaderContentView {
             .frame(height: 4)
             .frame(maxHeight: .infinity, alignment: .center)
 
+            bookmarkTicks(width: width, maxValue: maxValue, rightToLeft: isRTL)
+
             Circle()
                 .fill(Color.white)
                 .frame(width: 14, height: 14)

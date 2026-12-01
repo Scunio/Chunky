@@ -112,6 +112,9 @@ extension ReaderContentView {
             }
             .help("Info fumetto")
             .keyboardShortcut("i", modifiers: .command)
+            bookmarkMenuButton
+                .help("Segnalibri")
+                .disabled(provider == nil)
         }
         ToolbarItemGroup(placement: .primaryAction) {
             Button(action: { isNewComicsPresented = true }) {
@@ -419,6 +422,7 @@ extension ReaderContentView {
             // the reader: they're library destinations, one tap away behind "Libreria".
             panelSelectionButton
             findButton
+            bookmarkMenuButton
             if isDoublePageAllowed {
                 Button(action: cyclePageLayoutMode) {
                     Image(systemName: pageLayoutModeIconName).frame(width: 44, height: 44)
@@ -507,6 +511,9 @@ extension ReaderContentView {
                             Button(action: { isInfoPresented = true }) {
                                 Label("Info fumetto", systemImage: "info.circle")
                             }
+                        }
+                        Section {
+                            bookmarkMenuItems
                         }
                         Section {
                             Button(action: presentFind) {

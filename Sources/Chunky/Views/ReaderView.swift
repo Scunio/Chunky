@@ -324,6 +324,8 @@ struct ReaderContentView: View {
     @State var isPageJumpPresented = false
     @State var jumpPageNumber = 1
     @State var isInfoPresented = false
+    /// Bookmarked pages (see `Bookmarks`), shared with every reader window.
+    @ObservedObject var bookmarks = Bookmarks.shared
     @State var isToolsPresented = false
     @State var isAccountsPresented = false
     /// Measured widths of the header's leading/trailing icon groups, so the title between
