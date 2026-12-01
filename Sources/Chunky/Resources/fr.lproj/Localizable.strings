@@ -647,3 +647,7 @@
 "Segnalibri" = "Signets";
 "Pagina con segnalibro" = "Page avec signet";
 "Pagina %lld" = "Page %lld";
+
+"Traduci pagina" = "Traduire la page";
+"Nessun testo su questa pagina" = "Aucun texte sur cette page";
+"Chunky non ha trovato testo da tradurre in questa pagina." = "Chunky n'a trouvé aucun texte à traduire sur cette page.";

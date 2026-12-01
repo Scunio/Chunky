@@ -647,3 +647,7 @@
 "Segnalibri" = "Marcadores";
 "Pagina con segnalibro" = "Página com marcador";
 "Pagina %lld" = "Página %lld";
+
+"Traduci pagina" = "Traduzir página";
+"Nessun testo su questa pagina" = "Nenhum texto nesta página";
+"Chunky non ha trovato testo da tradurre in questa pagina." = "O Chunky não encontrou texto para traduzir nesta página.";

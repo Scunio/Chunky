@@ -647,3 +647,7 @@
 "Segnalibri" = "Lesezeichen";
 "Pagina con segnalibro" = "Seite mit Lesezeichen";
 "Pagina %lld" = "Seite %lld";
+
+"Traduci pagina" = "Seite übersetzen";
+"Nessun testo su questa pagina" = "Kein Text auf dieser Seite";
+"Chunky non ha trovato testo da tradurre in questa pagina." = "Chunky hat auf dieser Seite keinen Text zum Übersetzen gefunden.";

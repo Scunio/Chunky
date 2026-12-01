@@ -320,12 +320,17 @@ struct ReaderContentView: View {
     /// would mean paying for OCR nobody asked for.
     @State var isFindPresented = false
     @State private var findQuery = ""
-    @State private var textIndex: ComicTextIndex?
+    @State var textIndex: ComicTextIndex?
     @State var isPageJumpPresented = false
     @State var jumpPageNumber = 1
     @State var isInfoPresented = false
     /// Bookmarked pages (see `Bookmarks`), shared with every reader window.
     @ObservedObject var bookmarks = Bookmarks.shared
+    /// "Traduci pagina" (see `ReaderTranslation.swift`).
+    @State var translationText = ""
+    @State var isTranslationPresented = false
+    @State var isPreparingTranslation = false
+    @State var isNoTextToTranslatePresented = false
     @State var isToolsPresented = false
     @State var isAccountsPresented = false
     /// Measured widths of the header's leading/trailing icon groups, so the title between
@@ -774,6 +779,11 @@ struct ReaderContentView: View {
         .sheet(isPresented: $isToolsPresented) {
             ToolsPanelView()
         }
+        .modifier(PageTranslationPresenter(
+            isPresented: $isTranslationPresented,
+            text: translationText,
+            isNoTextPresented: $isNoTextToTranslatePresented
+        ))
         .sheet(isPresented: $isAccountsPresented) {
             // AccountsView's own tvOS body already wraps itself in a NavigationStack (it's
             // also the tab bar's root there) — wrapping it in a second one here would nest them.

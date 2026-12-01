@@ -115,6 +115,11 @@ extension ReaderContentView {
             bookmarkMenuButton
                 .help("Segnalibri")
                 .disabled(provider == nil)
+            if isPageTranslationAvailable {
+                Button(action: translateCurrentPage) { translateButtonLabel }
+                    .help("Traduci pagina")
+                    .disabled(provider == nil)
+            }
         }
         ToolbarItemGroup(placement: .primaryAction) {
             Button(action: { isNewComicsPresented = true }) {
@@ -422,6 +427,12 @@ extension ReaderContentView {
             // the reader: they're library destinations, one tap away behind "Libreria".
             panelSelectionButton
             findButton
+            if isPageTranslationAvailable {
+                Button(action: translateCurrentPage) {
+                    Image(systemName: "translate").frame(width: 44, height: 44)
+                }
+                .accessibilityLabel(Text("Traduci pagina"))
+            }
             bookmarkMenuButton
             if isDoublePageAllowed {
                 Button(action: cyclePageLayoutMode) {
@@ -518,6 +529,9 @@ extension ReaderContentView {
                         Section {
                             Button(action: presentFind) {
                                 Label("Cerca nel testo", systemImage: "text.magnifyingglass")
+                            }
+                            if isPageTranslationAvailable {
+                                Button(action: translateCurrentPage) { translateButtonLabel }
                             }
                             Button(action: openTools) {
                                 Label("Strumenti", systemImage: "wrench.and.screwdriver")
