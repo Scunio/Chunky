@@ -89,3 +89,27 @@ struct RestartFromBeginningTests {
         #expect(bookmarks.pages(for: comic.id) == [5])
     }
 }
+
+/// The comic-level wrapper: the same lists as `ReadingList.build`, as entities.
+@MainActor
+struct ReadingListComicsTests {
+    @Test func mapsBackToTheComics() throws {
+        let context = try TestStore.makeContext()
+        func comic(_ title: String, series: String?, page: Int32, opened: Date?) -> ComicEntity {
+            let comic = ComicEntity.create(title: title, relativePath: "\(title).cbz", format: .cbz, in: context)
+            comic.seriesName = series
+            comic.pageCount = 20
+            comic.lastReadPage = page
+            comic.dateLastOpened = opened
+            return comic
+        }
+        let now = Date(timeIntervalSince1970: 1_800_000_000)
+        let finished = comic("Tex 1", series: "Tex", page: 19, opened: now.addingTimeInterval(-3600))
+        let next = comic("Tex 2", series: "Tex", page: 0, opened: nil)
+        let reading = comic("Dylan 5", series: "Dylan", page: 7, opened: now.addingTimeInterval(-60))
+        let result = ReadingList.comics(from: [finished, next, reading], now: now)
+        #expect(result.active == [reading])
+        #expect(result.upNext == [next])
+        #expect(result.stale.isEmpty)
+    }
+}

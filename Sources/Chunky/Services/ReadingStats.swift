@@ -87,6 +87,19 @@ struct ReadingStatsData: Codable, Equatable {
         }
     }
 
+    /// Pages read on each of the last 7 days, oldest first, today included.
+    func weekPages(endingOn today: Date, calendar: Calendar = .current) -> [Int] {
+        lastDays(7, endingOn: today, calendar: calendar).map(\.day.pages)
+    }
+
+    /// The same week as heights between 0 and 1 for a small bar chart: the busiest day is 1.
+    /// A day with no reading is 0, and a week with none is all zeros.
+    func weekBarFractions(endingOn today: Date, calendar: Calendar = .current) -> [Double] {
+        let pages = weekPages(endingOn: today, calendar: calendar)
+        guard let most = pages.max(), most > 0 else { return pages.map { _ in 0 } }
+        return pages.map { Double($0) / Double(most) }
+    }
+
     var totalPages: Int { days.values.reduce(0) { $0 + $1.pages } }
     var totalSeconds: Int { days.values.reduce(0) { $0 + $1.seconds } }
     var totalFinished: Int { days.values.reduce(0) { $0 + $1.finished } }

@@ -77,6 +77,9 @@ struct ContinueReadingCard: View {
             .contentShape(RoundedRectangle(cornerRadius: 20))
         }
         .buttonStyle(.plain)
+        #if os(iOS)
+        .modifier(LibraryHeaderCardStyleMenu())
+        #endif
         .accessibilityElement(children: .combine)
         .accessibilityHint(Text("Riprende la lettura"))
     }

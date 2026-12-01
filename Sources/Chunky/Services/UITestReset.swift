@@ -15,7 +15,8 @@ enum UITestReset {
         "appLanguage", "newTrayClearedAt", "parentalLockAutoLockTrigger",
         "parentalLock.enabled", "parentalLock.biometricsEnabled",
         ProtectedComics.idsKey, ProtectedComics.hintsKey, ProtectedComics.missingSinceKey,
-        "openReaderComic", LibraryGroupStyle.storageKey, LibraryCoverSize.storageKey
+        "openReaderComic", LibraryGroupStyle.storageKey, LibraryCoverSize.storageKey,
+        LibraryHeaderCardStyle.storageKey
     ]
 
     private static let performOnce: Void = {

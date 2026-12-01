@@ -136,6 +136,7 @@ struct SettingsView: View {
     @AppStorage(PageThumbnails.enabledKey) private var isPageThumbnailsEnabled = true
     @AppStorage(CoverTint.enabledKey) private var isCoverTintEnabled = true
     @AppStorage(LibraryGroupStyle.storageKey) private var groupStyleRaw = LibraryGroupStyle.grid.rawValue
+    @AppStorage(LibraryHeaderCardStyle.storageKey) private var headerCardStyleRaw = LibraryHeaderCardStyle.classic.rawValue
     @AppStorage(ReaderLayoutKeys.keepsPagesClearOfCamera) private var keepsPagesClearOfCamera = true
     @AppStorage("defaultReadingDirection") private var defaultReadingDirectionRawValue = ReadingDirection.leftToRight.rawValue
     @AppStorage("doublePageMode") private var isDoublePageEnabled = false
@@ -423,6 +424,13 @@ struct SettingsView: View {
                     Text(style.label).tag(style.rawValue)
                 }
             }
+            #if os(iOS)
+            Picker("Scheda in alto", selection: $headerCardStyleRaw) {
+                ForEach(LibraryHeaderCardStyle.allCases) { style in
+                    Text(style.label).tag(style.rawValue)
+                }
+            }
+            #endif
         }
         #endif
 

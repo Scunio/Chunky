@@ -63,3 +63,17 @@ enum ReadingList {
         return result
     }
 }
+
+extension ReadingList {
+    /// The same lists as `build`, as comics: what the reading-list screen and the library's
+    /// header cards show.
+    static func comics(from comics: [ComicEntity], now: Date = Date())
+        -> (upNext: [ComicEntity], active: [ComicEntity], stale: [ComicEntity]) {
+        let result = build(comics.enumerated().map { index, comic in
+            Item(id: index, title: comic.title ?? "", series: comic.seriesName,
+                 lastReadPage: Int(comic.lastReadPage), pageCount: Int(comic.pageCount),
+                 lastOpened: comic.dateLastOpened)
+        }, now: now)
+        return (result.upNext.map { comics[$0] }, result.active.map { comics[$0] }, result.stale.map { comics[$0] })
+    }
+}

@@ -11,17 +11,7 @@ struct ReadingListView: View {
     @ObservedObject private var theme = AppTheme.shared
 
     private var list: (upNext: [ComicEntity], active: [ComicEntity], stale: [ComicEntity]) {
-        let result = ReadingList.build(comics.enumerated().map { index, comic in
-            ReadingList.Item(
-                id: index,
-                title: comic.title ?? "",
-                series: comic.seriesName,
-                lastReadPage: Int(comic.lastReadPage),
-                pageCount: Int(comic.pageCount),
-                lastOpened: comic.dateLastOpened
-            )
-        })
-        return (result.upNext.map { comics[$0] }, result.active.map { comics[$0] }, result.stale.map { comics[$0] })
+        ReadingList.comics(from: comics)
     }
 
     var body: some View {

@@ -53,10 +53,14 @@ extension LibraryView {
                 // Only on the plain library: not while searching, selecting, or inside a
                 // filter/series/source view, where a comic from elsewhere would be out of place.
                 if effectiveSelection == .all, searchText.isEmpty, !isEditing,
-                   let current = ContinueReadingCard.featured(in: filtered) {
-                    ContinueReadingCard(comic: current, otherCount: LibrarySources.filter(Array(comics), selection: .reading, includeRemoteInAll: true).count - 1,
-                                        onShowAll: { iOSSourceSelection = .reading }) { openComic(current) }
-                        .padding(.horizontal, gridHorizontalPadding)
+                   LibraryHeaderCard.isVisible(for: filtered, styleRaw: headerCardStyleRaw) {
+                    LibraryHeaderCard(
+                        comics: filtered,
+                        otherCount: LibrarySources.filter(Array(comics), selection: .reading, includeRemoteInAll: true).count - 1,
+                        onOpen: { openComic($0) },
+                        onShowAll: { iOSSourceSelection = .reading }
+                    )
+                    .padding(.horizontal, gridHorizontalPadding)
                 }
                 // What came in during the last week, in its own row (it used to be a "Novità"
                 // popover behind an envelope icon). Not when it would just repeat the whole

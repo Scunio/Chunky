@@ -790,3 +790,10 @@
 "Gruppi" = "Groups";
 "Come si presentano le serie e le cartelle quando la libreria è raggruppata." = "How series and folders look when the library is grouped.";
 "Apre il gruppo" = "Opens the group";
+"Classica" = "Classic";
+"In evidenza" = "Featured";
+"Serie di giorni" = "Reading Streak";
+"Compatta" = "Compact";
+"Scheda in alto" = "Top Card";
+"%d pagina questa settimana" = "%d page this week";
+"%d pagine questa settimana" = "%d pages this week";

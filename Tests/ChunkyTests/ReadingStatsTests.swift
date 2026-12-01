@@ -45,6 +45,18 @@ struct ReadingStatsTests {
         #expect(week.map(\.day.pages) == [3, 0, 0, 0, 0, 0, 7])
     }
 
+    @Test func weekBarsAreScaledToTheBusiestDay() {
+        var stats = ReadingStatsData()
+        stats.addPages(10, on: date(10), calendar: calendar)
+        stats.addPages(5, on: date(8), calendar: calendar)
+        let bars = stats.weekBarFractions(endingOn: date(10), calendar: calendar)
+        #expect(bars.count == 7)
+        #expect(bars.last == 1)
+        #expect(bars[4] == 0.5)
+        #expect(bars[0] == 0)
+        #expect(ReadingStatsData().weekBarFractions(endingOn: date(10), calendar: calendar) == Array(repeating: 0, count: 7))
+    }
+
     @Test func totals() {
         var stats = ReadingStatsData()
         stats.addPages(10, on: date(1), calendar: calendar)

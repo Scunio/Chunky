@@ -108,6 +108,8 @@ struct LibraryView: View {
     /// (see `isGroupCollapsed`).
     @State var collapsedGroups: Set<String> = []
     @AppStorage(LibraryGroupStyle.storageKey) var groupStyleRaw = LibraryGroupStyle.grid.rawValue
+    /// Read here only to know whether the header card has anything to show.
+    @AppStorage(LibraryHeaderCardStyle.storageKey) var headerCardStyleRaw = LibraryHeaderCardStyle.classic.rawValue
     @State var isNewComicsPresented = false
     @AppStorage("newTrayClearedAt") var newTrayClearedAtTimestamp: Double = 0
     #if os(macOS)
