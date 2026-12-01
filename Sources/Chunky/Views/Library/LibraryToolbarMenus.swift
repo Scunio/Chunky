@@ -116,6 +116,8 @@ struct LibraryMoreMenu: View {
     let onSelect: () -> Void
     @Binding var displayMode: LibraryDisplayMode
     @Binding var coverSize: LibraryCoverSize
+    /// nil in A–Z view, where there are no groups to style.
+    var groupStyle: Binding<LibraryGroupStyle>?
     let onServers: () -> Void
     let onDownloads: () -> Void
 
@@ -139,6 +141,16 @@ struct LibraryMoreMenu: View {
                     }
                 }
                 .pickerStyle(.palette)
+            }
+            if let groupStyle {
+                Section("Gruppi") {
+                    Picker("Gruppi", selection: groupStyle) {
+                        ForEach(LibraryGroupStyle.allCases) { style in
+                            Label(style.label, systemImage: style.systemImage).tag(style)
+                        }
+                    }
+                    .pickerStyle(.inline)
+                }
             }
             Section {
                 Button(action: onServers) {

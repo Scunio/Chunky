@@ -76,6 +76,9 @@ struct LibraryView: View {
     var coverSizeBinding: Binding<LibraryCoverSize> {
         Binding(get: { coverSize }, set: { coverSizeRaw = $0.rawValue })
     }
+    var groupStyleBinding: Binding<LibraryGroupStyle> {
+        Binding(get: { LibraryGroupStyle(rawValue: groupStyleRaw) ?? .grid }, set: { groupStyleRaw = $0.rawValue })
+    }
     @AppStorage(LibrarySources.includeRemoteInAllKey) var includeRemoteInAll = false
     @AppStorage(LibrarySources.groupRemoteByFolderKey) var groupsRemoteByFolder = true
     /// Remote accounts, for the source titles/menu and the folder grouping of an account page.
@@ -101,7 +104,10 @@ struct LibraryView: View {
     /// toolbar, pointing at nothing, whichever cover had been long-pressed.
     @State var isDeleteAnchoredToCell = false
     @State var isConfirmingBulkDelete = false
+    /// Groups the user toggled: collapsed in the grid style, *expanded* in the stack style
+    /// (see `isGroupCollapsed`).
     @State var collapsedGroups: Set<String> = []
+    @AppStorage(LibraryGroupStyle.storageKey) var groupStyleRaw = LibraryGroupStyle.grid.rawValue
     @State var isNewComicsPresented = false
     @AppStorage("newTrayClearedAt") var newTrayClearedAtTimestamp: Double = 0
     #if os(macOS)

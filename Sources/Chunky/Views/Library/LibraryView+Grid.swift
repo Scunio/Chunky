@@ -121,25 +121,19 @@ extension LibraryView {
                 case .grouped:
                     ForEach(sections) { section in
                         Section {
-                            if !collapsedGroups.contains(section.title) {
+                            if !isGroupCollapsed(section.title) {
                                 ForEach(section.comics) { comic in
                                     cell(for: comic, names: names)
                                 }
                             }
                         } header: {
                             Button {
-                                withAnimation {
-                                    if collapsedGroups.contains(section.title) {
-                                        collapsedGroups.remove(section.title)
-                                    } else {
-                                        collapsedGroups.insert(section.title)
-                                    }
-                                }
+                                toggleGroup(section.title)
                             } label: {
                                 // Senza inset proprio: l'header occupa già la larghezza del
                                 // contenuto (dentro il padding della griglia) e il padding di
                                 // default lo disallineerebbe dalle celle di 16pt.
-                                sectionHeaderContent(title: section.title, comics: section.comics, horizontalPadding: 0)
+                                groupHeaderLabel(title: section.title, comics: section.comics, horizontalPadding: 0)
                             }
                             .buttonStyle(PlainButtonStyle())
                         }

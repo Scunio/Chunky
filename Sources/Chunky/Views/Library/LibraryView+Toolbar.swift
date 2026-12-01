@@ -207,6 +207,13 @@ extension LibraryView {
         Toggle(isOn: $isDownloadedOnly) {
             Label("Solo scaricati", systemImage: "arrow.down.circle")
         }
+        if displayMode == .grouped {
+            Picker("Gruppi", selection: groupStyleBinding) {
+                ForEach(LibraryGroupStyle.allCases) { style in
+                    Label(style.label, systemImage: style.systemImage).tag(style)
+                }
+            }
+        }
         #endif
         if folderGroupableAccount != nil {
             Picker("Raggruppa per", selection: $groupsRemoteByFolder) {

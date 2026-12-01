@@ -135,6 +135,7 @@ struct SettingsView: View {
     var page: SettingsPage = .root
     @AppStorage(PageThumbnails.enabledKey) private var isPageThumbnailsEnabled = true
     @AppStorage(CoverTint.enabledKey) private var isCoverTintEnabled = true
+    @AppStorage(LibraryGroupStyle.storageKey) private var groupStyleRaw = LibraryGroupStyle.grid.rawValue
     @AppStorage(ReaderLayoutKeys.keepsPagesClearOfCamera) private var keepsPagesClearOfCamera = true
     @AppStorage("defaultReadingDirection") private var defaultReadingDirectionRawValue = ReadingDirection.leftToRight.rawValue
     @AppStorage("doublePageMode") private var isDoublePageEnabled = false
@@ -415,6 +416,14 @@ struct SettingsView: View {
     @ViewBuilder private var librarySections: some View {
         #if !os(tvOS)
         LibraryLocationSection()
+
+        Section(footer: Text("Come si presentano le serie e le cartelle quando la libreria è raggruppata.")) {
+            Picker("Gruppi", selection: $groupStyleRaw) {
+                ForEach(LibraryGroupStyle.allCases) { style in
+                    Text(style.label).tag(style.rawValue)
+                }
+            }
+        }
         #endif
 
         Section(header: Text(page == .library ? "iCloud" : "Libreria e sincronizzazione")) {

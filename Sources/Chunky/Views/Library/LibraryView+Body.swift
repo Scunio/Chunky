@@ -65,6 +65,7 @@ extension LibraryView {
                             onSelect: { isEditing = true },
                             displayMode: $displayMode,
                             coverSize: coverSizeBinding,
+                            groupStyle: displayMode == .grouped ? groupStyleBinding : nil,
                             onServers: { isAccountsPresented = true },
                             onDownloads: { librarySheet = .downloads }
                         )
@@ -258,6 +259,8 @@ extension LibraryView {
             // sidebar or typing a search starts from nothing selected, so the toolbar trash /
             // Delete key can never act on comics filtered out of sight.
             .onChange(of: selection) { selectedIDs.removeAll() }
+            // Groups start closed in one style and open in the other: begin from the default.
+            .onChange(of: groupStyleRaw) { collapsedGroups = [] }
             .onChange(of: searchText) { selectedIDs.removeAll() }
             .onChange(of: usesTableLayout) { selectedIDs.removeAll() }
             // `nil` while the parental lock is active: otherwise a keyboard command

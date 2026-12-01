@@ -32,7 +32,7 @@ extension LibraryView {
     func sectionHeaderContent(title: String, comics: [ComicEntity], horizontalPadding: CGFloat? = nil) -> some View {
         HStack {
             #if !os(tvOS)
-            Image(systemName: collapsedGroups.contains(title) ? "chevron.right" : "chevron.down")
+            Image(systemName: isGroupCollapsed(title) ? "chevron.right" : "chevron.down")
                 .font(.footnote.weight(.semibold))
                 .foregroundColor(theme.secondaryText)
             #endif
@@ -109,20 +109,14 @@ extension LibraryView {
             }
             #else
             Button {
-                withAnimation {
-                    if collapsedGroups.contains(title) {
-                        collapsedGroups.remove(title)
-                    } else {
-                        collapsedGroups.insert(title)
-                    }
-                }
+                toggleGroup(title)
             } label: {
-                sectionHeaderContent(title: title, comics: comics)
+                groupHeaderLabel(title: title, comics: comics)
             }
             .buttonStyle(PlainButtonStyle())
             #endif
 
-            if !collapsedGroups.contains(title) {
+            if !isGroupCollapsed(title) {
                 LazyVGrid(columns: gridColumns, spacing: tvOSGridRowSpacing) {
                     ForEach(comics) { comic in
                         cell(for: comic, names: names)
@@ -176,4 +170,45 @@ extension LibraryView {
             }
         )
     }
+
+    // MARK: - Group style
+
+    /// The style in use: always the grid on tvOS and in A–Z view, where there are no groups.
+    var groupStyle: LibraryGroupStyle {
+        #if os(tvOS)
+        .grid
+        #else
+        displayMode == .grouped ? (LibraryGroupStyle(rawValue: groupStyleRaw) ?? .grid) : .grid
+        #endif
+    }
+
+    /// In the grid style a group opens by default and `collapsedGroups` holds the closed ones;
+    /// in the stack style it's the other way around.
+    func isGroupCollapsed(_ title: String) -> Bool {
+        groupStyle == .stack ? !collapsedGroups.contains(title) : collapsedGroups.contains(title)
+    }
+
+    func toggleGroup(_ title: String) {
+        withAnimation {
+            if collapsedGroups.contains(title) {
+                collapsedGroups.remove(title)
+            } else {
+                collapsedGroups.insert(title)
+            }
+        }
+    }
+
+    #if !os(tvOS)
+    /// What the header button shows: the stack when a stack group is closed, the usual
+    /// header (with its chevron, to close it again) otherwise.
+    @ViewBuilder
+    func groupHeaderLabel(title: String, comics: [ComicEntity], horizontalPadding: CGFloat? = nil) -> some View {
+        if groupStyle == .stack && isGroupCollapsed(title) {
+            LibraryGroupStackView(title: title, comics: comics)
+                .padding(.horizontal, horizontalPadding ?? gridHorizontalPadding)
+        } else {
+            sectionHeaderContent(title: title, comics: comics, horizontalPadding: horizontalPadding)
+        }
+    }
+    #endif
 }
