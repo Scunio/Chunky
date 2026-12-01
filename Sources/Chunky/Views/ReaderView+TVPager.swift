@@ -10,7 +10,7 @@ extension ReaderContentView {
     var isPagerFocusable: Bool {
         // `nil` counts as pager-safe: it is the real value for the one frame before `onAppear`, and
         // dropping it there lets the system commit its initial focus to some other button.
-        return (readerFocus == nil || readerFocus == .pager) && !(isPageJumpPresented || pendingNextComic != nil || isFindPresented || isInfoPresented)
+        return (readerFocus == nil || readerFocus == .pager) && !(isPageJumpPresented || isEndCardVisible || isFindPresented || isInfoPresented)
     }
 
     func tvOSPager(provider: ComicPageProvider) -> some View {
@@ -206,7 +206,7 @@ extension ReaderContentView {
         let workItem = DispatchWorkItem {
             guard isControlsVisible,
                   readerFocus == nil || readerFocus == .pager,
-                  !isPageJumpPresented, pendingNextComic == nil, !isFindPresented,
+                  !isPageJumpPresented, !isEndCardVisible, !isFindPresented,
                   !isInfoPresented, !isTVZoomed else { return }
             isAwaitingPagerReturn = false
             withAnimation(.easeInOut(duration: 0.22)) { isControlsVisible = false }

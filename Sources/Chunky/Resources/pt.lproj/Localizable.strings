@@ -611,3 +611,7 @@
 "Aggiungi fumetti da File e iCloud Drive, dal computer via Wi-Fi, o collega un NAS (SMB, WebDAV) o un server OPDS. Con iCloud la libreria è la stessa su tutti i tuoi dispositivi." = "Adicione BD a partir de Ficheiros e iCloud Drive, do computador por Wi-Fi, ou ligue um NAS (SMB, WebDAV) ou um servidor OPDS. Com o iCloud, a biblioteca é a mesma em todos os seus dispositivos.";
 "Leggi a modo tuo" = "Leia à sua maneira";
 "Manga da destra a sinistra, doppia pagina automatica, zoom che resta tra le pagine, bordi ritagliati e pagine più nitide. Trovi tutto in Impostazioni." = "Manga da direita para a esquerda, página dupla automática, zoom que se mantém entre páginas, margens recortadas e páginas mais nítidas. Está tudo em Definições.";
+"%d pagina" = "%d página";
+"%d pagine" = "%d páginas";
+"Torna alla libreria" = "Voltar à biblioteca";
+"%@: %lld di %lld letti" = "%@: %lld de %lld lidas";

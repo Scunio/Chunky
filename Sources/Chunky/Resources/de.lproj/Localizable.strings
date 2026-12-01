@@ -611,3 +611,7 @@
 "Aggiungi fumetti da File e iCloud Drive, dal computer via Wi-Fi, o collega un NAS (SMB, WebDAV) o un server OPDS. Con iCloud la libreria è la stessa su tutti i tuoi dispositivi." = "Füge Comics aus Dateien und iCloud Drive hinzu, per WLAN vom Computer, oder verbinde ein NAS (SMB, WebDAV) oder einen OPDS-Server. Mit iCloud ist deine Bibliothek auf allen Geräten gleich.";
 "Leggi a modo tuo" = "Lies, wie du willst";
 "Manga da destra a sinistra, doppia pagina automatica, zoom che resta tra le pagine, bordi ritagliati e pagine più nitide. Trovi tutto in Impostazioni." = "Manga von rechts nach links, automatische Doppelseiten, Zoom, der beim Umblättern bleibt, beschnittene Ränder und schärfere Seiten. Alles in den Einstellungen.";
+"%d pagina" = "%d Seite";
+"%d pagine" = "%d Seiten";
+"Torna alla libreria" = "Zurück zur Bibliothek";
+"%@: %lld di %lld letti" = "%@: %lld von %lld gelesen";

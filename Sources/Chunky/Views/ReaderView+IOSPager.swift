@@ -71,7 +71,7 @@ extension ReaderContentView {
     /// the pager gives focus up while it's there and takes it back afterwards.
     private var isIOSKeyboardOverlayPresented: Bool {
         isFindPresented || isPageJumpPresented || isPanelSelectionPresented || isInfoPresented
-            || isToolsPresented || isAccountsPresented || isSharePresented || pendingNextComic != nil
+            || isToolsPresented || isAccountsPresented || isSharePresented || isEndCardVisible
     }
 
     /// Same options `tapZonesOrControlsToggle` builds for `PageTapZones`, handed down to the

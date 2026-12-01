@@ -308,6 +308,11 @@ struct ReaderContentView: View {
     @State var isSharePresented = false
     @State private var shareImage: PlatformImage?
     @State var pendingNextComic: ComicEntity?
+    /// The end-of-comic card with no next comic to offer (last of the library or of the list
+    /// the reader was opened from): the summary and a way back to the library.
+    @State var isShowingFinishCard = false
+    /// Either end-of-comic card is up: page turns and the remote-page banner wait for it.
+    var isEndCardVisible: Bool { pendingNextComic != nil || isShowingFinishCard }
     @State var isPanelSelectionPresented = false
     /// Text search within the comic. The index is only created the first time the card is
     /// opened: building it when the reader opens on a comic that's never been searched
@@ -608,12 +613,12 @@ struct ReaderContentView: View {
                 #endif
             }
 
-            if let next = pendingNextComic {
-                nextComicConfirmation(next)
+            if isEndCardVisible {
+                nextComicConfirmation(pendingNextComic)
             }
 
             if let remote = pendingRemotePage, provider != nil,
-               !isPanelSelectionPresented && !isFindPresented && pendingNextComic == nil {
+               !isPanelSelectionPresented && !isFindPresented && !isEndCardVisible {
                 remotePageBanner(target: remote)
             }
 
@@ -840,6 +845,7 @@ struct ReaderContentView: View {
         // on screen: the two cards would overlap. Opening the search is an answer to that
         // question ("no, I want to search for something"), so the confirmation exits the scene.
         pendingNextComic = nil
+        isShowingFinishCard = false
         if textIndex == nil {
             textIndex = ComicTextIndex(
                 provider: provider,
@@ -1013,8 +1019,13 @@ struct ReaderContentView: View {
             #if os(tvOS)
             markFinishedIfNeeded(pageCount: provider.pageCount)
             #endif
-            if triggersNextComic, let candidate = nextComicInLibrary {
-                pendingNextComic = candidate
+            if triggersNextComic {
+                // With no next comic the card still shows: the summary, and a way back.
+                if let candidate = nextComicInLibrary {
+                    pendingNextComic = candidate
+                } else {
+                    isShowingFinishCard = true
+                }
                 #if os(tvOS)
                 // Explicit target, same reasoning as the header's Up case: `isPagerFocusable`
                 // going false because of `pendingNextComic` isn't enough on its own to land
@@ -1063,6 +1074,7 @@ struct ReaderContentView: View {
 
     func switchToComic(_ next: ComicEntity) {
         pendingNextComic = nil
+        isShowingFinishCard = false
         onSwitchComic(next)
     }
 

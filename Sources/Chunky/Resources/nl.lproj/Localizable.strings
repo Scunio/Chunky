@@ -611,3 +611,7 @@
 "Aggiungi fumetti da File e iCloud Drive, dal computer via Wi-Fi, o collega un NAS (SMB, WebDAV) o un server OPDS. Con iCloud la libreria è la stessa su tutti i tuoi dispositivi." = "Voeg strips toe vanuit Bestanden en iCloud Drive, via wifi vanaf je computer, of koppel een NAS (SMB, WebDAV) of een OPDS-server. Met iCloud is je bibliotheek op al je apparaten hetzelfde.";
 "Leggi a modo tuo" = "Lees zoals jij wilt";
 "Manga da destra a sinistra, doppia pagina automatica, zoom che resta tra le pagine, bordi ritagliati e pagine più nitide. Trovi tutto in Impostazioni." = "Manga van rechts naar links, automatische dubbele pagina's, zoom die blijft tussen pagina's, bijgesneden randen en scherpere pagina's. Alles staat in Instellingen.";
+"%d pagina" = "%d pagina";
+"%d pagine" = "%d pagina’s";
+"Torna alla libreria" = "Terug naar bibliotheek";
+"%@: %lld di %lld letti" = "%@: %lld van %lld gelezen";

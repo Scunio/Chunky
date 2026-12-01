@@ -116,7 +116,7 @@ extension ReaderContentView {
     private var isReaderKeyboardActive: Bool {
         !(isFindPresented || isPageJumpPresented || isPanelSelectionPresented || isInfoPresented
           || isToolsPresented || isAccountsPresented || isNewComicsPresented || isNowReadingPresented
-          || pendingNextComic != nil)
+          || isEndCardVisible)
     }
 
     private func macReaderCommandActions(provider: ComicPageProvider) -> ReaderCommandActions {

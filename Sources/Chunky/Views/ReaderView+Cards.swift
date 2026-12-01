@@ -115,106 +115,129 @@ extension ReaderContentView {
         .cornerRadius(16)
     }
 
-    /// Confirmation card shown at the end of reading: explicitly asks whether to open the
-    /// next comic in the library, showing its cover and title before proceeding.
-    func nextComicConfirmation(_ next: ComicEntity) -> some View {
+    /// Card shown at the end of reading: a short summary of the comic just finished (pages,
+    /// progress through its series) and, when there is one, the next comic in the library to
+    /// open — or a way back to the library when there isn't.
+    func nextComicConfirmation(_ next: ComicEntity?) -> some View {
         VStack(spacing: 16) {
-            Text("Fine del fumetto")
-                #if os(tvOS)
-                .font(.title2.bold())
-                #else
-                .font(.headline)
-                #endif
-                .foregroundColor(.white)
-
-            HStack(spacing: 12) {
-                ComicCoverView(comic: next)
+            VStack(spacing: 4) {
+                Text("Fine del fumetto")
                     #if os(tvOS)
-                    .frame(width: 180, height: 270)
+                    .font(.title2.bold())
                     #else
-                    .frame(width: 90, height: 135)
+                    .font(.headline)
                     #endif
-                VStack(alignment: .leading, spacing: 4) {
-                    Text("Continuare con:")
+                Text(finishSummary)
+                    #if os(tvOS)
+                    .font(.callout)
+                    #else
+                    .font(.caption)
+                    #endif
+                    .foregroundColor(.white.opacity(0.75))
+                    .multilineTextAlignment(.center)
+            }
+            .foregroundColor(.white)
+
+            if let next {
+                HStack(spacing: 12) {
+                    ComicCoverView(comic: next)
                         #if os(tvOS)
-                        .font(.callout)
+                        .frame(width: 180, height: 270)
                         #else
-                        .font(.caption)
+                        .frame(width: 90, height: 135)
                         #endif
-                        .foregroundColor(.white.opacity(0.7))
-                    Text(next.title ?? "")
-                        #if os(tvOS)
-                        .font(.title3.bold())
-                        #else
-                        .font(.subheadline.bold())
-                        #endif
-                        .foregroundColor(.white)
-                        .lineLimit(2)
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text("Continuare con:")
+                            #if os(tvOS)
+                            .font(.callout)
+                            #else
+                            .font(.caption)
+                            #endif
+                            .foregroundColor(.white.opacity(0.7))
+                        Text(next.title ?? "")
+                            #if os(tvOS)
+                            .font(.title3.bold())
+                            #else
+                            .font(.subheadline.bold())
+                            #endif
+                            .foregroundColor(.white)
+                            .lineLimit(2)
+                    }
+                    Spacer()
                 }
-                Spacer()
             }
 
             HStack(spacing: readerCardButtonSpacing) {
-                Button(action: {
-                    pendingNextComic = nil
+                endCardButton(next == nil ? "Chiudi" : "Annulla", prominent: false, action: dismissEndCard)
                     #if os(tvOS)
-                    readerFocus = .pager
-                    // Dismissing a Button bound via `.focused($readerFocus, equals:)` resets
-                    // `readerFocus` to nil as it leaves the tree — confirmed live via a
-                    // temporary print trace: the explicit `.pager` assignment right above gets
-                    // raced/overwritten, and real UIKit focus lands on some header button
-                    // instead (same "bug #2" class as tvOS-design-patterns.md, just triggered
-                    // by removal instead of an unbound-button hop). Rather than chase that
-                    // real focus transfer (already shown unreliable for a focused Button
-                    // elsewhere in this file), reuse the header's own proven fix: force the
-                    // Left/Right page-turn proxy on immediately, so paging still works right
-                    // away regardless of which header button silently ends up focused.
-                    isAwaitingPagerReturn = true
+                    .focused($readerFocus, equals: .dialogCancel)
+                    #else
+                    .keyboardShortcut(.cancelAction)
                     #endif
-                }) {
-                    Text("Annulla")
-                        .frame(maxWidth: .infinity)
-                        .padding(.vertical, readerCardButtonVerticalPadding)
-                        #if !os(tvOS)
-                        .background(Color.white.opacity(0.15))
-                        .foregroundColor(.white)
-                        .cornerRadius(10)
-                        #endif
-                }
-                #if os(tvOS)
-                .focused($readerFocus, equals: .dialogCancel)
-                #endif
-                #if !os(tvOS)
-                .keyboardShortcut(.cancelAction)
-                #endif
-                Button(action: { switchToComic(next) }) {
-                    Text("Apri")
-                        .frame(maxWidth: .infinity)
-                        .padding(.vertical, readerCardButtonVerticalPadding)
-                        #if !os(tvOS)
-                        .background(Color.accentColor)
-                        .foregroundColor(.white)
-                        .cornerRadius(10)
-                        #endif
+                endCardButton(next == nil ? "Torna alla libreria" : "Apri", prominent: true) {
+                    if let next { switchToComic(next) } else { exitReader() }
                 }
                 #if os(tvOS)
                 .focused($readerFocus, equals: .dialogConfirm)
                 .tint(.accentColor)
-                #endif
-                #if !os(tvOS)
+                #else
                 .keyboardShortcut(.defaultAction)
                 #endif
             }
-            #if os(tvOS)
-            .buttonStyle(.card)
-            #else
-            .buttonStyle(PlainButtonStyle())
-            #endif
         }
         .padding(readerCardPadding)
         .frame(maxWidth: readerCardMaxWidth)
         .background(readerCardBackground)
         .cornerRadius(16)
+    }
+
+    /// "24 pagine · Dylan Dog: 3 di 12 letti" — the series part only for comics in a series.
+    private var finishSummary: String {
+        let pages = AppLocalization.plural(
+            Int(comic.pageCount), singularKey: "%d pagina", pluralKey: "%d pagine", comment: "End of comic summary"
+        )
+        guard let series = comic.seriesName, !series.isEmpty else { return pages }
+        let inSeries = libraryComics.filter { $0.seriesName == series }
+        guard inSeries.count > 1 else { return pages }
+        let read = inSeries.filter { $0.objectID == comic.objectID || $0.isFinished }.count
+        let progress = AppLocalization.format(
+            "%@: %lld di %lld letti", comment: "End of comic summary: series progress",
+            arguments: [series, read, inSeries.count]
+        )
+        return pages + " · " + progress
+    }
+
+    private func dismissEndCard() {
+        pendingNextComic = nil
+        isShowingFinishCard = false
+        #if os(tvOS)
+        readerFocus = .pager
+        // Dismissing a Button bound via `.focused($readerFocus, equals:)` resets
+        // `readerFocus` to nil as it leaves the tree — confirmed live via a temporary print
+        // trace: the explicit `.pager` assignment right above gets raced/overwritten, and real
+        // UIKit focus lands on some header button instead. Reuse the header's own proven fix:
+        // force the Left/Right page-turn proxy on immediately, so paging still works right
+        // away regardless of which header button silently ends up focused.
+        isAwaitingPagerReturn = true
+        #endif
+    }
+
+    private func endCardButton(_ title: LocalizedStringKey, prominent: Bool, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Text(title)
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, readerCardButtonVerticalPadding)
+                #if !os(tvOS)
+                .background(prominent ? Color.accentColor : Color.white.opacity(0.15))
+                .foregroundColor(.white)
+                .cornerRadius(10)
+                #endif
+        }
+        #if os(tvOS)
+        .buttonStyle(.card)
+        #else
+        .buttonStyle(PlainButtonStyle())
+        #endif
     }
 
     /// Floating banner for `pendingRemotePage`: deliberately not an auto-jump, which
