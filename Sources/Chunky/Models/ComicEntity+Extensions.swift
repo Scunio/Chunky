@@ -45,6 +45,8 @@ enum ComicFormat: String {
     case cbt
     /// Fixed-layout comic EPUB.
     case epub
+    /// 7-Zip archive of images.
+    case cb7
 
     init?(fileExtension: String) {
         switch fileExtension.lowercased() {
@@ -53,6 +55,7 @@ enum ComicFormat: String {
         case "pdf": self = .pdf
         case "cbt", "tar": self = .cbt
         case "epub": self = .epub
+        case "cb7": self = .cb7
         default: return nil
         }
     }

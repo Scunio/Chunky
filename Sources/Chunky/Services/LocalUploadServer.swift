@@ -278,7 +278,7 @@ final class LocalUploadServer: ObservableObject {
       <h1>\(heading)</h1>
       <p>\(instructions)</p>
       <form id="form">
-        <input type="file" id="files" name="files" multiple accept=".cbz,.cbr,.cbt,.tar,.pdf,.epub">
+        <input type="file" id="files" name="files" multiple accept=".cbz,.cbr,.cbt,.cb7,.tar,.pdf,.epub">
         <button type="submit">\(upload)</button>
       </form>
       <div id="status" data-uploading="\(uploading)" data-error-prefix="\(errorPrefix)"></div>

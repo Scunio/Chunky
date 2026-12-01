@@ -68,6 +68,8 @@ enum ComicPageProviderFactory {
             return try TARPageProvider(fileURL: url)
         case .epub:
             return try EPUBPageProvider(fileURL: url)
+        case .cb7:
+            return try SevenZipPageProvider(fileURL: url)
         }
     }
 }

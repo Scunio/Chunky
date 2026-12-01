@@ -31,6 +31,10 @@ packages:
   AMSMB2:
     url: https://github.com/amosavian/AMSMB2.git
     exactVersion: 4.0.3
+  # CB7 (7-Zip) comics: pure Swift, MIT.
+  SWCompression:
+    url: https://github.com/tsolomko/SWCompression.git
+    exactVersion: 4.9.1
 
 # ---------------------------------------------------------------------------
 # Due target espliciti invece di un unico target multipiattaforma: è l'unico modo
@@ -59,6 +63,7 @@ targetTemplates:
     dependencies:
       - package: ZIPFoundation
       - package: Unrar
+      - package: SWCompression
       - package: AMSMB2
     settings:
       base:
@@ -82,6 +87,7 @@ targetTemplates:
     dependencies:
       - package: ZIPFoundation
       - package: Unrar
+      - package: SWCompression
       - package: AMSMB2
         embed: true
     settings:
@@ -153,6 +159,7 @@ targets:
               - com.scunio.chunky.cbz
               - com.scunio.chunky.cbr
               - com.scunio.chunky.cbt
+              - com.scunio.chunky.cb7
               - com.adobe.pdf
             LSHandlerRank: Owner
           # System types other apps own too (Books for EPUB): Chunky offers to open them
@@ -178,6 +185,11 @@ targets:
             UTTypeConformsTo: [public.tar-archive]
             UTTypeTagSpecification:
               public.filename-extension: [cbt]
+          - UTTypeIdentifier: com.scunio.chunky.cb7
+            UTTypeDescription: Comic Book 7-Zip Archive
+            UTTypeConformsTo: [public.data, public.archive]
+            UTTypeTagSpecification:
+              public.filename-extension: [cb7]
     entitlements:
       path: Support/Chunky-iOS.entitlements
       properties:
@@ -236,6 +248,7 @@ targets:
               - com.scunio.chunky.cbz
               - com.scunio.chunky.cbr
               - com.scunio.chunky.cbt
+              - com.scunio.chunky.cb7
               - com.adobe.pdf
             LSHandlerRank: Owner
           # System types other apps own too (Books for EPUB): Chunky offers to open them
@@ -261,6 +274,11 @@ targets:
             UTTypeConformsTo: [public.tar-archive]
             UTTypeTagSpecification:
               public.filename-extension: [cbt]
+          - UTTypeIdentifier: com.scunio.chunky.cb7
+            UTTypeDescription: Comic Book 7-Zip Archive
+            UTTypeConformsTo: [public.data, public.archive]
+            UTTypeTagSpecification:
+              public.filename-extension: [cb7]
     entitlements:
       path: Support/Chunky-macOS.entitlements
       properties:
@@ -315,6 +333,7 @@ targets:
               - com.scunio.chunky.cbz
               - com.scunio.chunky.cbr
               - com.scunio.chunky.cbt
+              - com.scunio.chunky.cb7
               - com.adobe.pdf
             LSHandlerRank: Owner
           # System types other apps own too (Books for EPUB): Chunky offers to open them
@@ -340,6 +359,11 @@ targets:
             UTTypeConformsTo: [public.tar-archive]
             UTTypeTagSpecification:
               public.filename-extension: [cbt]
+          - UTTypeIdentifier: com.scunio.chunky.cb7
+            UTTypeDescription: Comic Book 7-Zip Archive
+            UTTypeConformsTo: [public.data, public.archive]
+            UTTypeTagSpecification:
+              public.filename-extension: [cb7]
     entitlements:
       path: Support/Chunky-tvOS.entitlements
       properties:

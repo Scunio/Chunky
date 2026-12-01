@@ -1,5 +1,5 @@
 {
-  "originHash" : "301b458b82ea2bd8b762d768eee3222b773f84e3a4ff8539461eee110e508316",
+  "originHash" : "d9cf6c594812635af275d58cca5c22b4d56d52e9781ba05a22f2e284ab2c993c",
   "pins" : [
     {
       "identity" : "amsmb2",
@@ -8,6 +8,24 @@
       "state" : {
         "revision" : "1726aaaf7adf63d7d1d2a0c5d1b0e635028215c0",
         "version" : "4.0.3"
+      }
+    },
+    {
+      "identity" : "bitbytedata",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/tsolomko/BitByteData",
+      "state" : {
+        "revision" : "e1a5443be67daf0833cbb5f4fa3a06a265ca3105",
+        "version" : "2.1.0"
+      }
+    },
+    {
+      "identity" : "swcompression",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/tsolomko/SWCompression.git",
+      "state" : {
+        "revision" : "03a68e67991815a267e28174a0a01fbe0cff937b",
+        "version" : "4.9.1"
       }
     },
     {
