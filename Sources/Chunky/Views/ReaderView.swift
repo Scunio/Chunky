@@ -329,6 +329,8 @@ struct ReaderContentView: View {
     /// "Traduci pagina" (see `ReaderTranslation.swift`).
     @State var translationText = ""
     @State var isTranslationPresented = false
+    /// "Lettura per vignette" (see `ReaderPanelView`): for this reading session only.
+    @State var isPanelReadingEnabled = false
     @State var isPreparingTranslation = false
     @State var isNoTextToTranslatePresented = false
     @State var isToolsPresented = false
@@ -603,7 +605,7 @@ struct ReaderContentView: View {
                 // on-device review it renders as pure dead visual weight, never wired to input.
                 // macOS shows the arrow only while the pointer hovers a zone (`PageClickZones`).
                 #if os(iOS)
-                if tapPageTurnStyle != .disabled && !isVerticalScrollEnabled {
+                if tapPageTurnStyle != .disabled && !isVerticalScrollEnabled && !isPanelReadingEnabled {
                     // Each arrow points the way its edge actually turns: outwards normally,
                     // both the same way when the edges share one action — leftward when that
                     // action moves left (forward in a manga, or "Entrambi indietro").

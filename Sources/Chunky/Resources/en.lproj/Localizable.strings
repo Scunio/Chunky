@@ -651,3 +651,6 @@
 "Traduci pagina" = "Translate Page";
 "Nessun testo su questa pagina" = "No Text on This Page";
 "Chunky non ha trovato testo da tradurre in questa pagina." = "Chunky didn't find any text to translate on this page.";
+
+"Lettura per vignette" = "Panel by Panel";
+"Vignetta %lld di %lld" = "Panel %lld of %lld";

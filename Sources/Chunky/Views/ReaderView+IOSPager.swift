@@ -27,7 +27,9 @@ extension ReaderContentView {
         // to detach the `dataSource`, and therefore to reconfigure its own gesture
         // recognizers while the finger was still on the screen.
         Group {
-            if isVerticalScrollEnabled {
+            if isPanelReadingEnabled {
+                panelReader(provider: provider)
+            } else if isVerticalScrollEnabled {
                 verticalScrollReader(provider: provider)
             } else {
                 programmaticPager(provider: provider)
@@ -149,6 +151,26 @@ extension ReaderContentView {
 
             pageTapZonesOverlay(provider: provider)
         }
+    }
+
+    /// "Lettura per vignette": one panel at a time (see `ReaderPanelView`).
+    private func panelReader(provider: ComicPageProvider) -> some View {
+        let pageCount = provider.pageCount
+        return ReaderPanelView(
+            provider: provider,
+            pageCache: pageCache,
+            options: { index in
+                PageImageCache.ProcessingOptions(
+                    autoCrop: isAutoCropEnabled,
+                    autoTintContrast: isAutoTintContrastEnabled,
+                    upscaleTargetSize: isUpscalingEnabled ? pageUpscaleTargetSize(for: index, pageCount: pageCount) : nil
+                )
+            },
+            rightToLeft: comic.readingDirection == .rightToLeft,
+            currentPage: $currentPage,
+            onToggleControls: { toggleControls() },
+            onReachedEnd: { advancePage(1, provider: provider, style: .immediate) }
+        )
     }
 
     /// "Scorrimento verticale": pages stacked and scrolled continuously, no page turns.

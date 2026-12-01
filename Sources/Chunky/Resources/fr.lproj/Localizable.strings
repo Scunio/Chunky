@@ -651,3 +651,6 @@
 "Traduci pagina" = "Traduire la page";
 "Nessun testo su questa pagina" = "Aucun texte sur cette page";
 "Chunky non ha trovato testo da tradurre in questa pagina." = "Chunky n'a trouvé aucun texte à traduire sur cette page.";
+
+"Lettura per vignette" = "Case par case";
+"Vignetta %lld di %lld" = "Case %lld sur %lld";

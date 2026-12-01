@@ -434,6 +434,12 @@ extension ReaderContentView {
                 .accessibilityLabel(Text("Traduci pagina"))
             }
             bookmarkMenuButton
+            Button(action: { isPanelReadingEnabled.toggle() }) {
+                Image(systemName: isPanelReadingEnabled ? "rectangle.split.2x2.fill" : "rectangle.split.2x2")
+                    .frame(width: 44, height: 44)
+            }
+            .accessibilityLabel(Text("Lettura per vignette"))
+            .accessibilityAddTraits(isPanelReadingEnabled ? .isSelected : [])
             if isDoublePageAllowed {
                 Button(action: cyclePageLayoutMode) {
                     Image(systemName: pageLayoutModeIconName).frame(width: 44, height: 44)
@@ -515,6 +521,9 @@ extension ReaderContentView {
                         Section {
                             Toggle(isOn: mangaReadingBinding) {
                                 Label("Lettura manga", systemImage: "arrow.left")
+                            }
+                            Toggle(isOn: $isPanelReadingEnabled) {
+                                Label("Lettura per vignette", systemImage: "rectangle.split.2x2")
                             }
                             Toggle(isOn: $isVerticalScrollEnabled) {
                                 Label("Scorrimento verticale", systemImage: "arrow.up.and.down.text.horizontal")

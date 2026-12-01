@@ -651,3 +651,6 @@
 "Traduci pagina" = "Pagina vertalen";
 "Nessun testo su questa pagina" = "Geen tekst op deze pagina";
 "Chunky non ha trovato testo da tradurre in questa pagina." = "Chunky heeft op deze pagina geen tekst gevonden om te vertalen.";
+
+"Lettura per vignette" = "Paneel voor paneel";
+"Vignetta %lld di %lld" = "Paneel %lld van %lld";
