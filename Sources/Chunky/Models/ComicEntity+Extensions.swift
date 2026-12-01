@@ -50,14 +50,21 @@ enum ComicFormat: String {
 
     init?(fileExtension: String) {
         switch fileExtension.lowercased() {
-        case "cbz": self = .cbz
-        case "cbr": self = .cbr
+        // Plain archive extensions too: plenty of comics are shared as `.zip`, `.rar` or `.7z`.
+        case "cbz", "zip": self = .cbz
+        case "cbr", "rar": self = .cbr
         case "pdf": self = .pdf
         case "cbt", "tar": self = .cbt
         case "epub": self = .epub
-        case "cb7": self = .cb7
+        case "cb7", "7z": self = .cb7
         default: return nil
         }
+    }
+
+    /// A generic archive extension (`.zip`, `.rar`, `.7z`, `.tar`), not a comic one: such a
+    /// file might hold anything, so an import checks it has pages first.
+    static func isGenericArchive(_ fileExtension: String) -> Bool {
+        ["zip", "rar", "7z", "tar"].contains(fileExtension.lowercased())
     }
 }
 
@@ -67,7 +74,12 @@ extension ComicEntity {
     /// `LibraryStorage.fileURL(forRelativePath:sourceAccountID:storedOnDevice:)`).
     /// Read on the object's own context queue, like any other attribute.
     var fileURL: URL {
-        LibraryStorage.fileURL(forRelativePath: relativePath ?? "", sourceAccountID: sourceAccountID, storedOnDevice: isStoredOnDevice)
+        // A comic in a linked folder is read where it is (see `FolderSource`).
+        if let source = sourceRelativePath, FolderSource.isFolderSource(source),
+           let inPlace = FolderSource.fileURL(forSource: source) {
+            return inPlace
+        }
+        return LibraryStorage.fileURL(forRelativePath: relativePath ?? "", sourceAccountID: sourceAccountID, storedOnDevice: isStoredOnDevice)
     }
 
     /// The comic's file is in this device's own folder, not in the iCloud Drive container, and its

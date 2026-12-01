@@ -311,8 +311,9 @@ struct ReaderContentView: View {
     /// The end-of-comic card with no next comic to offer (last of the library or of the list
     /// the reader was opened from): the summary and a way back to the library.
     @State var isShowingFinishCard = false
-    /// When this comic was opened: the end card says how long the reading took.
-    @State var readerOpenedAt = Date()
+    /// Reading time already in the stats when this comic was opened: the end card shows how
+    /// much was added since (pauses longer than a few minutes don't count, see `ReadingStats`).
+    @State var statsSecondsAtOpen = ReadingStats.shared.data.totalSeconds
     /// Either end-of-comic card is up: page turns and the remote-page banner wait for it.
     var isEndCardVisible: Bool { pendingNextComic != nil || isShowingFinishCard }
     @State var isPanelSelectionPresented = false
@@ -734,6 +735,7 @@ struct ReaderContentView: View {
                 RemoteProgressSync.requestPush(comic)
                 // Komga accounts also get the page on the server itself.
                 KomgaProgressPush.requestPush(comic)
+                JellyfinProgressPush.requestPush(comic)
             }
             // The user got there on their own: a pending remote banner for the same
             // page is now redundant.

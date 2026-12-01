@@ -11,7 +11,7 @@ struct RemoteEntry: Identifiable, Hashable {
 
 /// File extensions recognized as comics when browsing a remote account, shared by every
 /// `RemoteBrowsing` implementation (WebDAV, SMB, ...).
-let remoteComicExtensions: Set<String> = ["cbz", "cbr", "cbt", "cb7", "pdf", "epub"]
+let remoteComicExtensions: Set<String> = ["cbz", "cbr", "cbt", "cb7", "pdf", "epub", "zip", "rar", "7z"]
 
 /// Wraps the continuation for `downloadFile`, connected to the task's completion handler only
 /// after the task is created (the completion handler must be passed when the task is created,
@@ -185,6 +185,8 @@ enum RemoteBrowsingFactory {
         case .webdav: return WebDAVClient()
         case .smb: return SMBClient()
         case .komga: return KomgaClient()
+        case .jellyfin: return JellyfinClient()
+        case .folder: return FolderSource()
         }
     }
 }

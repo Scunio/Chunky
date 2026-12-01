@@ -127,6 +127,27 @@ enum ComicDownloadService {
             do {
                 // Solo SMB riporta l'avanzamento al badge sulla copertina: gli altri
                 // backend usano il percorso generico senza progress (spinner).
+                // A linked folder: nothing to download, the comic is analyzed where it is.
+                if account.kind == .folder {
+                    guard let inPlace = FolderSource.fileURL(forSource: sourcePath) else { throw FolderSource.FolderError.unavailable }
+                    let analysis = await Task.detached(priority: .userInitiated) {
+                        LibraryViewModel.analyzeComic(at: inPlace, format: format)
+                    }.value
+                    guard !comic.isDeleted, comic.managedObjectContext != nil else {
+                        finish(item, key: sourcePath, error: nil, completion: completion)
+                        return
+                    }
+                    let fallbackTitle = (relativePath as NSString).deletingPathExtension
+                    comic.title = LibraryViewModel.displayTitle(from: analysis?.metadata, fallbackTitle: fallbackTitle)
+                    comic.seriesName = analysis?.metadata?.series ?? comic.seriesName
+                    comic.pageCount = Int32(analysis?.pageCount ?? 0)
+                    CoverThumbnailCache.invalidate(for: comic)
+                    comic.coverImageDataInline = analysis?.coverData
+                    comic.isRemotePlaceholder = false
+                    try? context.save()
+                    finish(item, key: sourcePath, error: nil, completion: completion)
+                    return
+                }
                 let tempURL: URL
                 if let smb = browser as? SMBClient, let connection = SMBConnectionInfo(account: account) {
                     tempURL = try await smb.download(entry, connection: connection, onProgress: { item.updateProgress($0) })

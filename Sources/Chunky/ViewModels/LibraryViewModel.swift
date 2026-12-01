@@ -137,6 +137,21 @@ final class LibraryViewModel: ObservableObject {
             return nil
         }
 
+        // A plain .zip/.rar/.7z might be anything: no library entry unless it has pages.
+        if ComicFormat.isGenericArchive(ext) {
+            let accessing = url.startAccessingSecurityScopedResource()
+            defer { if accessing { url.stopAccessingSecurityScopedResource() } }
+            let pages = (try? ComicPageProviderFactory.makeProvider(for: url, format: format))?.pageCount ?? 0
+            guard pages > 0 else {
+                reportError(AppLocalization.format(
+                    "%@ non contiene pagine di un fumetto.",
+                    comment: "Imported archive without page images",
+                    arguments: [url.lastPathComponent as NSString]
+                ))
+                return nil
+            }
+        }
+
         do {
             let imported = try LibraryStorage.importFile(from: url)
             registerComic(

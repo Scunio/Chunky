@@ -206,6 +206,9 @@ struct AccountsView: View {
             Button { activeSheet = .add(.smb) } label: {
                 Label("Nuovo account SMB", systemImage: RemoteAccountKind.smb.systemImage)
             }
+            Button { activeSheet = .add(.jellyfin) } label: {
+                Label("Nuovo account Jellyfin", systemImage: RemoteAccountKind.jellyfin.systemImage)
+            }
             Button { activeSheet = .add(.komga) } label: {
                 Label("Nuovo account Komga", systemImage: RemoteAccountKind.komga.systemImage)
             }
@@ -553,6 +556,7 @@ struct AccountsView: View {
             // I fumetti già scaricati restano in libreria, il NAS non si tocca.
             ComicEntity.deleteOrphanPlaceholders(ofAccountID: account.stableID, in: context)
             KeychainStore.deletePassword(forAccount: account.stableID)
+            if let id = account.id { FolderSource.removeBookmark(accountID: id) }
             context.delete(account)
         }
         // Their downloads that an earlier version left in the iCloud root are the same files the

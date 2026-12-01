@@ -6,6 +6,10 @@ enum RemoteAccountKind: String, CaseIterable, Identifiable {
     case webdav
     case smb
     case komga
+    case jellyfin
+    /// A folder on this device (a USB drive, an SD card, a Files folder): its comics are read
+    /// where they are, never copied. See `FolderSource`.
+    case folder
 
     var id: String { rawValue }
 
@@ -15,11 +19,18 @@ enum RemoteAccountKind: String, CaseIterable, Identifiable {
         case .webdav: AppLocalization.localizedString("WebDAV", comment: "Remote account type")
         case .smb: AppLocalization.localizedString("NAS (SMB)", comment: "Remote account type")
         case .komga: AppLocalization.localizedString("Komga", comment: "Remote account type")
+        case .jellyfin: AppLocalization.localizedString("Jellyfin", comment: "Remote account type")
+        case .folder: AppLocalization.localizedString("Cartella o chiavetta", comment: "Remote account type")
         }
     }
 
     /// Order of the "add" buttons: the most common first.
-    static let addOrder: [RemoteAccountKind] = [.smb, .komga, .opds, .webdav]
+    #if os(tvOS)
+    static let addOrder: [RemoteAccountKind] = [.smb, .komga, .jellyfin, .opds, .webdav]
+    #else
+    /// The folder last: it's not a server, but it's added and browsed the same way.
+    static let addOrder: [RemoteAccountKind] = [.smb, .komga, .jellyfin, .opds, .webdav, .folder]
+    #endif
 
     /// One line under each "add" button, to tell them apart.
     var addSubtitle: String {
@@ -28,6 +39,8 @@ enum RemoteAccountKind: String, CaseIterable, Identifiable {
         case .komga: AppLocalization.localizedString("Server Komga: serie e avanzamento", comment: "Add account subtitle")
         case .opds: AppLocalization.localizedString("Catalogo di fumetti in rete", comment: "Add account subtitle")
         case .webdav: AppLocalization.localizedString("Nextcloud, server WebDAV", comment: "Add account subtitle")
+        case .jellyfin: AppLocalization.localizedString("Server Jellyfin: librerie di libri", comment: "Add account subtitle")
+        case .folder: AppLocalization.localizedString("Leggi senza copiare da USB, scheda SD o cartella", comment: "Add account subtitle")
         }
     }
 
@@ -37,6 +50,8 @@ enum RemoteAccountKind: String, CaseIterable, Identifiable {
         case .webdav: "externaldrive.connected.to.line.below"
         case .smb: "server.rack"
         case .komga: "square.stack.3d.up"
+        case .jellyfin: "play.square.stack"
+        case .folder: "externaldrive"
         }
     }
 }

@@ -61,7 +61,7 @@ struct ContinueReadingView: View {
             case .accessoryCircular:
                 Image(systemName: "book").font(.title2)
             case .accessoryRectangular, .accessoryInline:
-                Label("Nessun fumetto in lettura", systemImage: "book")
+                Label("Niente in lettura", systemImage: "book")
             default:
                 WidgetEmptyState(systemImage: "books.vertical", text: "Apri un fumetto in Chunky e lo ritrovi qui.")
                     .padding()

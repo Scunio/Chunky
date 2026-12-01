@@ -202,7 +202,7 @@ extension ReaderContentView {
     /// Time spent on this comic since it was opened, and the days-in-a-row streak (with today
     /// counted, since a page was just read). Only what's worth showing.
     @ViewBuilder private var finishStats: some View {
-        let minutes = Int(Date().timeIntervalSince(readerOpenedAt) / 60)
+        let minutes = max(ReadingStats.shared.data.totalSeconds - statsSecondsAtOpen, 0) / 60
         let streak = ReadingStats.shared.data.streak(today: Date())
         if minutes > 0 || streak > 1 {
             HStack(spacing: 24) {

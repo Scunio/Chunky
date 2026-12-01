@@ -41,9 +41,14 @@ struct LibraryAddMenu: View {
                     Label("Da cartella di immagini", systemImage: "photo.stack")
                 }
             }
+            Section("Leggi senza copiare") {
+                Button { onAddServer(.folder) } label: {
+                    Label("Da chiavetta, scheda SD o cartella", systemImage: RemoteAccountKind.folder.systemImage)
+                }
+            }
             Section("Collega un server") {
                 // The same names as everywhere else (`RemoteAccountKind.label`).
-                ForEach(RemoteAccountKind.addOrder) { kind in
+                ForEach(RemoteAccountKind.addOrder.filter { $0 != .folder }) { kind in
                     Button { onAddServer(kind) } label: {
                         Label(kind.label, systemImage: kind.systemImage)
                     }

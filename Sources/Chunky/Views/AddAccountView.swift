@@ -110,11 +110,26 @@ struct AddAccountView: View {
         switch kind {
         case .opds: "L'indirizzo del catalogo OPDS, es. `http://192.168.1.10:8080/opds`"
         case .komga: "L'indirizzo del server Komga, es. `http://192.168.1.10:25600`. Accedi con l'e-mail e la password di Komga."
+        case .jellyfin: "L'indirizzo del server Jellyfin, es. `http://192.168.1.10:8096`. Accedi con il tuo utente Jellyfin."
         default: "L'indirizzo del server WebDAV, es. `https://miocloud.example.com/remote.php/dav/files/utente/`"
         }
     }
 
+    @ViewBuilder
     var body: some View {
+        #if os(tvOS)
+        mainBody
+        #else
+        if kind == .folder {
+            FolderSourceAddView(editing: editingAccount, onSaved: onSaved)
+        } else {
+            mainBody
+        }
+        #endif
+    }
+
+    @ViewBuilder
+    private var mainBody: some View {
         #if os(tvOS)
         tvOSForm
             .onChange(of: kind) { _, newKind in updateDiscovery(newKind) }
@@ -176,7 +191,9 @@ struct AddAccountView: View {
                 port: Int32(smbPort.trimmingCharacters(in: .whitespacesAndNewlines)) ?? 445,
                 rootPath: share, username: trimmedUser.isEmpty ? nil : trimmedUser
             )
-        case .webdav, .opds, .komga:
+        case .folder:
+            return nil
+        case .webdav, .opds, .komga, .jellyfin:
             guard let url = URL(string: serverURLString.trimmingCharacters(in: .whitespacesAndNewlines)),
                   let host = url.host, !host.isEmpty
             else { return nil }
@@ -379,7 +396,7 @@ struct AddAccountView: View {
             }
 
             Section(
-                header: Text(kind == .smb ? "3. Credenziali" : kind == .komga ? "Credenziali" : "Credenziali (opzionali)"),
+                header: Text(kind == .smb ? "3. Credenziali" : (kind == .komga || kind == .jellyfin) ? "Credenziali" : "Credenziali (opzionali)"),
                 footer: Group {
                     if kind == .smb { Text("Quasi tutti i NAS richiedono nome utente e password: senza, il server nega l'accesso. La password non si può rileggere, ma resta salvata nel portachiavi.") }
                 }
@@ -592,7 +609,7 @@ struct AddAccountView: View {
                 }
             } else {
                 TVFormFieldRow(label: "URL del server") {
-                    TextField(kind == .opds ? "es. http://192.168.1.10:8080/opds" : kind == .komga ? "es. http://192.168.1.10:25600" : "es. https://miocloud.example.com/…", text: $serverURLString)
+                    TextField(kind == .opds ? "es. http://192.168.1.10:8080/opds" : kind == .komga ? "es. http://192.168.1.10:25600" : kind == .jellyfin ? "es. http://192.168.1.10:8096" : "es. https://miocloud.example.com/…", text: $serverURLString)
                         .disableAutocorrection(true)
                 }
                 Text(serverURLHint)
@@ -600,7 +617,7 @@ struct AddAccountView: View {
                     .foregroundColor(.secondary)
             }
 
-            TVFormSectionLabel(title: kind == .smb ? "3. Credenziali" : kind == .komga ? "Credenziali" : "Credenziali (opzionali)")
+            TVFormSectionLabel(title: kind == .smb ? "3. Credenziali" : (kind == .komga || kind == .jellyfin) ? "Credenziali" : "Credenziali (opzionali)")
             TVFormFieldRow(label: "Nome utente") { TextField("opzionale", text: $username).disableAutocorrection(true) }
             TVFormFieldRow(label: "Password") { SecureField("opzionale", text: $password) }
             if kind == .smb {
@@ -699,6 +716,7 @@ struct AddAccountView: View {
         guard let existing = editingAccount else { return }
         ComicEntity.deleteOrphanPlaceholders(ofAccountID: existing.stableID, in: context)
         KeychainStore.deletePassword(forAccount: existing.stableID)
+        if let id = existing.id { FolderSource.removeBookmark(accountID: id) }
         RemoteProgressSync.clearSyncKeyOverride(forAccountID: existing.stableID)
         context.delete(existing)
         try? context.save()
