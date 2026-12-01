@@ -57,6 +57,17 @@ struct KomgaClient: RemoteBrowsing {
     /// Big pages: one request for most libraries, and the listing still follows `last`.
     static let pageSize = 500
 
+    /// No cookies: Komga answers a login with a session cookie, and with the shared session
+    /// every later request rode on it — a changed or wrong password kept working, and two
+    /// Komga accounts on the same server would share one login. Basic auth on every request.
+    static let session: URLSession = {
+        let configuration = URLSessionConfiguration.ephemeral
+        configuration.httpCookieAcceptPolicy = .never
+        configuration.httpShouldSetCookies = false
+        configuration.timeoutIntervalForRequest = 30
+        return URLSession(configuration: configuration)
+    }()
+
     func listEntries(at url: URL, account: RemoteAccountEntity) async throws -> [RemoteEntry] {
         guard let base = Self.baseURL(of: account) else { throw RemoteBrowsingError.invalidResponse }
         if url.path.hasSuffix("/books") {
@@ -111,7 +122,7 @@ struct KomgaClient: RemoteBrowsing {
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
         request.httpBody = Self.progressBody(page: page, pageCount: pageCount)
         do {
-            let (_, response) = try await URLSession.shared.data(for: request)
+            let (_, response) = try await Self.session.data(for: request)
             if let http = response as? HTTPURLResponse, !(200..<300).contains(http.statusCode) {
                 AppLog.log("Komga: avanzamento non salvato (HTTP \(http.statusCode))")
             }
@@ -157,7 +168,7 @@ struct KomgaClient: RemoteBrowsing {
             guard let pageURL = components?.url else { throw RemoteBrowsingError.invalidResponse }
             var request = authenticatedRequest(for: pageURL, account: account)
             request.setValue("application/json", forHTTPHeaderField: "Accept")
-            let (data, response) = try await URLSession.shared.data(for: request)
+            let (data, response) = try await Self.session.data(for: request)
             if let http = response as? HTTPURLResponse {
                 if http.statusCode == 401 || http.statusCode == 403 { throw RemoteBrowsingError.unauthorized }
                 guard (200..<300).contains(http.statusCode) else { throw RemoteBrowsingError.invalidResponse }
