@@ -283,6 +283,7 @@ private struct DiagnosticsSettingsTab: View {
 private struct InfoSettingsTab: View {
     @State private var isShowingAcknowledgements = false
     @State private var isShowingOnboarding = false
+    @State private var isShowingStats = false
     @AppStorage(ReviewPrompter.enabledKey) private var isAskingForReviews = true
 
     var body: some View {
@@ -298,6 +299,7 @@ private struct InfoSettingsTab: View {
                     isShowingAcknowledgements = true
                 }
                 Button("Mostra il benvenuto") { isShowingOnboarding = true }
+                Button("Statistiche di lettura…") { isShowingStats = true }
             }
             Section(footer: Text("Dopo aver finito un fumetto, Chunky può chiederti ogni tanto una valutazione. Disattiva per non ricevere più queste richieste.")) {
                 Button(action: ToolsPanelView.sendFeedbackEmail) {
@@ -311,6 +313,13 @@ private struct InfoSettingsTab: View {
         }
         .formStyle(.grouped)
         .sheet(isPresented: $isShowingOnboarding) { OnboardingView() }
+        .sheet(isPresented: $isShowingStats) {
+            NavigationStack {
+                ReadingStatsView()
+                    .toolbarDoneButton { isShowingStats = false }
+            }
+            .frame(minWidth: 460, minHeight: 560)
+        }
         .sheet(isPresented: $isShowingAcknowledgements) {
             NavigationStack {
                 AcknowledgementsView()

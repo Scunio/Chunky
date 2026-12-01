@@ -677,6 +677,9 @@ struct ReaderContentView: View {
             if wasFinishedWhenOpened == nil { wasFinishedWhenOpened = comic.isFinished }
             loadComic()
         }
+        #if !os(tvOS)
+        .modifier(ReadingStatsRecorder(comic: comic, currentPage: currentPage, pageStep: pagination(pageCount: Int(comic.pageCount)).pageStep))
+        #endif
         .onDisappear {
             // Guaranteed flush of the throttled progress save: exiting right after a
             // page turn must not lose it (or leave it only in memory).

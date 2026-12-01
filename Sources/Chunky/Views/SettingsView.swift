@@ -161,6 +161,14 @@ struct SettingsView: View {
 
     var body: some View {
         Form {
+            #if !os(tvOS)
+            Section {
+                NavigationLink(destination: ReadingStatsView()) {
+                    Label("Statistiche di lettura", systemImage: "flame")
+                }
+            }
+            #endif
+
             Section(
                 header: Text("Lettura"),
                 footer: Text("La direzione predefinita si applica ai nuovi fumetti importati. Puoi comunque cambiarla per ogni fumetto dal lettore.")
