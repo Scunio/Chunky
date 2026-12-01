@@ -60,11 +60,56 @@ struct ProtectedComicsTests {
         let defaults = freshDefaults()
         let comic = try makeComic("ProtettoPersistente", in: context)
 
-        ProtectedComics(defaults: defaults).setProtected([comic], true)
+        let original = ProtectedComics(defaults: defaults)
+        original.setProtected([comic], true)
+        original.flushPersistence()
 
         let reloaded = ProtectedComics(defaults: defaults)
         #expect(reloaded.isProtected(comic))
         #expect(reloaded.protectedCount == 1)
+    }
+
+    /// The 1.0.12 freeze: `reconcile` wrote UserDefaults while holding its lock, the write's
+    /// notification waited for SwiftUI's render lock, and the main thread, rendering, waited in
+    /// `isProtected` for the first lock. Here the observer of the write waits, like SwiftUI did,
+    /// for another thread to read `isProtected`: with the write under the lock it never returns.
+    @Test("Scrivere le preferenze non tiene bloccato isProtected")
+    nonisolated func persistingDoesNotHoldTheLock() throws {
+        let suite = "ProtectedComicsTests-\(UUID().uuidString)"
+        let defaults = try #require(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let protection = ProtectedComics(defaults: defaults)
+        let context = try TestStore.makeContext()
+        let id = UUID()
+        let objectID = context.performAndWait {
+            let comic = ComicEntity.create(title: "Bloccato", relativePath: "Bloccato.cbz", format: .cbz, in: context)
+            comic.id = id
+            try? context.save()
+            return comic.objectID
+        }
+        let row = ProtectedComics.Row(
+            objectID: objectID, id: id, relativePath: "Bloccato.cbz",
+            storedOnDevice: false, isRemote: false
+        )
+        let observer = NotificationCenter.default.addObserver(
+            forName: UserDefaults.didChangeNotification, object: defaults, queue: nil
+        ) { _ in
+            let read = DispatchSemaphore(value: 0)
+            DispatchQueue.global().async {
+                _ = protection.isProtected(id: id)
+                read.signal()
+            }
+            read.wait()
+        }
+        defer { NotificationCenter.default.removeObserver(observer) }
+
+        let finished = DispatchSemaphore(value: 0)
+        DispatchQueue.global().async {
+            protection.reconcile(rows: [row])
+            protection.flushPersistence()
+            finished.signal()
+        }
+        #expect(finished.wait(timeout: .now() + 5) == .success)
     }
 
     @Test("Proteggere un fumetto senza id gliene assegna uno")
@@ -218,6 +263,7 @@ struct ProtectedComicsTests {
         let moved = ComicEntity.recreate(comic, storedOnDevice: true, relativePath: "ProtettoSpostato 1.cbz", in: context)
         try context.save()
         protection.reconcile(rows: rows(of: [moved]))
+        protection.flushPersistence()
 
         let hints = defaults.dictionary(forKey: ProtectedComics.hintsKey) as? [String: String]
         #expect(hints?[id.uuidString] == "d|ProtettoSpostato 1.cbz")

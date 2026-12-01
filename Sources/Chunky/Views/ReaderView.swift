@@ -1387,8 +1387,15 @@ final class MacChromeIdleState {
 enum OpenReaderMemory {
     static let key = "openReaderComic"
 
+    /// A protected comic is never remembered (and a comic remembered before being protected is
+    /// never reopened, see `rememberedComic`): reopening one at launch would put its gate, and its
+    /// Touch ID prompt, in front of a user who only wanted the library.
     static func remember(_ comic: ComicEntity) {
         guard !comic.isDeleted, comic.managedObjectContext != nil else { return }
+        guard !ProtectedComics.shared.isProtected(comic) else {
+            forget()
+            return
+        }
         if let id = comic.id {
             UserDefaults.standard.set("id:" + id.uuidString, forKey: key)
         } else if !comic.objectID.isTemporaryID {
@@ -1402,6 +1409,12 @@ enum OpenReaderMemory {
 
     /// The remembered comic among `comics`, nil if none is remembered or it is gone.
     static func rememberedComic(in comics: [ComicEntity], context: NSManagedObjectContext) -> ComicEntity? {
+        guard let comic = storedComic(in: comics, context: context),
+              !ProtectedComics.shared.isProtected(comic) else { return nil }
+        return comic
+    }
+
+    private static func storedComic(in comics: [ComicEntity], context: NSManagedObjectContext) -> ComicEntity? {
         guard let stored = UserDefaults.standard.string(forKey: key) else { return nil }
         if stored.hasPrefix("id:") {
             guard let id = UUID(uuidString: String(stored.dropFirst(3))) else { return nil }

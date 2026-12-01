@@ -35,6 +35,8 @@ final class ProtectedComics: ObservableObject {
 
     private let defaults: UserDefaults
     private let stateLock = NSLock()
+    /// Serial: the UserDefaults writes, outside `stateLock` (see `persistLocked`).
+    private let persistQueue = DispatchQueue(label: "Chunky.ProtectedComics.persist")
     private var ids: Set<String>
     private var hints: [String: String]
     private var missingSince: [String: Double]
@@ -253,11 +255,30 @@ final class ProtectedComics: ObservableObject {
         return ((try? context.fetch(request)) ?? []).filter { $0 !== comic && !$0.isDeleted }
     }
 
-    /// Call with `stateLock` held.
+    /// Call with `stateLock` held: takes a snapshot and hands the write to `persistQueue`.
+    ///
+    /// Never `defaults.set` with `stateLock` held. The write posts
+    /// `UserDefaults.didChangeNotification` synchronously, and SwiftUI's `@AppStorage` observer
+    /// then waits for the render lock. Meanwhile the main thread, rendering the library under
+    /// that lock, calls `isProtected` and waits for `stateLock`. That deadlock froze the app at
+    /// every launch with a protected comic (`reconcile` runs at launch, on the scan queue), until
+    /// a reinstall cleared the set. Enqueued while still holding the lock, so snapshots are
+    /// written in the order they were taken.
     private func persistLocked() {
-        defaults.set(ids.sorted(), forKey: Self.idsKey)
-        defaults.set(hints, forKey: Self.hintsKey)
-        defaults.set(missingSince, forKey: Self.missingSinceKey)
+        let idsSnapshot = ids.sorted()
+        let hintsSnapshot = hints
+        let missingSnapshot = missingSince
+        let defaults = defaults
+        persistQueue.async {
+            defaults.set(idsSnapshot, forKey: Self.idsKey)
+            defaults.set(hintsSnapshot, forKey: Self.hintsKey)
+            defaults.set(missingSnapshot, forKey: Self.missingSinceKey)
+        }
+    }
+
+    /// Waits for the pending writes to UserDefaults (tests that read the defaults back).
+    func flushPersistence() {
+        persistQueue.sync {}
     }
 
     private func notifyChange() {

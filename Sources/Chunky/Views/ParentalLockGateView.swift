@@ -18,6 +18,13 @@ struct ParentalLockGateView: View {
     @Environment(\.controlActiveState) private var controlActiveState
     @State private var didAutoAttemptBiometrics = false
     #endif
+    #if os(iOS)
+    /// The gate appeared while Chunky wasn't active: the lock fires as the app goes to the
+    /// background (screen locked, Home), so the gate is built there. Asking for Touch ID then put
+    /// Chunky's prompt over the iPad's own lock screen, where it took the finger meant to unlock
+    /// the iPad and left no prompt for the return. It waits for the app to be active instead.
+    @State private var isBiometricsDeferred = false
+    #endif
 
     var body: some View {
         VStack(spacing: 20) {
@@ -77,6 +84,16 @@ struct ParentalLockGateView: View {
             isPasscodeFocused = true
             autoAttemptBiometrics()
         }
+        #if os(iOS)
+        // Once, not at every activation: the Touch ID prompt itself makes the app inactive, and a
+        // cancelled prompt would otherwise ask again as soon as it closes.
+        .onReceive(NotificationCenter.default.publisher(for: UIApplication.didBecomeActiveNotification)) { _ in
+            guard isBiometricsDeferred else { return }
+            isBiometricsDeferred = false
+            isPasscodeFocused = true
+            autoAttemptBiometrics()
+        }
+        #endif
         #if os(macOS)
         // Locked while the app was in the background: no window was key at appear time, so
         // the prompt comes when the user brings this window forward (once per lock screen).
@@ -92,6 +109,12 @@ struct ParentalLockGateView: View {
 
     private func autoAttemptBiometrics() {
         guard purpose == .app || !lock.isLocked else { return }
+        #if os(iOS)
+        guard UIApplication.shared.applicationState == .active else {
+            isBiometricsDeferred = true
+            return
+        }
+        #endif
         #if os(macOS)
         guard controlActiveState == .key, !didAutoAttemptBiometrics else { return }
         didAutoAttemptBiometrics = true

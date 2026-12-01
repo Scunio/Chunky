@@ -105,6 +105,25 @@ final class ProtectedComicsUITests: XCTestCase {
                       "Tornando in primo piano il fumetto protetto non ha richiesto il codice")
         XCTAssertTrue(app.buttons["Sblocca"].exists)
         add(XCTAttachment(screenshot: app.screenshot()))
+
+        // The 1.0.12 freeze: the gate came back but nothing responded any more. Unlocking again
+        // must reach the page.
+        enterPasscode(in: app)
+        XCTAssertTrue(page.waitForExistence(timeout: 30), "Il lettore non risponde dopo il secondo sblocco")
+
+        // And a cold launch with a protected comic in the library (the launch reconcile wrote the
+        // preferences under its lock and deadlocked the main thread): the library still responds.
+        app.terminate()
+        app.launchArguments = ["--uitesting", "-AppleLanguages", "(it)", "-AppleLocale", "it_IT"]
+        app.launch()
+        let relaunchedComic = app.buttons[UITestSeedNames.comic]
+        XCTAssertTrue(relaunchedComic.waitForExistence(timeout: 30), "La libreria non è comparsa al riavvio")
+        Thread.sleep(forTimeInterval: 3)
+        relaunchedComic.tap()
+        XCTAssertTrue(app.staticTexts["Fumetto protetto"].waitForExistence(timeout: 10),
+                      "Dopo il riavvio la libreria non risponde al tocco sul fumetto protetto")
+        enterPasscode(in: app)
+        XCTAssertTrue(page.waitForExistence(timeout: 30), "Dopo il riavvio il lettore non si è aperto")
     }
 }
 
