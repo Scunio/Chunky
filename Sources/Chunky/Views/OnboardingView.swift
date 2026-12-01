@@ -6,7 +6,16 @@ import SwiftUI
 #if !os(tvOS)
 struct OnboardingView: View {
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    #if os(iOS)
+    @Environment(\.verticalSizeClass) private var verticalSizeClass
+    #endif
     @State private var step = 0
+    @AccessibilityFocusState private var focusedTitle: Int?
+    #if os(macOS)
+    @FocusState private var isPagerFocused: Bool
+    #endif
 
     private struct Page {
         let symbol: String
@@ -35,39 +44,62 @@ struct OnboardingView: View {
         )
     ]
 
+    private var isLastPage: Bool { step == pages.count - 1 }
+
     var body: some View {
         VStack(spacing: 0) {
-            HStack {
-                Spacer()
-                if step < pages.count - 1 {
-                    Button("Salta", action: finish)
-                        .buttonStyle(.bordered)
-                        .buttonBorderShape(.capsule)
-                }
-            }
-            .frame(height: 44)
-            .padding(.horizontal)
+            pager
+            controls
+        }
+        .background(alignment: .top) {
+            LinearGradient(colors: [pages[step].tint.opacity(0.14), .clear], startPoint: .top, endPoint: .center)
+                .ignoresSafeArea()
+                .animation(.easeInOut(duration: 0.3), value: step)
+        }
+        #if os(macOS)
+        .focusable()
+        .focusEffectDisabled()
+        .focused($isPagerFocused)
+        .onAppear { isPagerFocused = true }
+        .onKeyPress(.leftArrow) { go(to: step - 1); return .handled }
+        .onKeyPress(.rightArrow) { go(to: step + 1); return .handled }
+        .frame(width: 520, height: 560)
+        #endif
+        .onChange(of: step) { _, new in focusedTitle = new }
+        .interactiveDismissDisabled()
+    }
 
-            Spacer(minLength: 12)
-            pageView(pages[step])
-                .id(step)
-                .transition(.asymmetric(insertion: .move(edge: .trailing).combined(with: .opacity),
-                                        removal: .move(edge: .leading).combined(with: .opacity)))
-            Spacer(minLength: 12)
-
-            HStack(spacing: 8) {
+    @ViewBuilder
+    private var pager: some View {
+        #if os(macOS)
+        GeometryReader { proxy in
+            HStack(spacing: 0) {
                 ForEach(pages.indices, id: \.self) { index in
-                    Capsule()
-                        .fill(index == step ? Color.primary : Color.secondary.opacity(0.35))
-                        .frame(width: index == step ? 22 : 8, height: 8)
+                    pageView(pages[index], index: index)
+                        .frame(width: proxy.size.width, height: proxy.size.height)
+                        .accessibilityHidden(index != step)
+                        .allowsHitTesting(index == step)
                 }
             }
-            .accessibilityElement()
-            .accessibilityLabel(Text("Pagina \(step + 1) di \(pages.count)"))
-            .padding(.bottom, 20)
+            .offset(x: -CGFloat(step) * proxy.size.width)
+        }
+        .clipped()
+        #else
+        TabView(selection: $step) {
+            ForEach(pages.indices, id: \.self) { index in
+                pageView(pages[index], index: index).tag(index)
+            }
+        }
+        .tabViewStyle(.page(indexDisplayMode: .never))
+        #endif
+    }
 
+    private var controls: some View {
+        VStack(spacing: 0) {
+            dots
+            Spacer().frame(height: 12)
             Button(action: advance) {
-                Label(step < pages.count - 1 ? "Continua" : "Inizia", systemImage: "arrow.right")
+                Label(isLastPage ? "Inizia" : "Continua", systemImage: "arrow.right")
                     .labelStyle(TrailingIconLabelStyle())
                     .font(.headline)
                     .frame(maxWidth: 420)
@@ -78,56 +110,128 @@ struct OnboardingView: View {
             .tint(pages[step].tint)
             .controlSize(.large)
             .keyboardShortcut(.defaultAction)
-            .padding(.horizontal, 24)
-            .padding(.bottom, 24)
+            Spacer().frame(height: 4)
+            Button("Salta", action: finish)
+                .buttonStyle(.borderless)
+                .font(.body.weight(.medium))
+                .foregroundStyle(.secondary)
+                .frame(maxWidth: .infinity, minHeight: 44)
+                .contentShape(Rectangle())
+                .keyboardShortcut(.cancelAction)
+                .opacity(isLastPage ? 0 : 1)
+                .disabled(isLastPage)
+                .accessibilityHidden(isLastPage)
         }
-        .animation(.easeInOut(duration: 0.3), value: step)
+        .padding(.horizontal, 24)
         #if os(macOS)
-        .frame(width: 520, height: 560)
+        .padding(.bottom, 20)
+        #else
+        .padding(.bottom, 12)
         #endif
-        .interactiveDismissDisabled()
+        .dynamicTypeSize(...DynamicTypeSize.accessibility2)
+        .animation(reduceMotion ? nil : .easeInOut(duration: 0.25), value: step)
     }
 
-    private func pageView(_ page: Page) -> some View {
-        VStack(spacing: 22) {
-            ZStack {
-                Circle()
-                    .fill(page.tint.gradient.opacity(0.18))
-                    .frame(width: 168, height: 168)
-                Image(systemName: page.symbol)
-                    .font(.system(size: 72, weight: .semibold))
-                    .foregroundStyle(page.tint.gradient)
-                    .accessibilityHidden(true)
-            }
-            Text(page.title)
-                .font(.largeTitle.bold())
-                .multilineTextAlignment(.center)
-            Text(page.text)
-                .font(.body)
-                .foregroundStyle(.secondary)
-                .multilineTextAlignment(.center)
-                .fixedSize(horizontal: false, vertical: true)
-                .frame(maxWidth: 460)
-            if !page.chips.isEmpty {
-                HStack(spacing: 8) {
-                    ForEach(page.chips, id: \.self) { chip in
-                        Text(verbatim: chip)
-                            .font(.caption.weight(.bold))
-                            .padding(.horizontal, 10)
-                            .padding(.vertical, 6)
-                            .background(Capsule().fill(Color.secondary.opacity(0.15)))
-                    }
+    private var dots: some View {
+        HStack(spacing: 0) {
+            ForEach(pages.indices, id: \.self) { index in
+                Button {
+                    go(to: index)
+                } label: {
+                    Capsule()
+                        .fill(index == step ? pages[step].tint : Color.secondary.opacity(0.35))
+                        .frame(width: index == step ? 22 : 8, height: 8)
+                        .frame(width: 30, height: 44)
+                        .contentShape(Rectangle())
                 }
+                .buttonStyle(.plain)
+                #if os(macOS)
+                .focusable(false)
+                #endif
             }
         }
-        .padding(.horizontal, 28)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text("Pagina \(step + 1) di \(pages.count)"))
+        .accessibilityAdjustableAction { direction in
+            switch direction {
+            case .increment: go(to: step + 1)
+            case .decrement: go(to: step - 1)
+            @unknown default: break
+            }
+        }
+    }
+
+    private var compactIcon: Bool {
+        #if os(iOS)
+        dynamicTypeSize.isAccessibilitySize || verticalSizeClass == .compact
+        #else
+        dynamicTypeSize.isAccessibilitySize
+        #endif
+    }
+
+    private func pageView(_ page: Page, index: Int) -> some View {
+        GeometryReader { proxy in
+            ScrollView(.vertical) {
+                VStack(spacing: 20) {
+                    ZStack {
+                        Circle()
+                            .fill(page.tint.gradient.opacity(0.18))
+                            .frame(width: compactIcon ? 112 : 168, height: compactIcon ? 112 : 168)
+                        Image(systemName: page.symbol)
+                            .font(.system(size: compactIcon ? 48 : 72, weight: .semibold))
+                            .foregroundStyle(page.tint.gradient)
+                            .accessibilityHidden(true)
+                    }
+                    Text(page.title)
+                        .font(.largeTitle.bold())
+                        .multilineTextAlignment(.center)
+                        .accessibilityAddTraits(.isHeader)
+                        .accessibilityFocused($focusedTitle, equals: index)
+                    Text(page.text)
+                        .font(.body)
+                        .foregroundStyle(.secondary)
+                        .multilineTextAlignment(.center)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .frame(maxWidth: 460)
+                    if !page.chips.isEmpty {
+                        ViewThatFits(in: .horizontal) {
+                            HStack(spacing: 8) {
+                                ForEach(page.chips, id: \.self) { chip in
+                                    Text(verbatim: chip)
+                                        .font(.caption.weight(.bold))
+                                        .padding(.horizontal, 10)
+                                        .padding(.vertical, 6)
+                                        .background(Capsule().fill(Color.secondary.opacity(0.15)))
+                                }
+                            }
+                            Text(verbatim: page.chips.joined(separator: " · "))
+                                .font(.caption.weight(.bold))
+                                .foregroundStyle(.secondary)
+                                .multilineTextAlignment(.center)
+                        }
+                        .accessibilityElement(children: .combine)
+                    }
+                }
+                .padding(.horizontal, 28)
+                .padding(.vertical, 24)
+                .frame(maxWidth: .infinity, minHeight: proxy.size.height)
+            }
+            .scrollBounceBehavior(.basedOnSize)
+            .scrollIndicators(.automatic)
+        }
+    }
+
+    private func go(to index: Int) {
+        let target = min(max(index, 0), pages.count - 1)
+        guard target != step else { return }
+        withAnimation(reduceMotion ? nil : .smooth(duration: 0.35)) { step = target }
     }
 
     private func advance() {
-        if step < pages.count - 1 {
-            step += 1
-        } else {
+        if isLastPage {
             finish()
+        } else {
+            go(to: step + 1)
         }
     }
 
