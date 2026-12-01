@@ -81,6 +81,10 @@ struct ChunkyApp: App {
                             )
                         }
                         #endif
+                        // A comic tapped in Spotlight: the library opens it once it's loaded.
+                        .onContinueUserActivity(SpotlightIndexer.openActivityType) { activity in
+                            SpotlightOpenRequest.shared.comicID = SpotlightIndexer.comicID(from: activity)
+                        }
                         // An opaque overlay on top doesn't stop tvOS's remote focus from
                         // reaching this underneath it — has to be disabled explicitly.
                         .disabled(lock.isLocked)
