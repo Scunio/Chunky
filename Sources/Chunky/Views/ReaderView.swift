@@ -436,7 +436,7 @@ struct ReaderContentView: View {
         withTransaction(transaction) { currentPage = index }
     }
 
-    private var readerBackground: Color {
+    var readerBackground: Color {
         (PageBackground(rawValue: pageBackgroundRawValue) ?? .black).color(systemIsDark: colorScheme == .dark)
     }
 

@@ -65,7 +65,7 @@ extension ReaderContentView {
                     #endif
                     .accessibilityHint(Text("Vai a pagina"))
                     pageSlider(provider: provider)
-                    if isDoublePageAllowed {
+                    if isDoublePageAllowed && !isLayoutButtonInHeader {
                         // Cycles single → double → automatic page.
                         Button(action: cyclePageLayoutMode) {
                             Image(systemName: pageLayoutModeIconName)
@@ -82,20 +82,22 @@ extension ReaderContentView {
                     }
                 }
                 .foregroundColor(chromeForeground)
-                .padding(.horizontal, 10)
                 #if os(iOS)
+                // A floating capsule over the page, above the home indicator, like the system
+                // players: no bar across the whole width.
+                .padding(.leading, 14)
+                .padding(.trailing, isDoublePageAllowed && !isLayoutButtonInHeader ? 4 : 18)
+                .readerGlassCapsule()
+                .frame(maxWidth: 560)
+                .padding(.horizontal, 16)
                 // Same landscape insets as the header (see `PlatformSafeArea.leftInset`).
                 .padding(.leading, PlatformSafeArea.leftInset)
                 .padding(.trailing, PlatformSafeArea.rightInset)
-                // Extra padding, equal to the home indicator's height, keeps the content clear
-                // of it while the background reaches the true bottom edge; split top/bottom on iPad,
-                // where piling it all on the bottom left the content visibly off-center
-                // (iPhone's smaller inset didn't show that, so it keeps the old padding).
-                .padding(.top, 4 + (UIDevice.current.userInterfaceIdiom == .pad ? PlatformSafeArea.bottomInset / 2 : 0))
-                .padding(.bottom, 4 + (UIDevice.current.userInterfaceIdiom == .pad ? PlatformSafeArea.bottomInset / 2 : PlatformSafeArea.bottomInset))
+                .padding(.top, 4)
+                .padding(.bottom, max(PlatformSafeArea.bottomInset, 12) + 4)
                 .frame(maxWidth: .infinity)
-                .background(chromeBackground)
                 #elseif os(macOS)
+                .padding(.horizontal, 10)
                 // Floating HUD over the page (see `controlsChrome`), not an edge-to-edge bar.
                 .padding(.vertical, 4)
                 .padding(.horizontal, 4)
@@ -112,6 +114,7 @@ extension ReaderContentView {
                 .padding(.horizontal, 24)
                 .padding(.bottom, 16)
                 #else
+                .padding(.horizontal, 10)
                 .padding(.vertical, 4)
                 .frame(maxWidth: .infinity)
                 .background(chromeBackground)
@@ -128,6 +131,16 @@ extension ReaderContentView {
                 #endif
             }
         }
+    }
+
+    /// iPad (regular width) has the layout button in the header's capsule with the other
+    /// reading actions; iPhone keeps it next to the slider.
+    var isLayoutButtonInHeader: Bool {
+        #if os(iOS)
+        horizontalSizeClass != .compact
+        #else
+        false
+        #endif
     }
 
     /// VoiceOver value for the tvOS layout-cycle button (the icon alone says nothing).
@@ -178,7 +191,9 @@ extension ReaderContentView {
             Circle()
                 .fill(Color.white)
                 .frame(width: 14, height: 14)
-                .shadow(radius: 1)
+                // An edge of its own: on the light glass a plain white dot all but disappeared.
+                .overlay(Circle().strokeBorder(Color.black.opacity(0.15), lineWidth: 0.5))
+                .shadow(color: .black.opacity(0.3), radius: 2)
                 .position(x: thumbX, y: proxy.size.height / 2)
                 .allowsHitTesting(false)
 

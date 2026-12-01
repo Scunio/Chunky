@@ -160,16 +160,38 @@ extension ReaderContentView {
             Button(action: exitReader) {
                 HStack(spacing: 4) {
                     Image(systemName: "chevron.left")
+                        #if os(iOS)
+                        .font(.body.weight(.semibold))
+                        #endif
+                    #if os(iOS)
+                    // iPhone: the chevron alone, like the system's own back buttons in iOS 26
+                    // (the title in the middle needs the room). VoiceOver still says "Libreria".
+                    if horizontalSizeClass != .compact {
+                        Text("Libreria")
+                            .lineLimit(1)
+                            .fixedSize()
+                    }
+                    #else
                     Text("Libreria")
                         .lineLimit(1)
                         .fixedSize()
+                    #endif
                 }
                 .frame(minHeight: 44)
+                #if os(iOS)
+                .frame(minWidth: 44)
+                .padding(.horizontal, horizontalSizeClass == .compact ? 0 : 10)
+                .contentShape(Capsule())
+                #endif
                 #if os(tvOS)
                 // No custom background — see `readerTVIconChip()`.
                 .padding(.horizontal, 20)
                 #endif
             }
+            #if os(iOS)
+            .accessibilityLabel(Text("Libreria"))
+            .readerGlassCapsule(interactive: true)
+            #endif
             #if os(tvOS)
             // The explicit landing target for `readerFocus = .libreria` — Up from the page
             // lands here deterministically instead of relying on the system's default-focus
@@ -178,24 +200,12 @@ extension ReaderContentView {
             .onMoveCommand(perform: handleHeaderMoveCommand)
             #endif
             #endif
-            // Crop: opens the panel selection (an area is always selected, there's no
-            // separate "share the whole page" button). Not on tvOS: the selection is
-            // adjusted by dragging, and there's no drag gesture there (no touch/trackpad).
-            #if !os(tvOS)
+            // The panel selection and the search moved to the trailing capsule on iOS (see
+            // `expandedTrailingActions`), so the leading side is only the way back.
+            #if os(macOS)
             Button(action: { isPanelSelectionPresented = true }) {
                 Image(systemName: "ellipsis.bubble").frame(width: 44, height: 44)
             }
-            #endif
-            // Search the pages' text (OCR, or the text layer if the file is a native PDF).
-            // On iPhone in compact width the icon doesn't appear here: a third icon on the
-            // left would leave the title very little room, so it lives in the "..." menu
-            // like the other actions that don't fit there (same choice as
-            // `headerTrailingActions`).
-            #if os(iOS)
-            if horizontalSizeClass != .compact {
-                findButton
-            }
-            #elseif os(macOS)
             findButton
             #endif
             // Not on tvOS: trimmed from the header along with Novità/Ora-in-lettura/Account
@@ -267,6 +277,68 @@ extension ReaderContentView {
         .buttonStyle(.automatic)
         .padding(.horizontal, 80)
         .frame(maxWidth: .infinity)
+        .transition(.move(edge: .top).combined(with: .opacity))
+        #elseif os(iOS)
+        // Floating capsules over the page, no bar: the way back on the left, the title in the
+        // middle, the actions on the right. The empty space between them lets touches through
+        // to the page.
+        ReaderGlassGroup {
+            HStack(spacing: 8) {
+                headerLeadingActions
+                    .background(GeometryReader { proxy in
+                        Color.clear.preference(key: HeaderLeadingWidthKey.self, value: proxy.size.width)
+                    })
+                    // Same width reserved on both sides (see `HeaderLeadingWidthKey`), so the
+                    // title sits on the screen's center.
+                    .frame(minWidth: max(headerLeadingWidth, headerTrailingWidth), alignment: .leading)
+                Spacer(minLength: 0)
+                // Comic info (go-to-page/favorites/reading direction) also on a long press
+                // on the title, as before.
+                Text(comic.title ?? "")
+                    .font(.footnote.weight(.semibold))
+                    .lineLimit(1)
+                    .padding(.horizontal, 14)
+                    .frame(minHeight: 32)
+                    .readerGlassCapsule()
+                    .onLongPressGesture { isInfoPresented = true }
+                    .accessibilityAddTraits(.isButton)
+                    .accessibilityHint(Text("Info fumetto"))
+                    .accessibilityAction { isInfoPresented = true }
+                    .layoutPriority(-1)
+                Spacer(minLength: 0)
+                headerTrailingActions
+                    .background(GeometryReader { proxy in
+                        Color.clear.preference(key: HeaderTrailingWidthKey.self, value: proxy.size.width)
+                    })
+                    .frame(minWidth: max(headerLeadingWidth, headerTrailingWidth), alignment: .trailing)
+            }
+        }
+        .onPreferenceChange(HeaderLeadingWidthKey.self) { headerLeadingWidth = $0 }
+        .onPreferenceChange(HeaderTrailingWidthKey.self) { headerTrailingWidth = $0 }
+        .foregroundColor(chromeForeground)
+        .padding(.horizontal, 12)
+        // Landscape iPhone: clear of the notch / Dynamic Island and the rounded corners
+        // (the host reports no safe area — see `PlatformSafeArea.leftInset`).
+        .padding(.leading, PlatformSafeArea.leftInset)
+        .padding(.trailing, PlatformSafeArea.rightInset)
+        // The host reports no safe area (see `StatusBarControllingHost`): the capsules go just
+        // under the status bar.
+        .padding(.top, PlatformSafeArea.statusBarHeight + 2)
+        .padding(.bottom, 4)
+        .frame(maxWidth: .infinity)
+        // A soft fade behind the status bar and the capsules, so the clock and the battery stay
+        // readable over a busy page, as the bar behind them used to do. Not hit-testable.
+        .background(alignment: .top) {
+            LinearGradient(
+                colors: [readerBackground.opacity(0.55), readerBackground.opacity(0)],
+                startPoint: .top,
+                endPoint: .bottom
+            )
+            .allowsHitTesting(false)
+        }
+        // The glass follows the scheme: the one matching "Page background", like the text.
+        .environment(\.colorScheme, isBackgroundDark ? .dark : .light)
+        .buttonStyle(PlainButtonStyle())
         .transition(.move(edge: .top).combined(with: .opacity))
         #else
         HStack(spacing: 4) {
@@ -342,24 +414,26 @@ extension ReaderContentView {
     /// spreading them apart with large gaps instead of keeping them clustered together.
     private var expandedTrailingActions: some View {
         HStack(spacing: tvOSHeaderIconSpacing) {
-            // Not on tvOS: Novità/Ora-in-lettura/Account all duplicate a destination already
-            // reachable from the tab bar (see `headerLeadingActions`'s note on trimming search
-            // for the same reason) — the header is left with just the page-layout cycle below.
-            #if !os(tvOS)
-            newComicsButton
-            nowReadingButton
-            Button(action: { isAccountsPresented = true }) {
-                Image(systemName: "cloud")
-                    .frame(width: 44, height: 44)
-            }
-            #endif
             #if os(iOS)
-            // Same reason as the iPhone menu: direction and the other per-comic actions in
-            // `ComicInfoSheet` were only behind a long press on the title.
+            // iPad: the reading actions, in one capsule. Novità/Ora in lettura/Account left
+            // the reader: they're library destinations, one tap away behind "Libreria".
+            panelSelectionButton
+            findButton
+            if isDoublePageAllowed {
+                Button(action: cyclePageLayoutMode) {
+                    Image(systemName: pageLayoutModeIconName).frame(width: 44, height: 44)
+                }
+                .accessibilityLabel(Text("Layout pagine"))
+                .accessibilityValue(Text(pageLayoutModeAccessibilityValue))
+            }
             Button(action: { isInfoPresented = true }) {
                 Image(systemName: "info.circle").frame(width: 44, height: 44)
             }
             .accessibilityLabel(Text("Info fumetto"))
+            Button(action: openTools) {
+                Image(systemName: "wrench.and.screwdriver").frame(width: 44, height: 44)
+            }
+            .accessibilityLabel(Text("Strumenti"))
             #endif
             // Moved up from the footer on tvOS (see `footer`): the footer there has no
             // interactive controls left, only an informational page label and progress bar.
@@ -384,14 +458,19 @@ extension ReaderContentView {
                 .accessibilityValue(Text(pageLayoutModeAccessibilityValue))
             }
             #endif
-            // Tools opens Settings/Parental Lock/Colors, none of which exist on tvOS in v1.
-            #if !os(tvOS)
-            Button(action: openTools) {
-                Image(systemName: "wrench.and.screwdriver").frame(width: 44, height: 44)
-            }
-            #endif
         }
     }
+
+    #if os(iOS)
+    /// Crop: opens the panel selection (an area is always selected, there's no separate
+    /// "share the whole page" button).
+    private var panelSelectionButton: some View {
+        Button(action: { isPanelSelectionPresented = true }) {
+            Image(systemName: "ellipsis.bubble").frame(width: 44, height: 44)
+        }
+        .accessibilityLabel(Text("Condividi vignetta"))
+    }
+    #endif
 
     /// tvOS-only: icons need more room between them at Infuse-style chip size than the
     /// 2pt iOS/macOS uses for its small unstyled 44pt icons.
@@ -411,61 +490,46 @@ extension ReaderContentView {
     @ViewBuilder
     private var headerTrailingActions: some View {
         #if os(iOS)
-        if horizontalSizeClass == .compact {
-            Menu {
-                // Reading controls first, in plain sight: the per-comic direction used to be
-                // reachable only through a long press on the title, which nobody finds.
-                Section {
-                    Toggle(isOn: mangaReadingBinding) {
-                        Label("Lettura manga", systemImage: "arrow.left")
+        Group {
+            if horizontalSizeClass == .compact {
+                HStack(spacing: 0) {
+                    panelSelectionButton
+                    Menu {
+                        // Reading controls first, in plain sight: the per-comic direction used
+                        // to be reachable only through a long press on the title.
+                        Section {
+                            Toggle(isOn: mangaReadingBinding) {
+                                Label("Lettura manga", systemImage: "arrow.left")
+                            }
+                            Toggle(isOn: $isVerticalScrollEnabled) {
+                                Label("Scorrimento verticale", systemImage: "arrow.up.and.down.text.horizontal")
+                            }
+                            Button(action: { isInfoPresented = true }) {
+                                Label("Info fumetto", systemImage: "info.circle")
+                            }
+                        }
+                        Section {
+                            Button(action: presentFind) {
+                                Label("Cerca nel testo", systemImage: "text.magnifyingglass")
+                            }
+                            Button(action: openTools) {
+                                Label("Strumenti", systemImage: "wrench.and.screwdriver")
+                            }
+                        }
+                    } label: {
+                        Image(systemName: "ellipsis")
+                            .font(.body.weight(.semibold))
+                            .frame(width: 44, height: 44)
+                            .contentShape(Rectangle())
                     }
-                    Toggle(isOn: $isVerticalScrollEnabled) {
-                        Label("Scorrimento verticale", systemImage: "arrow.up.and.down.text.horizontal")
-                    }
-                    Button(action: { isInfoPresented = true }) {
-                        Label("Info fumetto", systemImage: "info.circle")
-                    }
+                    .accessibilityLabel(Text("Altro"))
                 }
-                Button(action: presentFind) {
-                    Label("Cerca nel testo", systemImage: "text.magnifyingglass")
-                }
-                Button(action: { isNewComicsPresented = true }) {
-                    Label("Nuovi fumetti", systemImage: "envelope")
-                }
-                if lastReadComic != nil {
-                    Button(action: { isNowReadingPresented = true }) {
-                        Label("Ora in lettura", systemImage: "book")
-                    }
-                }
-                Button(action: { isAccountsPresented = true }) {
-                    Label("Account", systemImage: "cloud")
-                }
-                Button(action: openTools) {
-                    Label("Strumenti", systemImage: "wrench.and.screwdriver")
-                }
-            } label: {
-                Image(systemName: "ellipsis.circle").frame(width: 44, height: 44)
+            } else {
+                expandedTrailingActions
             }
-            .platformPopover(isPresented: $isNewComicsPresented) {
-                NewComicsView(comics: recentComics) {
-                    isNewComicsPresented = false
-                    if $0 != comic { onSwitchComic($0) }
-                } onClear: {
-                    newTrayClearedAtTimestamp = Date().timeIntervalSince1970
-                    isNewComicsPresented = false
-                }
-            }
-            .platformPopover(isPresented: $isNowReadingPresented) {
-                if let lastRead = lastReadComic {
-                    NowReadingView(comic: lastRead) {
-                        isNowReadingPresented = false
-                        if lastRead != comic { onSwitchComic(lastRead) }
-                    }
-                }
-            }
-        } else {
-            expandedTrailingActions
         }
+        .padding(.horizontal, 4)
+        .readerGlassCapsule()
         #else
         expandedTrailingActions
         #endif
@@ -482,23 +546,6 @@ extension ReaderContentView {
             .sorted { ($0.dateAdded ?? .distantPast) > ($1.dateAdded ?? .distantPast) }
     }
 
-    private var newComicsButton: some View {
-        Button(action: { isNewComicsPresented = true }) {
-            Image(systemName: "envelope")
-                .frame(width: 44, height: 44)
-        }
-        .platformPopover(isPresented: $isNewComicsPresented) {
-            NewComicsView(comics: recentComics) {
-                isNewComicsPresented = false
-                if $0 != comic { onSwitchComic($0) }
-            } onClear: {
-                newTrayClearedAtTimestamp = Date().timeIntervalSince1970
-                isNewComicsPresented = false
-            }
-        }
-    }
-
-    /// The most recently opened comic in the library, as in the button of the same name there.
     /// On for right-to-left: the checkmark in the menu shows the current direction at a glance.
     private var mangaReadingBinding: Binding<Bool> {
         Binding(
@@ -509,25 +556,10 @@ extension ReaderContentView {
         )
     }
 
+    /// The most recently opened comic in the library, as in the button of the same name there.
     private var lastReadComic: ComicEntity? {
         libraryComics
             .filter { $0.dateLastOpened != nil }
             .max { ($0.dateLastOpened ?? .distantPast) < ($1.dateLastOpened ?? .distantPast) }
-    }
-
-    @ViewBuilder
-    private var nowReadingButton: some View {
-        if let lastRead = lastReadComic {
-            Button(action: { isNowReadingPresented = true }) {
-                Image(systemName: "book")
-                    .frame(width: 44, height: 44)
-            }
-            .platformPopover(isPresented: $isNowReadingPresented) {
-                NowReadingView(comic: lastRead) {
-                    isNowReadingPresented = false
-                    if lastRead != comic { onSwitchComic(lastRead) }
-                }
-            }
-        }
     }
 }
