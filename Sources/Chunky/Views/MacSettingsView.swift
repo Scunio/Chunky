@@ -238,6 +238,8 @@ private struct ParentalLockSettingsTab: View {
 private struct LibrarySettingsTab: View {
     // Default on, matching `ChunkyApp.init` on macOS (Time Machine included by default).
     @AppStorage("includeInBackup") private var isIncludedInBackup = true
+    /// Which iCloud Drive folder the library syncs (moved here from the Accounts window).
+    @State private var isICloudFolderPresented = false
 
     var body: some View {
         Form {
@@ -259,10 +261,19 @@ private struct LibrarySettingsTab: View {
                 }
             }
             LibraryLocationSection()
+            Section {
+                Button("Cartella iCloud Drive…") { isICloudFolderPresented = true }
+            }
             ICloudStatusSections()
             RebuildLibrarySection()
         }
         .formStyle(.grouped)
+        .sheet(isPresented: $isICloudFolderPresented) {
+            NavigationStack {
+                ICloudSyncFolderView().toolbarDoneButton { isICloudFolderPresented = false }
+            }
+            .frame(minWidth: 480, minHeight: 360)
+        }
     }
 }
 

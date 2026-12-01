@@ -2,7 +2,7 @@ import SwiftUI
 import CoreData
 import UniformTypeIdentifiers
 
-private enum LibraryDisplayMode: String {
+enum LibraryDisplayMode: String {
     case grouped
     case alphabetical
 }
@@ -89,7 +89,6 @@ struct LibraryView: View {
     @State private var isDeleteAnchoredToCell = false
     @State private var isConfirmingBulkDelete = false
     @State private var collapsedGroups: Set<String> = []
-    @State private var isNowReadingPresented = false
     @State private var isNewComicsPresented = false
     @AppStorage("newTrayClearedAt") private var newTrayClearedAtTimestamp: Double = 0
     #if os(macOS)
@@ -100,11 +99,19 @@ struct LibraryView: View {
     @FocusState private var isGridFocused: Bool
     #endif
     @State private var isToolsPresented = false
-    #if os(macOS)
+    #if !os(tvOS)
     /// Info sheet opened from a comic's context menu (grid and list); it was reachable only from the reader.
     @State private var infoComic: ComicEntity?
     #endif
     @State private var isAccountsPresented = false
+    #if !os(tvOS)
+    /// Web upload, a new server, downloads: opened from the toolbar menus.
+    @State private var librarySheet: LibrarySheet?
+    #endif
+    /// The file picker is asking for a folder of images (the "+" menu), not for comics.
+    @State private var importsFolder = false
+    /// Filter by reading status (filter menu); nil = every comic.
+    @State private var statusFilter: ReadStatus?
     @State private var isNewGroupPromptPresented = false
     @State private var newGroupName = ""
     /// Only for the drag & drop visual indication: there's no other state to track, the
@@ -249,15 +256,9 @@ struct LibraryView: View {
             #if !os(tvOS)
             .toolbar {
                 #if os(iOS)
+                // Settings on the left, one tap away as before; "Annulla" there while selecting.
                 ToolbarItem(placement: .navigationBarLeading) {
                     leadingToolbarContent
-                }
-                // Its own item, outside the group below: on iPhone that group shows only its
-                // first button and folds the rest into "…", and Settings must stay one tap away.
-                if !isEditing {
-                    ToolbarItem(placement: .navigationBarTrailing) {
-                        toolsMenu
-                    }
                 }
                 // Each button must appear as a separate statement inside the ViewBuilder,
                 // not grouped into a single "some View": only this way does iOS recognize them as
@@ -283,13 +284,17 @@ struct LibraryView: View {
                             Button("Annulla", role: .cancel) { }
                         }
                     } else {
-                        addButton
-                        newComicsButton
-                        nowReadingButton
-                        favoritesFilterButton
-                        downloadedFilterButton
-                        sourcesMenu
-                        accountsLink
+                        // Three menus instead of seven loose buttons: "+" (every way of adding
+                        // comics), the filters, and "⋯" (select, view, servers, downloads).
+                        LibraryDownloadsIndicator { librarySheet = .downloads }
+                        addMenu
+                        filterMenu
+                        LibraryMoreMenu(
+                            onSelect: { isEditing = true },
+                            displayMode: $displayMode,
+                            onServers: { isAccountsPresented = true },
+                            onDownloads: { librarySheet = .downloads }
+                        )
                     }
                 }
                 #else
@@ -298,16 +303,27 @@ struct LibraryView: View {
             }
             #endif
             // No system file picker on tvOS: `isShowingFileImporter` never becomes true there
-            // (the toolbar's `addButton` and the empty state's import button are both
+            // (the toolbar's "+" menu and the empty state's import button are both
             // iOS/macOS-only — see below), so this never needs to present.
             #if !os(tvOS)
             .fileImporter(
                 isPresented: $isShowingFileImporter,
-                allowedContentTypes: UTType.comicFiles,
-                allowsMultipleSelection: true
+                allowedContentTypes: importsFolder ? [.folder] : UTType.comicFiles,
+                allowsMultipleSelection: !importsFolder
             ) { result in
-                if case .success(let urls) = result {
+                let folder = importsFolder
+                importsFolder = false
+                switch result {
+                case .success(let urls) where folder:
+                    if let url = urls.first {
+                        LibraryFolderImport.importFolder(url, viewModel: viewModel, context: context) { message in
+                            viewModel.importError = message
+                        }
+                    }
+                case .success(let urls):
                     viewModel.importFiles(urls, into: context)
+                case .failure(let error):
+                    if folder { viewModel.importError = AppLocalization.userFacingError(error) }
                 }
             }
             #endif
@@ -388,7 +404,7 @@ struct LibraryView: View {
             .sheet(isPresented: $isToolsPresented) {
                 SettingsSheet()
             }
-            #if os(macOS)
+            #if !os(tvOS)
             .sheet(item: $infoComic) { comic in
                 ComicInfoSheet(
                     comic: comic,
@@ -416,6 +432,18 @@ struct LibraryView: View {
             .sheet(isPresented: $isAccountsPresented) {
                 NavigationStack { AccountsView().toolbarDoneButton { isAccountsPresented = false } }
                     .sheetSized()
+            }
+            .sheet(item: $librarySheet) { sheet in
+                switch sheet {
+                case .webUpload:
+                    NavigationStack { LocalUploadView().toolbarDoneButton { librarySheet = nil } }
+                        .sheetSized()
+                case .addServer(let kind):
+                    AddAccountView(initialKind: kind)
+                case .downloads:
+                    NavigationStack { DownloadsView().toolbarDoneButton { librarySheet = nil } }
+                        .sheetSized()
+                }
             }
             #endif
             #if os(macOS)
@@ -486,10 +514,7 @@ struct LibraryView: View {
                 selectedIDs.removeAll()
             }
         } else {
-            HStack(spacing: 16) {
-                Button("Modifica") { isEditing = true }
-                displayModeButton
-            }
+            toolsMenu
         }
     }
 
@@ -536,10 +561,11 @@ struct LibraryView: View {
             }
         }
         ToolbarItem { sourcesMenu.help("Sorgenti e filtri") }
-        ToolbarItem { addButton.help("Importa fumetti…") }
-        ToolbarItem { newComicsButton.help("Novità") }
-        ToolbarItem { nowReadingButton.help("Ora in lettura") }
-        ToolbarItem { accountsLink.help("Account") }
+        ToolbarItem { LibraryDownloadsIndicator { librarySheet = .downloads }.help("Download in corso") }
+        ToolbarItem { addMenu.help("Aggiungi fumetti o un server") }
+        // The sidebar has "In lettura"; recently added comics keep their popover here.
+        ToolbarItem { newComicsButton.help("Aggiunti di recente") }
+        ToolbarItem { accountsLink.help("Server e account") }
     }
 
     /// Click on a cover: plain click selects only it, ⌘-click toggles it in the selection,
@@ -590,7 +616,7 @@ struct LibraryView: View {
             // (narrow window on Mac, or iPhone in landscape), an icon without text doesn't
             // explain what it does. Label shows only the icon in the normal toolbar and icon+text
             // when collapsed into a menu.
-            Label("Account", systemImage: "cloud")
+            Label("Server e account", systemImage: "server.rack")
         }
     }
 
@@ -695,55 +721,16 @@ struct LibraryView: View {
         try? context.save()
     }
 
-    /// Opens the system picker (Files on iOS, NSOpenPanel on Mac) to import comics —
-    /// otherwise reachable only via ⌘O on Mac or from the library's empty state, so
-    /// invisible once the library already has something in it.
-    private var addButton: some View {
-        Button(action: { isShowingFileImporter = true }) {
-            Label("Aggiungi", systemImage: "plus")
-        }
-    }
-
-    /// Text, not an icon: toggles between the view grouped by series and A-Z.
-    private var displayModeButton: some View {
-        Button(displayMode == .grouped ? "Raggruppato" : "A-Z") {
-            displayMode = displayMode == .grouped ? .alphabetical : .grouped
-        }
-    }
-
-    /// The most recently opened comic, if there's at least one: feeds the "Now Reading" popover.
-    private var lastReadComic: ComicEntity? {
-        comics
-            .filter { $0.dateLastOpened != nil }
-            .max { ($0.dateLastOpened ?? .distantPast) < ($1.dateLastOpened ?? .distantPast) }
-    }
-
-    @ViewBuilder
-    private var nowReadingButton: some View {
-        if let comic = lastReadComic {
-            Button(action: { isNowReadingPresented = true }) {
-                Label("Ora in lettura", systemImage: "book")
-            }
-            .platformPopover(isPresented: $isNowReadingPresented) {
-                NowReadingView(comic: comic) {
-                    isNowReadingPresented = false
-                    openComic(comic)
-                }
-            }
-        }
-    }
-
-    #if os(iOS)
-    // Mac gets this for free from the sidebar's `.favorites` row; tvOS gets its own "Preferiti"
-    // tab (`TVRootTabView`) passing `selection: .favorites` directly. Only iOS has neither, so
-    // this toggles the same `effectiveSelection` machinery directly from the toolbar.
-    @ViewBuilder
-    private var favoritesFilterButton: some View {
-        if isFavoritesOnly || comics.contains(where: \.isFavorite) {
-            Button(action: { isFavoritesOnly.toggle() }) {
-                Label("Preferiti", systemImage: isFavoritesOnly ? "star.fill" : "star")
-            }
-        }
+    #if !os(tvOS)
+    /// "+": every way of bringing comics in — Files (NSOpenPanel on Mac), a browser on the same
+    /// Wi-Fi, a folder of images — and connecting a server.
+    private var addMenu: some View {
+        LibraryAddMenu(
+            onImportFiles: { importsFolder = false; isShowingFileImporter = true },
+            onImportFolder: { importsFolder = true; isShowingFileImporter = true },
+            onWebUpload: { librarySheet = .webUpload },
+            onAddServer: { librarySheet = .addServer($0) }
+        )
     }
     #endif
 
@@ -831,47 +818,78 @@ struct LibraryView: View {
     private var sourcesMenu: some View {
         if !accounts.isEmpty || includeRemoteInAll || isDownloadedOnly || hasDeviceAndICloudComics || showsProtectedFilter {
             Menu {
-                #if os(iOS)
-                if usesSourceMenuPicker {
-                    Picker("Sorgente", selection: iOSSourceBinding) {
-                        Label("Libreria", systemImage: "books.vertical").tag(LibrarySelection?.none)
-                        Label("iCloud Drive", systemImage: "icloud").tag(LibrarySelection?.some(.source(nil)))
-                        if comics.contains(where: \.isStoredOnDevice) {
-                            Label("Su questo dispositivo", systemImage: "internaldrive").tag(LibrarySelection?.some(.device))
-                        }
-                        if showsProtectedFilter {
-                            Label("Protetti", systemImage: "lock").tag(LibrarySelection?.some(.protected))
-                        }
-                        ForEach(accounts) { account in
-                            Label(account.name ?? "Account", systemImage: account.kind.systemImage)
-                                .tag(LibrarySelection?.some(.source(account.id)))
-                        }
-                    }
-                    .pickerStyle(.inline)
-                }
-                #endif
-                if !accounts.isEmpty || includeRemoteInAll {
-                    Toggle(isOn: $includeRemoteInAll) {
-                        Label("Mostra gli account in «Tutti i fumetti»", systemImage: "externaldrive.connected.to.line.below")
-                    }
-                }
-                #if os(macOS)
-                Toggle(isOn: $isDownloadedOnly) {
-                    Label("Solo scaricati", systemImage: "arrow.down.circle")
-                }
-                #endif
-                if folderGroupableAccount != nil {
-                    Picker("Raggruppa per", selection: $groupsRemoteByFolder) {
-                        Text("Cartella").tag(true)
-                        Text("Serie").tag(false)
-                    }
-                }
+                sourcesMenuContent
             } label: {
                 Label("Sorgenti e filtri", systemImage: "line.3.horizontal.decrease.circle")
             }
             .accessibilityIdentifier("library.sourcesMenu")
         }
     }
+
+    /// Source picker (iPhone) and source options: in the Mac's "Sorgenti e filtri" menu and at
+    /// the top of the iPhone/iPad filter menu.
+    @ViewBuilder
+    private var sourcesMenuContent: some View {
+        #if os(iOS)
+        if usesSourceMenuPicker {
+            Picker("Sorgente", selection: iOSSourceBinding) {
+                Label("Libreria", systemImage: "books.vertical").tag(LibrarySelection?.none)
+                Label("iCloud Drive", systemImage: "icloud").tag(LibrarySelection?.some(.source(nil)))
+                if comics.contains(where: \.isStoredOnDevice) {
+                    Label("Su questo dispositivo", systemImage: "internaldrive").tag(LibrarySelection?.some(.device))
+                }
+                if showsProtectedFilter {
+                    Label("Protetti", systemImage: "lock").tag(LibrarySelection?.some(.protected))
+                }
+                ForEach(accounts) { account in
+                    Label(account.name ?? "Account", systemImage: account.kind.systemImage)
+                        .tag(LibrarySelection?.some(.source(account.id)))
+                }
+            }
+            .pickerStyle(.inline)
+        }
+        #endif
+        if !accounts.isEmpty || includeRemoteInAll {
+            Toggle(isOn: $includeRemoteInAll) {
+                Label("Mostra gli account in «Tutti i fumetti»", systemImage: "externaldrive.connected.to.line.below")
+            }
+        }
+        #if os(macOS)
+        Toggle(isOn: $isDownloadedOnly) {
+            Label("Solo scaricati", systemImage: "arrow.down.circle")
+        }
+        #endif
+        if folderGroupableAccount != nil {
+            Picker("Raggruppa per", selection: $groupsRemoteByFolder) {
+                Text("Cartella").tag(true)
+                Text("Serie").tag(false)
+            }
+        }
+    }
+
+    #if os(iOS)
+    private var isFilterActive: Bool {
+        isFavoritesOnly || isDownloadedOnly || statusFilter != nil || iOSSourceSelection != nil
+    }
+
+    private var filterMenu: some View {
+        LibraryFilterMenu(
+            favoritesOnly: $isFavoritesOnly,
+            showsFavorites: isFavoritesOnly || comics.contains(where: \.isFavorite),
+            downloadedOnly: $isDownloadedOnly,
+            showsDownloaded: isDownloadedOnly || comics.contains(where: \.isRemotePlaceholder),
+            status: $statusFilter,
+            isActive: isFilterActive,
+            onClear: {
+                isFavoritesOnly = false
+                isDownloadedOnly = false
+                statusFilter = nil
+                iOSSourceSelection = nil
+            },
+            sources: { sourcesMenuContent }
+        )
+    }
+    #endif
 
     /// "Protetti" appears only after the unlock (see `LibrarySelection.protected`).
     private var showsProtectedFilter: Bool {
@@ -906,21 +924,13 @@ struct LibraryView: View {
     }
     #endif
 
-    /// Mostra solo i fumetti presenti sul device (niente segnaposto remoti).
-    @ViewBuilder
-    private var downloadedFilterButton: some View {
-        if isDownloadedOnly || comics.contains(where: \.isRemotePlaceholder) {
-            Button(action: { isDownloadedOnly.toggle() }) {
-                Label("Scaricati", systemImage: isDownloadedOnly ? "arrow.down.circle.fill" : "arrow.down.circle")
-            }
-            .help("Mostra solo i fumetti scaricati su questo dispositivo")
-        }
-    }
-
     private var filteredComics: [ComicEntity] {
         var result = LibrarySources.filter(Array(comics), selection: effectiveSelection, includeRemoteInAll: includeRemoteInAll)
         if isDownloadedOnly {
             result = result.filter { !$0.isRemotePlaceholder }
+        }
+        if let statusFilter {
+            result = result.filter { readStatus(for: $0) == statusFilter }
         }
         guard !searchText.isEmpty else { return result }
         return result.filter { comic in
@@ -981,6 +991,13 @@ struct LibraryView: View {
                    let current = ContinueReadingCard.featured(in: filtered) {
                     ContinueReadingCard(comic: current) { openComic(current) }
                         .padding(.horizontal, gridHorizontalPadding)
+                }
+                // What came in during the last week, in its own row (it used to be a "Novità"
+                // popover behind an envelope icon). Not when it would just repeat the whole
+                // library below it.
+                if effectiveSelection == .all, searchText.isEmpty, !isEditing,
+                   !recentComics.isEmpty, recentComics.count < filtered.count {
+                    recentRow(names: names)
                 }
                 #endif
                 switch displayMode {
@@ -1137,6 +1154,32 @@ struct LibraryView: View {
     }
     #endif
 
+    #if os(iOS)
+    private func recentRow(names: [String]) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack {
+                Text("AGGIUNTI DI RECENTE")
+                    .font(.subheadline.bold())
+                Spacer()
+                // Same "seen" mark the Mac popover's "Cancella" and the Apple TV row use.
+                Button("Nascondi") { newTrayClearedAtTimestamp = Date().timeIntervalSince1970 }
+                    .font(.subheadline)
+            }
+            .padding(.horizontal, gridHorizontalPadding)
+            ScrollView(.horizontal, showsIndicators: false) {
+                LazyHStack(alignment: .top, spacing: 12) {
+                    ForEach(Array(recentComics.prefix(12))) { comic in
+                        cell(for: comic, names: names)
+                            .frame(width: 110)
+                    }
+                }
+                .padding(.horizontal, gridHorizontalPadding)
+            }
+        }
+        .accessibilityIdentifier("library.recentRow")
+    }
+    #endif
+
     /// Comics imported in the last 7 days and not yet "unmarked" with Clear: feed
     /// the "New" popover, not a fixed section in the library.
     private var recentComics: [ComicEntity] {
@@ -1151,7 +1194,7 @@ struct LibraryView: View {
     /// Always visible, even without new comics.
     private var newComicsButton: some View {
         Button(action: { isNewComicsPresented = true }) {
-            Label("Novità", systemImage: "envelope")
+            Label("Aggiunti di recente", systemImage: "sparkles")
         }
         .platformPopover(isPresented: $isNewComicsPresented) {
             NewComicsView(comics: recentComics) {
@@ -1310,7 +1353,7 @@ struct LibraryView: View {
             onConfirmDelete: confirmDeleteComic,
             onAssignGroup: { assignGroup($0, to: comic) },
             onShowInfo: {
-                #if os(macOS)
+                #if !os(tvOS)
                 infoComic = comic
                 #endif
             }
@@ -1411,8 +1454,10 @@ struct LibraryView: View {
             isToolsPresented = false
             isAccountsPresented = false
             isShowingFileImporter = false
-            isNowReadingPresented = false
             isNewComicsPresented = false
+            #if !os(tvOS)
+            librarySheet = nil
+            #endif
             isNewGroupPromptPresented = false
             isConfirmingBulkDelete = false
             comicToDelete = nil
@@ -1682,7 +1727,12 @@ private struct ComicCell: View {
     private var cellMenu: some View {
             if !isEditing {
                 Button(action: onOpen) {
-                    Label("Apri", systemImage: "book")
+                    // A comic in progress says where it picks up.
+                    if readStatus(for: comic) == .reading {
+                        Label("Continua da pagina \(Int(comic.lastReadPage) + 1)", systemImage: "book")
+                    } else {
+                        Label("Apri", systemImage: "book")
+                    }
                 }
                 Button(action: toggleFavorite) {
                     Label(comic.isFavorite ? "Rimuovi dai preferiti" : "Aggiungi ai preferiti",
@@ -1711,22 +1761,32 @@ private struct ComicCell: View {
                 // iOS/macOS only, needs a multi-select mode tvOS doesn't have): no "new group"
                 // text entry here, just auto-derive or an existing name, reachable from any
                 // single comic's own context menu regardless of platform.
-                Menu("Assegna a gruppo") {
+                Menu {
                     Button("Automatico") { onAssignGroup(nil) }
                     ForEach(existingGroupNames, id: \.self) { name in
                         Button(name) { onAssignGroup(name) }
                     }
+                } label: {
+                    Label("Assegna a gruppo", systemImage: "rectangle.stack")
                 }
                 Button(action: onToggleProtection) {
                     Label(isProtected ? "Rimuovi protezione" : "Proteggi con codice",
                           systemImage: isProtected ? "lock.open" : "lock")
                 }
-                #if os(macOS)
+                #if !os(tvOS)
                 if let onShowInfo {
                     Button(action: onShowInfo) {
-                        Label("Informazioni", systemImage: "info.circle")
+                        Label("Info fumetto", systemImage: "info.circle")
                     }
                 }
+                // The file itself, to AirDrop or save elsewhere: only once it's on this device.
+                if !comic.isRemotePlaceholder, !isPendingDownload, !isProtected {
+                    ShareLink(item: comic.fileURL) {
+                        Label("Condividi file", systemImage: "square.and.arrow.up")
+                    }
+                }
+                #endif
+                #if os(macOS)
                 Button(action: revealInFinder) {
                     Label("Mostra nel Finder", systemImage: "folder")
                 }

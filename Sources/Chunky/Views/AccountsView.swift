@@ -69,13 +69,9 @@ struct AccountsView: View {
     @Environment(\.dismiss) private var dismiss
 
     /// No system file picker on tvOS, so folder-based import has nothing to open there.
-    private var folderConversionAvailable: Bool {
-        #if os(tvOS)
-        false
-        #else
-        true
-        #endif
-    }
+    /// Moved to the library's "+" menu on iPhone, iPad and Mac (with the other ways of adding
+    /// comics); no file picker on tvOS. Kept as a flag so the tvOS/iOS list code stays shared.
+    private var folderConversionAvailable: Bool { false }
 
     /// Scorciatoie al selettore file — non connessioni dirette. Solo voci per app
     /// con File Provider; niente protocolli non parlati (FTP/SFTP, AFP).
@@ -144,11 +140,11 @@ struct AccountsView: View {
         tvOSAccountList
         #elseif os(macOS)
         macAccountForm
-            .navigationTitle("Account")
+            .navigationTitle("Server e account")
             .frame(minWidth: 520, idealWidth: 560, minHeight: 420)
         #else
         accountList
-            .navigationTitle("Account")
+            .navigationTitle("Server e account")
             #if os(iOS)
             .navigationBarTitleDisplayMode(.inline)
             #endif
@@ -171,18 +167,6 @@ struct AccountsView: View {
     /// account — the screen's main action — had no entry point at all.
     private var macAccountForm: some View {
         Form {
-            Section {
-                NavigationLink(destination: DownloadsView()) {
-                    macRow(Text("Download"), systemImage: "arrow.down.circle", tint: .blue)
-                }
-                NavigationLink(destination: LocalUploadView()) {
-                    macRow(Text("Web"), systemImage: "globe", tint: .teal, subtitle: AppLocalization.localizedString("Carica fumetti da un browser", comment: "Web upload row subtitle"))
-                }
-                NavigationLink(destination: ICloudSyncFolderView()) {
-                    macRow(Text("iCloud Drive"), systemImage: "icloud", tint: .cyan)
-                }
-            }
-
             Section(header: Text("I tuoi account")) {
                 ForEach(accounts) { account in
                     let status = accountStatus(for: account)
@@ -203,20 +187,8 @@ struct AccountsView: View {
                 macAddAccountMenu
             }
 
-            Section(
-                header: Text("Strumenti"),
-                footer: Text("Utile per una serie di pagine scansionate come immagini separate: verranno unite in un unico fumetto CBZ.")
-            ) {
-                Button(action: { activeImporter = .folder }) {
-                    macRow(Text("Crea fumetto da cartella di immagini"), systemImage: "photo.stack", tint: .orange)
-                }
-                .buttonStyle(.plain)
-                if let folderConversionError {
-                    Text(folderConversionError).foregroundColor(.red).font(.footnote)
-                }
-                if let importError = viewModel.importError {
-                    Text(importError).foregroundColor(.red).font(.footnote)
-                }
+            if let importError = viewModel.importError {
+                Text(importError).foregroundColor(.red).font(.footnote)
             }
         }
         .formStyle(.grouped)
@@ -232,6 +204,9 @@ struct AccountsView: View {
             }
             Button { activeSheet = .add(.smb) } label: {
                 Label("Nuovo account SMB", systemImage: RemoteAccountKind.smb.systemImage)
+            }
+            Button { activeSheet = .add(.komga) } label: {
+                Label("Nuovo account Komga", systemImage: RemoteAccountKind.komga.systemImage)
             }
             Divider()
             Section("Importa da file") {
@@ -280,6 +255,10 @@ struct AccountsView: View {
 
     private var accountList: some View {
         List {
+            // On iPhone/iPad these moved where they're looked for: Web upload in the library's
+            // "+" menu, Downloads in its "⋯" menu (and a toolbar indicator while running), the
+            // iCloud Drive folder in Settings. This screen is now only the servers.
+            #if os(tvOS)
             Section {
                 NavigationLink(destination: DownloadsView()) {
                     rowLabel("Download", systemImage: "arrow.down.circle")
@@ -287,14 +266,8 @@ struct AccountsView: View {
                 NavigationLink(destination: LocalUploadView()) {
                     rowLabel("Web", systemImage: "globe")
                 }
-                // No ubiquity container on tvOS (see `LibraryStorage.isICloudAvailable`), so
-                // this screen would always show as permanently unavailable there.
-                #if !os(tvOS)
-                NavigationLink(destination: ICloudSyncFolderView()) {
-                    rowLabel("iCloud Drive", systemImage: "icloud")
-                }
-                #endif
             }
+            #endif
 
             if !accounts.isEmpty {
                 Section(header: Text("I tuoi account")) {
@@ -334,6 +307,11 @@ struct AccountsView: View {
 
                     Button(action: { activeSheet = .add(.smb) }) {
                         rowLabel("Nuovo account SMB", systemImage: RemoteAccountKind.smb.systemImage)
+                    }
+                    .foregroundColor(.primary)
+
+                    Button(action: { activeSheet = .add(.komga) }) {
+                        rowLabel("Nuovo account Komga", systemImage: RemoteAccountKind.komga.systemImage)
                     }
                     .foregroundColor(.primary)
                 }

@@ -661,3 +661,26 @@
 "Continua a leggere" = "Continue Reading";
 "Il fumetto che stai leggendo, a un tocco." = "The comic you're reading, one tap away.";
 "Apri un fumetto in Chunky e lo ritrovi qui." = "Open a comic in Chunky and you'll find it here.";
+
+"Da File" = "From Files";
+"Dal browser (stessa Wi-Fi)" = "From a Browser (Same Wi-Fi)";
+"Da cartella di immagini" = "From a Folder of Images";
+"Collega un server" = "Connect a Server";
+"NAS (SMB)" = "NAS (SMB)";
+"Tutti" = "All";
+"Rimuovi i filtri" = "Clear Filters";
+"Filtri" = "Filters";
+"Seleziona" = "Select";
+"Ordina" = "Sort";
+"Per serie" = "By Series";
+"A–Z" = "A–Z";
+"Server e account" = "Servers & Accounts";
+"Aggiunti di recente" = "Recently Added";
+"Aggiungi fumetti o un server" = "Add Comics or a Server";
+"AGGIUNTI DI RECENTE" = "RECENTLY ADDED";
+"Nascondi" = "Hide";
+"Nuovo account Komga" = "New Komga Account";
+"Cartella iCloud Drive" = "iCloud Drive Folder";
+"Cartella iCloud Drive…" = "iCloud Drive Folder…";
+"Continua da pagina %lld" = "Continue from Page %lld";
+"Condividi file" = "Share File";

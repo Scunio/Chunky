@@ -661,3 +661,26 @@
 "Continua a leggere" = "Continuer la lecture";
 "Il fumetto che stai leggendo, a un tocco." = "La BD que vous lisez, en un geste.";
 "Apri un fumetto in Chunky e lo ritrovi qui." = "Ouvrez une BD dans Chunky pour la retrouver ici.";
+
+"Da File" = "Depuis Fichiers";
+"Dal browser (stessa Wi-Fi)" = "Depuis un navigateur (même Wi-Fi)";
+"Da cartella di immagini" = "Depuis un dossier d'images";
+"Collega un server" = "Connecter un serveur";
+"NAS (SMB)" = "NAS (SMB)";
+"Tutti" = "Toutes";
+"Rimuovi i filtri" = "Effacer les filtres";
+"Filtri" = "Filtres";
+"Seleziona" = "Sélectionner";
+"Ordina" = "Trier";
+"Per serie" = "Par série";
+"A–Z" = "A–Z";
+"Server e account" = "Serveurs et comptes";
+"Aggiunti di recente" = "Ajoutées récemment";
+"Aggiungi fumetti o un server" = "Ajouter des BD ou un serveur";
+"AGGIUNTI DI RECENTE" = "AJOUTÉES RÉCEMMENT";
+"Nascondi" = "Masquer";
+"Nuovo account Komga" = "Nouveau compte Komga";
+"Cartella iCloud Drive" = "Dossier iCloud Drive";
+"Cartella iCloud Drive…" = "Dossier iCloud Drive…";
+"Continua da pagina %lld" = "Reprendre à la page %lld";
+"Condividi file" = "Partager le fichier";

@@ -1,0 +1,185 @@
+import CoreData
+import SwiftUI
+
+#if !os(tvOS)
+/// The library's three toolbar menus (iPhone/iPad; the Mac uses the add menu): every way of
+/// bringing comics in under "+", every filter under one icon, the rest under "⋯".
+/// Split out of LibraryView.swift, which is near SwiftLint's file length limit.
+
+/// Sheets opened from the library toolbar.
+enum LibrarySheet: Identifiable {
+    case webUpload
+    case addServer(RemoteAccountKind)
+    case downloads
+
+    var id: String {
+        switch self {
+        case .webUpload: "webUpload"
+        case .addServer(let kind): "addServer-\(kind.rawValue)"
+        case .downloads: "downloads"
+        }
+    }
+}
+
+/// "+": files, a browser on the same Wi-Fi, a folder of images, or a server to connect.
+struct LibraryAddMenu: View {
+    let onImportFiles: () -> Void
+    let onImportFolder: () -> Void
+    let onWebUpload: () -> Void
+    let onAddServer: (RemoteAccountKind) -> Void
+
+    var body: some View {
+        Menu {
+            Section {
+                Button(action: onImportFiles) {
+                    Label("Da File", systemImage: "folder")
+                }
+                Button(action: onWebUpload) {
+                    Label("Dal browser (stessa Wi-Fi)", systemImage: "globe")
+                }
+                Button(action: onImportFolder) {
+                    Label("Da cartella di immagini", systemImage: "photo.stack")
+                }
+            }
+            Section("Collega un server") {
+                Button { onAddServer(.smb) } label: {
+                    Label("NAS (SMB)", systemImage: RemoteAccountKind.smb.systemImage)
+                }
+                Button { onAddServer(.komga) } label: {
+                    Label("Komga", systemImage: RemoteAccountKind.komga.systemImage)
+                }
+                Button { onAddServer(.opds) } label: {
+                    Label("Calibre / Ubooquity / OPDS", systemImage: RemoteAccountKind.opds.systemImage)
+                }
+                Button { onAddServer(.webdav) } label: {
+                    Label("WebDAV", systemImage: RemoteAccountKind.webdav.systemImage)
+                }
+            }
+        } label: {
+            Label("Aggiungi", systemImage: "plus")
+        }
+        .accessibilityIdentifier("library.addMenu")
+    }
+}
+
+/// One icon for every filter, filled while any is on (as in Mail and Photos).
+struct LibraryFilterMenu<Sources: View>: View {
+    @Binding var favoritesOnly: Bool
+    let showsFavorites: Bool
+    @Binding var downloadedOnly: Bool
+    let showsDownloaded: Bool
+    @Binding var status: ReadStatus?
+    let isActive: Bool
+    let onClear: () -> Void
+    @ViewBuilder var sources: () -> Sources
+
+    var body: some View {
+        Menu {
+            sources()
+            Section {
+                Picker(selection: $status) {
+                    Text("Tutti").tag(ReadStatus?.none)
+                    ForEach(ReadStatus.allCases) { status in
+                        Text(status.label).tag(ReadStatus?.some(status))
+                    }
+                } label: {
+                    Label("Stato", systemImage: "flag")
+                }
+                .pickerStyle(.menu)
+                if showsFavorites {
+                    Toggle(isOn: $favoritesOnly) {
+                        Label("Preferiti", systemImage: "star")
+                    }
+                }
+                if showsDownloaded {
+                    Toggle(isOn: $downloadedOnly) {
+                        Label("Solo scaricati", systemImage: "arrow.down.circle")
+                    }
+                }
+            }
+            if isActive {
+                Button(role: .destructive, action: onClear) {
+                    Label("Rimuovi i filtri", systemImage: "xmark.circle")
+                }
+            }
+        } label: {
+            Label("Filtri", systemImage: isActive
+                  ? "line.3.horizontal.decrease.circle.fill"
+                  : "line.3.horizontal.decrease.circle")
+        }
+        .accessibilityIdentifier("library.filterMenu")
+    }
+}
+
+/// "⋯": select, how the library is laid out, servers and downloads.
+struct LibraryMoreMenu: View {
+    let onSelect: () -> Void
+    @Binding var displayMode: LibraryDisplayMode
+    let onServers: () -> Void
+    let onDownloads: () -> Void
+
+    var body: some View {
+        Menu {
+            Button(action: onSelect) {
+                Label("Seleziona", systemImage: "checkmark.circle")
+            }
+            Section("Vista") {
+                Picker("Ordina", selection: $displayMode) {
+                    Label("Per serie", systemImage: "rectangle.stack").tag(LibraryDisplayMode.grouped)
+                    Label("A–Z", systemImage: "textformat").tag(LibraryDisplayMode.alphabetical)
+                }
+                .pickerStyle(.inline)
+            }
+            Section {
+                Button(action: onServers) {
+                    Label("Server e account", systemImage: "server.rack")
+                }
+                Button(action: onDownloads) {
+                    Label("Download", systemImage: "arrow.down.circle")
+                }
+            }
+        } label: {
+            Label("Altro", systemImage: "ellipsis.circle")
+        }
+        .accessibilityIdentifier("library.moreMenu")
+    }
+}
+
+/// Shown in the toolbar only while something is downloading: one tap to the progress.
+struct LibraryDownloadsIndicator: View {
+    @ObservedObject var manager = DownloadManager.shared
+    let onTap: () -> Void
+
+    var body: some View {
+        if !manager.activeDownloads.isEmpty {
+            Button(action: onTap) {
+                Label("Download in corso", systemImage: "arrow.down.circle.dotted")
+                    .symbolEffect(.pulse)
+            }
+            .accessibilityValue(Text("\(manager.activeDownloads.count)"))
+        }
+    }
+}
+
+/// Turns a folder of page images into a CBZ and imports it (the "+" menu's third entry).
+enum LibraryFolderImport {
+    static func importFolder(_ folderURL: URL, viewModel: LibraryViewModel, context: NSManagedObjectContext,
+                             onError: @escaping (String) -> Void) {
+        DispatchQueue.global(qos: .userInitiated).async {
+            do {
+                let comicURL = try FolderToComicConverter.makeComic(fromFolder: folderURL)
+                DispatchQueue.main.async {
+                    viewModel.importFiles(
+                        [comicURL],
+                        into: context,
+                        cleaningTemporaryDirectories: [comicURL.deletingLastPathComponent()]
+                    )
+                }
+            } catch {
+                DispatchQueue.main.async { onError(AppLocalization.userFacingError(error)) }
+            }
+        }
+    }
+}
+
+#endif

@@ -307,6 +307,9 @@ struct SettingsView: View {
 
             Section(header: Text("Libreria e sincronizzazione")) {
                 NavigationLink("Stato iCloud", destination: ICloudStatusView())
+                // Moved here from the Accounts screen: which iCloud Drive folder the library
+                // syncs is a library setting, not a server.
+                NavigationLink("Cartella iCloud Drive", destination: ICloudSyncFolderView())
                 #if os(macOS)
                 // Without iCloud the library folder lives inside the sandbox container
                 // (~/Library/Containers/com.scunio.Chunky/...), which nobody finds on their
