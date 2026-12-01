@@ -67,16 +67,16 @@ extension ReaderContentView {
             hotCorners: isHotCornersEnabled,
             rightToLeft: comic.readingDirection == .rightToLeft,
             isZoomed: isZoomed,
-            onPrevious: {
-                // "Always advance on tap": the back zone advances too (as on iOS).
-                advancePage(isTapToPanEnabled ? 1 : -1, provider: provider, style: tapPageTurnStyle)
-            },
-            onNext: { advancePage(1, provider: provider, style: tapPageTurnStyle) },
+            // Spatial turns (left edge = leftward), unless both edges share one action: then
+            // both take it, in reading order — forward in a manga is leftward.
+            onPrevious: { advancePage(macEdgeStep(left: true), provider: provider, style: tapPageTurnStyle) },
+            onNext: { advancePage(macEdgeStep(left: false), provider: provider, style: tapPageTurnStyle) },
             onToggleControls: { toggleControls() },
             onExit: { exitReader() },
             onOpenSettings: { openTools() },
             onToggleDoublePage: { toggleDoublePageShortcut() },
             hintColor: chromeForeground,
+            sharedActionMovesLeft: edgeTapBehavior.sharedActionMovesLeft(rightToLeft: comic.readingDirection == .rightToLeft),
             onPointerMoved: { macPointerMoved(to: $0) }
         ))
         .background(ScrollSwipeMonitor { direction in
@@ -214,6 +214,15 @@ extension ReaderContentView {
         }
         macChromeIdle.hideWorkItem = work
         DispatchQueue.main.asyncAfter(deadline: .now() + Self.macChromeIdleDelay, execute: work)
+    }
+
+    /// Step for a click on the left or right edge: spatial normally, the shared action's
+    /// direction for both edges when they share one (see `EdgeTapBehavior`).
+    func macEdgeStep(left: Bool) -> Int {
+        if let sharedLeft = edgeTapBehavior.sharedActionMovesLeft(rightToLeft: comic.readingDirection == .rightToLeft) {
+            return sharedLeft ? -1 : 1
+        }
+        return left ? -1 : 1
     }
 }
 #endif

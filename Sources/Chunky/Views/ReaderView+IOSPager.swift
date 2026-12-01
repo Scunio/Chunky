@@ -78,8 +78,8 @@ extension ReaderContentView {
     /// zoom coordinators too — see `PageSpreadView.tapZoneOptions`.
     private var tapZoneOptions: PageTapZoneGeometry.Options {
         PageTapZoneGeometry.Options(
-            oneHanded: isTapToPanEnabled,
-            oneHandedReversed: false,
+            oneHanded: edgeTapBehavior.sharedAction,
+            oneHandedReversed: sharedEdgeTapMovesLeft,
             rightToLeft: comic.readingDirection == .rightToLeft,
             hotCorners: isHotCornersEnabled,
             zonesEnabled: tapPageTurnStyle != .disabled,
@@ -168,8 +168,10 @@ extension ReaderContentView {
 
     private func pageTapZonesOverlay(provider: ComicPageProvider) -> some View {
         PageTapZones(
-            oneHanded: isTapToPanEnabled,
-            oneHandedReversed: false,
+            oneHanded: edgeTapBehavior.sharedAction,
+            // The shared action is the leftward or the rightward turn depending on both the
+            // "Avanti/Indietro" choice and the reading direction (see `EdgeTapBehavior`).
+            oneHandedReversed: sharedEdgeTapMovesLeft,
             hotCorners: isHotCornersEnabled,
             zonesEnabled: tapPageTurnStyle != .disabled,
             rightToLeft: comic.readingDirection == .rightToLeft,
@@ -178,8 +180,8 @@ extension ReaderContentView {
             bottomInset: isControlsVisible ? footerHeight : 0,
             isZoomed: isZoomed
         ) {
-            // With "Avanza al tocco sui bordi" both sides advance through the unified zones
-            // (`oneHanded: isTapToPanEnabled` above), so this is only ever the back zone.
+            // The leftward turn: the left edge, or both edges when their shared action moves
+            // left (forward in a manga, back otherwise). `advancePage` is spatial.
             advancePage(-1, provider: provider, style: tapPageTurnStyle)
         } onNext: {
             advancePage(1, provider: provider, style: tapPageTurnStyle)

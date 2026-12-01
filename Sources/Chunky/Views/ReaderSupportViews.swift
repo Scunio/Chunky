@@ -631,6 +631,9 @@ struct PageClickZones: ViewModifier {
 
     /// Hint color, matching the reader chrome over the page background.
     var hintColor: Color = .white
+    /// When both edges share one action (see `EdgeTapBehavior`): true if it turns leftward.
+    /// Both hover arrows then point that way. `nil` in the standard layout.
+    var sharedActionMovesLeft: Bool?
     /// Every pointer movement over the page, for the reader's mouse-idle chrome auto-hide.
     /// Reported from here because this hover handler is the one that receives the events: a
     /// second `onContinuousHover` on an ancestor never fired (verified live).
@@ -672,10 +675,10 @@ struct PageClickZones: ViewModifier {
     @ViewBuilder
     private func hoverHint(size: CGSize) -> some View {
         HStack {
-            Image(systemName: "arrowtriangle.left")
+            Image(systemName: sharedActionMovesLeft == false ? "arrowtriangle.right" : "arrowtriangle.left")
                 .opacity(hoveredSide == .previous ? 1 : 0)
             Spacer()
-            Image(systemName: "arrowtriangle.right")
+            Image(systemName: sharedActionMovesLeft == true ? "arrowtriangle.left" : "arrowtriangle.right")
                 .opacity(hoveredSide == .next ? 1 : 0)
         }
         .font(.title2)

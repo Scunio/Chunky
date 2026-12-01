@@ -590,3 +590,10 @@
 "Solo ai nuovi" = "Seulement aux nouvelles";
 "Applicare a tutti i fumetti?" = "Appliquer à toutes les BD ?";
 "La nuova direzione vale per i fumetti che aggiungerai. Puoi usarla anche per quelli già in libreria." = "Le nouveau sens s’applique aux BD que vous ajouterez. Vous pouvez aussi l’utiliser pour celles déjà dans votre bibliothèque.";
+"Tocco sui bordi" = "Toucher les bords";
+"Clic sui bordi" = "Clic sur les bords";
+"Sinistra indietro, destra avanti" = "Gauche en arrière, droite en avant";
+"Entrambi avanti" = "Les deux en avant";
+"Entrambi indietro" = "Les deux en arrière";
+"Avanti e indietro seguono il verso di lettura, anche nei manga." = "Avant et arrière suivent le sens de lecture, mangas compris.";
+"Avanti e indietro seguono il verso di lettura: in un manga \"avanti\" è verso sinistra." = "Avant et arrière suivent le sens de lecture : dans un manga, « avant » est vers la gauche.";

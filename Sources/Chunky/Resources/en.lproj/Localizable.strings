@@ -590,3 +590,10 @@
 "Solo ai nuovi" = "New Comics Only";
 "Applicare a tutti i fumetti?" = "Apply to All Comics?";
 "La nuova direzione vale per i fumetti che aggiungerai. Puoi usarla anche per quelli già in libreria." = "The new direction applies to comics you add from now on. You can use it for the ones already in your library too.";
+"Tocco sui bordi" = "Edge Taps";
+"Clic sui bordi" = "Edge Clicks";
+"Sinistra indietro, destra avanti" = "Left Back, Right Forward";
+"Entrambi avanti" = "Both Forward";
+"Entrambi indietro" = "Both Back";
+"Avanti e indietro seguono il verso di lettura, anche nei manga." = "Forward and back follow the reading direction, manga included.";
+"Avanti e indietro seguono il verso di lettura: in un manga \"avanti\" è verso sinistra." = "Forward and back follow the reading direction: in a manga, \"forward\" is to the left.";

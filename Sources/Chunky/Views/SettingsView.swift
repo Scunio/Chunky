@@ -134,7 +134,8 @@ struct SettingsView: View {
     @AppStorage("tapPageTurnStyle") private var tapPageTurnStyle = TapPageTurnStyle.slide
     @AppStorage("swipePageTurnStyle") private var swipePageTurnStyle = TapPageTurnStyle.slide
     @AppStorage("fadeTransitionDuration") private var fadeTransitionDuration = 0.25
-    @AppStorage("tapToPanEnabled") private var isTapToPanEnabled = false
+    @AppStorage(EdgeTapBehavior.sharedActionKey) private var isTapToPanEnabled = false
+    @AppStorage(EdgeTapBehavior.goesBackKey) private var tapEdgesGoBack = false
     @AppStorage("hotCornersEnabled") private var isHotCornersEnabled = false
     @AppStorage("autoCropEnabled") private var isAutoCropEnabled = false
     @AppStorage("upscalingEnabled") private var isUpscalingEnabled = false
@@ -203,9 +204,17 @@ struct SettingsView: View {
                 #endif
             }
 
-            Section(header: Text("Navigazione")) {
-                Toggle(isOn: $isTapToPanEnabled) {
-                    infoLabel("Avanza al tocco sui bordi", subtitle: "Entrambi i bordi portano alla pagina successiva.", info: nil)
+            Section(
+                header: Text("Navigazione"),
+                footer: Text("Avanti e indietro seguono il verso di lettura, anche nei manga.")
+            ) {
+                // One choice instead of a toggle plus the old unlabelled arrow under the page
+                // number that flipped it: both edges forward, both back, or one each.
+                Picker(selection: EdgeTapBehavior.binding(sharedAction: $isTapToPanEnabled, goesBack: $tapEdgesGoBack)) {
+                    ForEach(EdgeTapBehavior.allCases) { Text($0.label).tag($0) }
+                } label: {
+                    // A plain label: a subtitle here pushed the picker's value onto its own line.
+                    Text("Tocco sui bordi")
                 }
                 .disabled(tapPageTurnStyle == .disabled)
                 Toggle(isOn: $isHotCornersEnabled) {
@@ -346,6 +355,19 @@ struct SettingsView: View {
         let version = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.0"
         let build = Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "1"
         return "\(version) (\(build))"
+    }
+}
+
+extension EdgeTapBehavior {
+    /// One picker over the two stored flags.
+    static func binding(sharedAction: Binding<Bool>, goesBack: Binding<Bool>) -> Binding<EdgeTapBehavior> {
+        Binding(
+            get: { EdgeTapBehavior(sharedAction: sharedAction.wrappedValue, goesBack: goesBack.wrappedValue) },
+            set: { behavior in
+                sharedAction.wrappedValue = behavior.sharedAction
+                goesBack.wrappedValue = behavior.goesBack
+            }
+        )
     }
 }
 

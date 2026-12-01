@@ -165,7 +165,8 @@ private struct ReadingSettingsTab: View {
 private struct NavigationSettingsTab: View {
     @AppStorage("tapPageTurnStyle") private var tapPageTurnStyle = TapPageTurnStyle.slide
     @AppStorage("swipePageTurnStyle") private var swipePageTurnStyle = TapPageTurnStyle.slide
-    @AppStorage("tapToPanEnabled") private var isTapToPanEnabled = false
+    @AppStorage(EdgeTapBehavior.sharedActionKey) private var isTapToPanEnabled = false
+    @AppStorage(EdgeTapBehavior.goesBackKey) private var tapEdgesGoBack = false
     @AppStorage("hotCornersEnabled") private var isHotCornersEnabled = false
 
     var body: some View {
@@ -173,8 +174,10 @@ private struct NavigationSettingsTab: View {
             Section(header: Text("Navigazione")) {
                 // Mac wording (click, not tap/thumb), and no "one-handed mode": a thumb
                 // affordance for phones that the Mac reader doesn't apply.
-                Toggle(isOn: $isTapToPanEnabled) {
-                    infoLabel("Avanza sempre al clic", info: "Facendo clic su un bordo qualsiasi della pagina si va sempre avanti, invece che indietro o avanti a seconda del lato.")
+                Picker(selection: EdgeTapBehavior.binding(sharedAction: $isTapToPanEnabled, goesBack: $tapEdgesGoBack)) {
+                    ForEach(EdgeTapBehavior.allCases) { Text($0.label).tag($0) }
+                } label: {
+                    infoLabel("Clic sui bordi", info: "Avanti e indietro seguono il verso di lettura: in un manga \"avanti\" è verso sinistra.", compact: true)
                 }
                 .disabled(tapPageTurnStyle == .disabled)
                 Toggle(isOn: $isHotCornersEnabled) {

@@ -161,7 +161,8 @@ struct ReaderContentView: View {
     /// `PageCollectionPager.fadeDuration`.
     @AppStorage("fadeTransitionDuration") var fadeTransitionDuration = 0.25
     @AppStorage("hotCornersEnabled") var isHotCornersEnabled = false
-    @AppStorage("tapToPanEnabled") var isTapToPanEnabled = false
+    @AppStorage(EdgeTapBehavior.sharedActionKey) var isTapToPanEnabled = false
+    @AppStorage(EdgeTapBehavior.goesBackKey) var tapEdgesGoBack = false
     @AppStorage("twoFingerBrightnessEnabled") private var isTwoFingerBrightnessEnabled = true
     /// Raised by PageView (via binding) so the pager knows whether the current page is
     /// zoomed in: with zoom active, swipe-to-change-page must be suspended, otherwise it
@@ -593,12 +594,14 @@ struct ReaderContentView: View {
                 // macOS shows the arrow only while the pointer hovers a zone (`PageClickZones`).
                 #if os(iOS)
                 if tapPageTurnStyle != .disabled {
-                    // With "Avanza al tocco sui bordi" both sides advance, so both arrows
-                    // point forward.
+                    // Each arrow points the way its edge actually turns: outwards normally,
+                    // both the same way when the edges share one action — leftward when that
+                    // action moves left (forward in a manga, or "Entrambi indietro").
+                    let sharedLeft = sharedEdgeTapMovesLeft
                     HStack {
-                        Image(systemName: isTapToPanEnabled ? "arrowtriangle.right" : "arrowtriangle.left")
+                        Image(systemName: edgeTapBehavior.sharedAction && !sharedLeft ? "arrowtriangle.right" : "arrowtriangle.left")
                         Spacer()
-                        Image(systemName: "arrowtriangle.right")
+                        Image(systemName: edgeTapBehavior.sharedAction && sharedLeft ? "arrowtriangle.left" : "arrowtriangle.right")
                     }
                     .font(.title2)
                     .foregroundColor(chromeForeground.opacity(0.35))
@@ -1457,5 +1460,18 @@ extension ReaderContentView {
             requestReview()
         }
         #endif
+    }
+}
+
+extension ReaderContentView {
+    /// What the page edges do: see `EdgeTapBehavior`.
+    var edgeTapBehavior: EdgeTapBehavior {
+        EdgeTapBehavior(sharedAction: isTapToPanEnabled, goesBack: tapEdgesGoBack)
+    }
+
+    /// With both edges sharing one action: true when it's the leftward turn. False otherwise
+    /// (including the standard layout, where it isn't used).
+    var sharedEdgeTapMovesLeft: Bool {
+        edgeTapBehavior.sharedActionMovesLeft(rightToLeft: comic.readingDirection == .rightToLeft) ?? false
     }
 }
