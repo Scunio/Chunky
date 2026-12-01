@@ -24,18 +24,26 @@ extension View {
         #endif
     }
 
-    /// The same glass on a rounded rectangle, for taller panels (the thumbnail strip).
+    /// The reader's bottom bar: a capsule, or — with the thumbnails open — a taller dark
+    /// rounded panel the capsule grows into.
     @ViewBuilder
-    func readerGlassPanel(cornerRadius: CGFloat = 24) -> some View {
-        #if compiler(>=6.2)
-        if #available(iOS 26, *) {
-            glassEffect(.regular, in: .rect(cornerRadius: cornerRadius))
+    func readerFooterGlass(expanded: Bool) -> some View {
+        if expanded {
+            #if compiler(>=6.2)
+            if #available(iOS 26, *) {
+                glassEffect(.regular.tint(.black.opacity(0.35)), in: .rect(cornerRadius: 28))
+                    .environment(\.colorScheme, .dark)
+            } else {
+                background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 28, style: .continuous))
+                    .environment(\.colorScheme, .dark)
+            }
+            #else
+            background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 28, style: .continuous))
+                .environment(\.colorScheme, .dark)
+            #endif
         } else {
-            background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: cornerRadius, style: .continuous))
+            readerGlassCapsule()
         }
-        #else
-        background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: cornerRadius, style: .continuous))
-        #endif
     }
 
     private var materialCapsule: some View {

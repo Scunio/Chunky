@@ -64,34 +64,45 @@ extension PlatformImage {
     }
 }
 
-/// One thumbnail, with its page number; highlighted when it's on screen.
+/// One thumbnail: the page number only in the grid (the strip has the counter right below).
 private struct ThumbnailCell: View {
     let page: Int
     let cache: ThumbnailCache
     let isCurrent: Bool
-    let height: CGFloat
+    let width: CGFloat
+    var showsNumber = false
+    var isBookmarked = false
 
     @State private var image: PlatformImage?
 
     var body: some View {
         VStack(spacing: 4) {
-            ZStack {
-                RoundedRectangle(cornerRadius: 4).fill(Color.gray.opacity(0.25))
+            ZStack(alignment: .topTrailing) {
+                RoundedRectangle(cornerRadius: 6).fill(Color.white.opacity(0.12))
                 if let image {
                     image.asSwiftUIImage
                         .resizable()
                         .aspectRatio(contentMode: .fit)
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                }
+                if isBookmarked {
+                    Image(systemName: "bookmark.fill")
+                        .font(.caption)
+                        .foregroundStyle(.orange)
+                        .padding(4)
                 }
             }
-            .frame(width: height * 2 / 3, height: height)
-            .clipShape(RoundedRectangle(cornerRadius: 4))
+            .frame(width: width, height: width * 1.5)
+            .clipShape(RoundedRectangle(cornerRadius: 6))
             .overlay(
-                RoundedRectangle(cornerRadius: 5)
-                    .strokeBorder(isCurrent ? Color.accentColor : .clear, lineWidth: 3)
+                RoundedRectangle(cornerRadius: 6)
+                    .strokeBorder(isCurrent ? Color.white : .clear, lineWidth: 2)
             )
-            Text("\(page + 1)")
-                .font(.caption2.monospacedDigit())
-                .foregroundStyle(isCurrent ? Color.accentColor : .secondary)
+            if showsNumber {
+                Text("\(page + 1)")
+                    .font(.caption2.monospacedDigit())
+                    .foregroundStyle(.secondary)
+            }
         }
         .task(id: page) {
             image = cache.cached(page)
@@ -103,7 +114,8 @@ private struct ThumbnailCell: View {
     }
 }
 
-/// The strip above the reader's bottom bar.
+/// The strip at the top of the expanded bottom panel: the current page always in the middle,
+/// a bit bigger, the others dimmed (as in Books' scrubber).
 struct ThumbnailStrip: View {
     let pageCount: Int
     let cache: ThumbnailCache
@@ -111,67 +123,68 @@ struct ThumbnailStrip: View {
     let visiblePages: ClosedRange<Int>
     let rightToLeft: Bool
     let onSelect: (Int) -> Void
-    let onShowAll: () -> Void
-    let onGoToPage: () -> Void
+
+    @State private var centered: Int?
+    private static let width: CGFloat = 48
 
     var body: some View {
-        VStack(spacing: 6) {
-            ScrollViewReader { proxy in
-                ScrollView(.horizontal, showsIndicators: false) {
-                    LazyHStack(spacing: 10) {
-                        ForEach(0..<pageCount, id: \.self) { page in
-                            Button { onSelect(page) } label: {
-                                ThumbnailCell(page: page, cache: cache, isCurrent: visiblePages.contains(page), height: 96)
-                            }
-                            .buttonStyle(.plain)
-                            .id(page)
+        GeometryReader { proxy in
+            ScrollView(.horizontal, showsIndicators: false) {
+                LazyHStack(spacing: 6) {
+                    ForEach(0..<pageCount, id: \.self) { page in
+                        let current = visiblePages.contains(page)
+                        Button { onSelect(page) } label: {
+                            ThumbnailCell(page: page, cache: cache, isCurrent: current, width: Self.width)
+                                .scaleEffect(current ? 1.18 : 1)
+                                .shadow(color: .black.opacity(current ? 0.4 : 0), radius: 4)
+                                .opacity(current ? 1 : 0.6)
                         }
+                        .buttonStyle(.plain)
+                        .id(page)
                     }
-                    .padding(.horizontal, 12)
-                    .padding(.vertical, 8)
                 }
-                // A horizontal ScrollView takes all the height it's offered.
-                .frame(height: 132)
-                // Manga: page 1 on the right, like the slider below.
-                .environment(\.layoutDirection, rightToLeft ? .rightToLeft : .leftToRight)
-                .onAppear { proxy.scrollTo(visiblePages.lowerBound, anchor: .center) }
-                .onChange(of: visiblePages.lowerBound) { _, page in
-                    withAnimation { proxy.scrollTo(page, anchor: .center) }
-                }
+                .scrollTargetLayout()
             }
-            HStack {
-                Button("Vai a pagina…", action: onGoToPage)
-                Spacer()
-                Button("Tutte le pagine", action: onShowAll)
+            // Margins so the first and last page can sit in the middle too.
+            .contentMargins(.horizontal, max((proxy.size.width - Self.width) / 2, 0), for: .scrollContent)
+            .scrollTargetBehavior(.viewAligned)
+            .scrollPosition(id: $centered, anchor: .center)
+            // Manga: page 1 on the right, like the slider below.
+            .environment(\.layoutDirection, rightToLeft ? .rightToLeft : .leftToRight)
+            .onAppear { centered = visiblePages.lowerBound }
+            .onChange(of: visiblePages.lowerBound) { _, page in
+                withAnimation(.snappy) { centered = page }
             }
-            .font(.footnote.weight(.semibold))
-            .padding(.horizontal, 16)
-            .padding(.bottom, 8)
         }
+        .frame(height: 96)
+        .padding(.vertical, 10)
         .accessibilityIdentifier("reader.thumbnailStrip")
     }
 }
 
-/// Every page as a grid, full screen.
+/// Every page as a grid, full screen and dark like the reader.
 struct ThumbnailGrid: View {
     let pageCount: Int
     let cache: ThumbnailCache
     let visiblePages: ClosedRange<Int>
     let rightToLeft: Bool
+    let bookmarked: Set<Int>
     let onSelect: (Int) -> Void
+    let onGoToPage: () -> Void
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
         NavigationStack {
             ScrollViewReader { proxy in
                 ScrollView {
-                    LazyVGrid(columns: [GridItem(.adaptive(minimum: 96), spacing: 14)], spacing: 16) {
+                    LazyVGrid(columns: [GridItem(.adaptive(minimum: 100), spacing: 12)], spacing: 16) {
                         ForEach(0..<pageCount, id: \.self) { page in
                             Button {
                                 onSelect(page)
                                 dismiss()
                             } label: {
-                                ThumbnailCell(page: page, cache: cache, isCurrent: visiblePages.contains(page), height: 150)
+                                ThumbnailCell(page: page, cache: cache, isCurrent: visiblePages.contains(page),
+                                              width: 100, showsNumber: true, isBookmarked: bookmarked.contains(page))
                             }
                             .buttonStyle(.plain)
                             .id(page)
@@ -182,16 +195,26 @@ struct ThumbnailGrid: View {
                 .environment(\.layoutDirection, rightToLeft ? .rightToLeft : .leftToRight)
                 .onAppear { proxy.scrollTo(visiblePages.lowerBound, anchor: .center) }
             }
+            .background(Color.black)
             .navigationTitle("Tutte le pagine")
             #if os(iOS)
             .navigationBarTitleDisplayMode(.inline)
             #endif
             .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button {
+                        dismiss()
+                        onGoToPage()
+                    } label: {
+                        Label("Vai a pagina…", systemImage: "number")
+                    }
+                }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Fatto") { dismiss() }
                 }
             }
         }
+        .preferredColorScheme(.dark)
         .accessibilityIdentifier("reader.thumbnailGrid")
     }
 }

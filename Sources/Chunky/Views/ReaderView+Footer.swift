@@ -40,6 +40,12 @@ extension ReaderContentView {
                 // Scaled with Dynamic Type: at accessibility sizes the fixed 7pt/char estimate
                 // clipped the label (it's `.fixedSize`, so it overflowed onto the slider).
                 let labelWidth = max(pageCounterMinWidth, CGFloat(labelChars) * pageCounterCharWidth + 8)
+                // On iPhone/iPad the capsule grows upward into one glass panel when the
+                // thumbnails are open (strip on top, the counter and slider row stays below).
+                VStack(spacing: 0) {
+                #if os(iOS)
+                footerThumbnailStrip
+                #endif
                 HStack(spacing: 4) {
                     // Fixed-width column: the page number's width varies (e.g. "1 / 20" vs
                     // "10–11 / 20") and without pre-allocating the space, the slider next to
@@ -74,7 +80,28 @@ extension ReaderContentView {
                     .frame(width: max(labelWidth, 64), height: 44)
                     #endif
                     .accessibilityHint(Text(isPageThumbnailsEnabled ? "Mostra le miniature delle pagine" : "Vai a pagina"))
+                    #if os(iOS)
+                    // "Vai a pagina" by number: a long press on the counter.
+                    .contextMenu {
+                        Button {
+                            jumpPageNumber = currentPage + 1
+                            isPageJumpPresented = true
+                        } label: {
+                            Label("Vai a pagina…", systemImage: "number")
+                        }
+                    }
+                    #endif
                     pageSlider(provider: provider)
+                    #if os(iOS)
+                    if isThumbnailStripPresented {
+                        Button { isThumbnailGridPresented = true } label: {
+                            Image(systemName: "square.grid.2x2")
+                                .frame(width: 44, height: 44)
+                        }
+                        .accessibilityLabel(Text("Tutte le pagine"))
+                        .transition(.opacity)
+                    }
+                    #endif
                     if isDoublePageAllowed && !isLayoutButtonInHeader {
                         // Cycles single → double → automatic page.
                         Button(action: cyclePageLayoutMode) {
@@ -91,13 +118,15 @@ extension ReaderContentView {
                         .accessibilityValue(Text(pageLayoutModeAccessibilityValue))
                     }
                 }
+                }
                 .foregroundColor(chromeForeground)
                 #if os(iOS)
                 // A floating capsule over the page, above the home indicator, like the system
                 // players: no bar across the whole width.
                 .padding(.leading, 14)
-                .padding(.trailing, isDoublePageAllowed && !isLayoutButtonInHeader ? 4 : 18)
-                .readerGlassCapsule()
+                .padding(.trailing, (isDoublePageAllowed && !isLayoutButtonInHeader) || isThumbnailStripPresented ? 4 : 18)
+                .readerFooterGlass(expanded: isThumbnailStripPresented)
+                .animation(.spring(duration: 0.35), value: isThumbnailStripPresented)
                 .frame(maxWidth: 560)
                 .padding(.horizontal, 16)
                 // Same landscape insets as the header (see `PlatformSafeArea.leftInset`).

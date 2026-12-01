@@ -598,9 +598,8 @@ struct ReaderContentView: View {
                 // `.fullScreenCover` never proposes more than the safe-area frame here, so
                 // this positions `footer` the ordinary way; its own `.offset` (see `footer`)
                 // is what reaches the true bottom edge.
-                VStack(spacing: 8) {
+                VStack(spacing: 0) {
                     Spacer()
-                    thumbnailStrip
                     footer
                 }
                 .allowsHitTesting(true)
@@ -785,7 +784,7 @@ struct ReaderContentView: View {
             ToolsPanelView()
         }
         #if os(iOS)
-        .sheet(isPresented: $isThumbnailGridPresented) { thumbnailGrid }
+        .fullScreenCover(isPresented: $isThumbnailGridPresented) { thumbnailGrid }
         #endif
         .modifier(PageTranslationPresenter(
             isPresented: $isTranslationPresented,

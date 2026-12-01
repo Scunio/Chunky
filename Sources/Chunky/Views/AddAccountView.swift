@@ -263,9 +263,25 @@ struct AddAccountView: View {
         Form {
             // No type tabs: the type is picked first, with a button ("+" in the library,
             // "Aggiungi account" in Servers & accounts), and the form asks only for its details.
+            // A heading, not a row: as a white row it looked like a button that did nothing.
             Section {
-                Label(kind.label, systemImage: kind.systemImage)
-                    .font(.headline)
+                VStack(spacing: 8) {
+                    Image(systemName: kind.systemImage)
+                        .font(.system(size: 48))
+                        .foregroundStyle(.tint)
+                    Text(kind.label)
+                        .font(.title2.bold())
+                        .multilineTextAlignment(.center)
+                    Text(kind.addSubtitle)
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                        .multilineTextAlignment(.center)
+                }
+                .frame(maxWidth: .infinity)
+                .listRowBackground(Color.clear)
+                .listRowInsets(EdgeInsets(top: 0, leading: 16, bottom: 8, trailing: 16))
+                .accessibilityElement(children: .combine)
+                .accessibilityAddTraits(.isHeader)
             } footer: {
                 if isEditing { Text("Il tipo non si può cambiare in modifica: per passare a un altro tipo elimina e ricrea l'account.") }
             }

@@ -17,27 +17,18 @@ extension ReaderContentView {
         return cache
     }
 
+    /// The strip inside the expanded bottom panel (see `footer`).
     @ViewBuilder
-    var thumbnailStrip: some View {
+    var footerThumbnailStrip: some View {
         if isThumbnailStripPresented, let provider, let cache = thumbnailCache {
             ThumbnailStrip(
                 pageCount: provider.pageCount,
                 cache: cache,
                 visiblePages: visiblePageRange,
                 rightToLeft: comic.readingDirection == .rightToLeft,
-                onSelect: { jumpToBookmark($0) },
-                onShowAll: { isThumbnailGridPresented = true },
-                onGoToPage: {
-                    jumpPageNumber = currentPage + 1
-                    isPageJumpPresented = true
-                }
+                onSelect: { jumpToBookmark($0) }
             )
-            .readerGlassPanel()
-            .frame(maxWidth: 560)
-            .padding(.horizontal, 16)
-            .padding(.leading, PlatformSafeArea.leftInset)
-            .padding(.trailing, PlatformSafeArea.rightInset)
-            .environment(\.colorScheme, isBackgroundDark ? .dark : .light)
+            .padding(.trailing, 10)
             .transition(.move(edge: .bottom).combined(with: .opacity))
         }
     }
@@ -50,7 +41,12 @@ extension ReaderContentView {
                 cache: cache,
                 visiblePages: visiblePageRange,
                 rightToLeft: comic.readingDirection == .rightToLeft,
-                onSelect: { jumpToBookmark($0) }
+                bookmarked: Set(bookmarkedPages),
+                onSelect: { jumpToBookmark($0) },
+                onGoToPage: {
+                    jumpPageNumber = currentPage + 1
+                    isPageJumpPresented = true
+                }
             )
         }
     }
@@ -66,13 +62,12 @@ extension ReaderContentView {
         if isVerticalScrollEnabled && !isPanelReadingEnabled {
             isThumbnailGridPresented = true
         } else {
-            withAnimation(.easeInOut(duration: 0.22)) { isThumbnailStripPresented.toggle() }
+            withAnimation(.spring(duration: 0.35)) { isThumbnailStripPresented.toggle() }
         }
     }
 }
 #else
 extension ReaderContentView {
-    var thumbnailStrip: some View { EmptyView() }
 
     func pageCounterTapped() {
         jumpPageNumber = currentPage + 1
