@@ -513,18 +513,14 @@ extension ReaderContentView {
                 HStack(spacing: 0) {
                     bookmarkToggleButton
                     Menu {
-                        // How to read first, then the page, then the rarer actions.
+                        // How to read (mode, direction, appearance), then what to do with the page,
+                        // then the comic. Adding a bookmark is the button next to this menu.
                         Section {
                             readerModePicker
                             Toggle(isOn: mangaReadingBinding) {
                                 Label("Lettura manga", systemImage: "arrow.left")
                             }
-                            Button(action: { isInfoPresented = true }) {
-                                Label("Info fumetto", systemImage: "info.circle")
-                            }
-                        }
-                        Section {
-                            bookmarkMenuItems
+                            Button(action: openTools) { appearanceButtonLabel }
                         }
                         Section {
                             Button(action: presentFind) {
@@ -538,7 +534,10 @@ extension ReaderContentView {
                             }
                         }
                         Section {
-                            Button(action: openTools) { appearanceButtonLabel }
+                            Button(action: { isInfoPresented = true }) {
+                                Label("Info fumetto", systemImage: "info.circle")
+                            }
+                            bookmarkListMenu
                         }
                     } label: {
                         Image(systemName: "ellipsis")

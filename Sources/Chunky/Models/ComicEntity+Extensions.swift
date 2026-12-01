@@ -101,6 +101,13 @@ extension ComicEntity {
         return Double(lastReadPage) / Double(pageCount)
     }
 
+    /// What the progress bars show: the page on screen out of the total, so "Pagina 2 di 3"
+    /// reads as two thirds everywhere (`progress` counts pages already turned, for sorting).
+    var readingProgress: Double {
+        guard pageCount > 0, lastReadPage > 0 else { return 0 }
+        return min(Double(lastReadPage + 1) / Double(pageCount), 1)
+    }
+
     var isFinished: Bool {
         pageCount > 0 && lastReadPage >= pageCount - 1
     }

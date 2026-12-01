@@ -514,7 +514,18 @@ struct LibraryView: View {
                 selectedIDs.removeAll()
             }
         } else {
+            #if os(iOS)
+            // "In lettura" opened from "Vedi tutti": a way back, where Settings usually is.
+            if iOSSourceSelection == .reading {
+                Button { iOSSourceSelection = nil } label: {
+                    Label("Libreria", systemImage: "chevron.left")
+                }
+            } else {
+                toolsMenu
+            }
+            #else
             toolsMenu
+            #endif
         }
     }
 
@@ -761,7 +772,8 @@ struct LibraryView: View {
         #if os(iOS)
         if usesSourceMenuPicker {
             Picker("Sorgente", selection: iOSSourceBinding) {
-                Label("Libreria", systemImage: "books.vertical").tag(LibrarySelection?.none)
+                Label("Tutti i fumetti", systemImage: "books.vertical").tag(LibrarySelection?.none)
+                Label("In lettura", systemImage: "book").tag(LibrarySelection?.some(.reading))
                 Label("iCloud Drive", systemImage: "icloud").tag(LibrarySelection?.some(.source(nil)))
                 if comics.contains(where: \.isStoredOnDevice) {
                     Label("Su questo dispositivo", systemImage: "internaldrive").tag(LibrarySelection?.some(.device))
@@ -939,9 +951,8 @@ struct LibraryView: View {
                         #endif
                     }
                 case .alphabetical:
-                    Text("TUTTI I FUMETTI (\(filtered.count))")
-                        .font(.subheadline.bold())
-                        .foregroundColor(theme.secondaryText)
+                    Text("Tutti i fumetti (\(filtered.count))")
+                        .font(.title3.weight(.semibold))
                         .padding(.horizontal, gridHorizontalPadding)
                     LazyVGrid(columns: gridColumns, spacing: tvOSGridRowSpacing) {
                         ForEach(filtered) { comic in
@@ -1014,7 +1025,7 @@ struct LibraryView: View {
                             cell(for: comic, names: names)
                         }
                     } header: {
-                        Text("TUTTI I FUMETTI (\(filtered.count))")
+                        Text("Tutti i fumetti (\(filtered.count))")
                             .font(.subheadline.bold())
                             .foregroundColor(theme.secondaryText)
                             .frame(maxWidth: .infinity, alignment: .leading)
@@ -1087,8 +1098,8 @@ struct LibraryView: View {
     private func recentRow(names: [String]) -> some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack {
-                Text("AGGIUNTI DI RECENTE")
-                    .font(.subheadline.bold())
+                Text("Aggiunti di recente")
+                    .font(.title3.weight(.semibold))
                 Spacer()
                 // Same "seen" mark the Mac popover's "Cancella" and the Apple TV row use.
                 Button("Nascondi") { newTrayClearedAtTimestamp = Date().timeIntervalSince1970 }
@@ -1144,7 +1155,14 @@ struct LibraryView: View {
         // 1760pt safe-area width (1920 − 80pt each side) with 40pt gaps between them.
         Array(repeating: GridItem(.fixed(260), spacing: 40), count: 6)
         #else
-        [GridItem(.adaptive(minimum: 130, maximum: 180), spacing: 16)]
+        #if os(iOS)
+        // iPhone: three covers a row (about the size of the "recently added" row's), not two
+        // half-screen ones; iPad keeps the larger tiles.
+        if horizontalSizeClass == .compact {
+            return [GridItem(.adaptive(minimum: 100, maximum: 120), spacing: 12)]
+        }
+        #endif
+        return [GridItem(.adaptive(minimum: 130, maximum: 180), spacing: 16)]
         #endif
     }
 
@@ -1161,12 +1179,19 @@ struct LibraryView: View {
         HStack {
             #if !os(tvOS)
             Image(systemName: collapsedGroups.contains(title) ? "chevron.right" : "chevron.down")
-                .font(.caption.bold())
+                .font(.footnote.weight(.semibold))
+                .foregroundColor(theme.secondaryText)
             #endif
             // A server folder is a place, not a series: no issue range ("MARVEL 1" for a lone
             // "Spider-Man 001" would read as an issue number).
+            #if os(tvOS)
             Text(isFolderGrouped ? title.uppercased() : LibraryGrouping.headerText(title: title, comics: comics))
                 .font(.subheadline.bold())
+            #else
+            // Sentence case and larger, like the section headers of Books and the App Store.
+            Text(isFolderGrouped ? title : LibraryGrouping.headerText(title: title, comics: comics).capitalized)
+                .font(.title3.weight(.semibold))
+            #endif
             // On tvOS's wide grid, pushing this metadata to the far edge with a full-width
             // Spacer leaves it looking like an unrelated stray number — keep it next to the
             // title instead, like the row content below it. No "started" badge here (unlike
@@ -1185,13 +1210,14 @@ struct LibraryView: View {
             Spacer()
             #else
             Spacer()
-            if comics.contains(where: { $0.progress > 0 }) {
-                Text("INIZIATA")
-                    .font(.caption)
-                    .foregroundColor(theme.secondaryText)
-            }
-            Text("\(comics.count)")
-                .font(.caption)
+            // Each cover already shows its own progress: the count alone, in words.
+            Text(AppLocalization.plural(
+                comics.count,
+                singularKey: "%d fumetto",
+                pluralKey: "%d fumetti",
+                comment: "Comic count in a library section"
+            ))
+                .font(.footnote)
                 .foregroundColor(theme.secondaryText)
             #endif
         }

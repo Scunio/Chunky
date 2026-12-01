@@ -100,8 +100,8 @@ private struct ThumbnailCell: View {
             )
             if showsNumber {
                 Text("\(page + 1)")
-                    .font(.caption2.monospacedDigit())
-                    .foregroundStyle(.secondary)
+                    .font(.caption.monospacedDigit())
+                    .foregroundStyle(isCurrent ? .primary : .secondary)
             }
         }
         .task(id: page) {
@@ -201,16 +201,15 @@ struct ThumbnailGrid: View {
             .navigationBarTitleDisplayMode(.inline)
             #endif
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
+                // Both on the right: the left of a sheet's bar is where people look to close it.
+                ToolbarItemGroup(placement: .confirmationAction) {
                     Button {
                         dismiss()
                         onGoToPage()
                     } label: {
                         Label("Vai a pagina…", systemImage: "number")
                     }
-                }
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("Fatto") { dismiss() }
+                    SheetCloseButton { dismiss() }
                 }
             }
         }

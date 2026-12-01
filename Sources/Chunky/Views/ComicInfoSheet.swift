@@ -61,10 +61,7 @@ struct ComicInfoSheet: View {
                 #endif
                 .toolbar {
                     ToolbarItem(placement: .confirmationAction) {
-                        Button("Chiudi") { close() }
-                            #if !os(tvOS)
-                            .keyboardShortcut(.cancelAction)
-                            #endif
+                        SheetCloseButton { close() }
                     }
                 }
         }
@@ -93,7 +90,7 @@ struct ComicInfoSheet: View {
                 let pageCount = loadedPageCount ?? Int(comic.pageCount)
                 row("Pagine", "\(pageCount)")
                 row("Pagina corrente", "\(min(Int(comic.lastReadPage) + 1, max(pageCount, 1)))")
-                row("Progresso", "\(Int(comic.progress * 100))%")
+                row("Progresso", "\(Int((comic.readingProgress * 100).rounded()))%")
             }
             Section {
                 row("Aggiunto il", dateFormatter.string(from: comic.dateAdded ?? Date()))
@@ -108,7 +105,7 @@ struct ComicInfoSheet: View {
                             close()
                             onJumpToPage()
                         }) {
-                            actionLabel("Vai a pagina...", systemImage: "number")
+                            actionLabel("Vai a pagina…", systemImage: "number")
                         }
                     }
                     if let onToggleFavorite {
@@ -120,12 +117,23 @@ struct ComicInfoSheet: View {
                         }
                     }
                     if let onToggleReadingDirection {
+                        #if os(tvOS)
                         Button(action: onToggleReadingDirection) {
                             actionLabel(
                                 comic.readingDirection == .rightToLeft ? "Direzione: occidentale" : "Direzione: manga",
                                 systemImage: comic.readingDirection == .rightToLeft ? "arrow.right" : "arrow.left"
                             )
                         }
+                        #else
+                        // A switch that shows the state, like "Lettura manga" in the reader's
+                        // ⋯ menu: the old button's label named the opposite of the current state.
+                        Toggle(isOn: Binding(
+                            get: { comic.readingDirection == .rightToLeft },
+                            set: { _ in onToggleReadingDirection() }
+                        )) {
+                            actionLabel("Lettura manga", systemImage: "arrow.left")
+                        }
+                        #endif
                     }
                     if showsProtectionAction {
                         let isProtected = protection.isProtected(comic)

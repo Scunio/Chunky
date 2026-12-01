@@ -23,17 +23,20 @@ struct ContinueReadingCard: View {
     private var pagesLeft: Int { max(pageCount - currentPage, 0) }
 
     var body: some View {
-        VStack(alignment: .trailing, spacing: 6) {
-            card
-            if otherCount > 0, let onShowAll {
-                Button(action: onShowAll) {
-                    Text("Vedi tutti (\(otherCount + 1))")
-                        .font(.subheadline.weight(.semibold))
+        VStack(alignment: .leading, spacing: 8) {
+            // A section heading like the others in the library, "Vedi tutti" on its right.
+            HStack {
+                Text("Continua a leggere")
+                    .font(.title3.weight(.semibold))
+                    .foregroundStyle(theme.text ?? .primary)
+                Spacer()
+                if otherCount > 0, let onShowAll {
+                    Button("Vedi tutti", action: onShowAll)
+                        .font(.subheadline)
+                        .foregroundStyle(theme.accent ?? .accentColor)
                 }
-                .buttonStyle(.plain)
-                .foregroundStyle(theme.accent ?? .accentColor)
-                .padding(.trailing, 6)
             }
+            card
         }
     }
 
@@ -47,9 +50,6 @@ struct ContinueReadingCard: View {
                     .shadow(color: .black.opacity(0.18), radius: 6, y: 3)
 
                 VStack(alignment: .leading, spacing: 6) {
-                    Text("CONTINUA A LEGGERE")
-                        .font(.caption.weight(.semibold))
-                        .foregroundStyle(theme.secondaryText ?? .secondary)
                     Text(comic.title ?? "")
                         .font(.headline)
                         .lineLimit(2)
@@ -60,7 +60,6 @@ struct ContinueReadingCard: View {
                         Text("Pagina \(currentPage) di \(pageCount)")
                         Spacer()
                         Text(pagesLeftText)
-                            .foregroundStyle(theme.accent ?? .accentColor)
                     }
                     .font(.footnote)
                     .foregroundStyle(theme.secondaryText ?? .secondary)

@@ -43,6 +43,23 @@ extension ReaderContentView {
         }
     }
 
+    /// Just the list (the iPhone ⋯ menu: adding is the bookmark button beside it).
+    @ViewBuilder
+    var bookmarkListMenu: some View {
+        let pages = bookmarkedPages
+        if !pages.isEmpty {
+            Menu {
+                ForEach(pages, id: \.self) { page in
+                    Button(action: { jumpToBookmark(page) }) {
+                        Text("Pagina \(page + 1)")
+                    }
+                }
+            } label: {
+                Label("Segnalibri", systemImage: "bookmark")
+            }
+        }
+    }
+
     /// The header button on iPad and the Mac toolbar item.
     var bookmarkMenuButton: some View {
         Menu {

@@ -64,16 +64,15 @@ struct ToolsPanelView: View {
             #endif
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("Fatto") { dismiss() }
-                        #if !os(tvOS)
-                        .keyboardShortcut(.cancelAction)
-                        #endif
+                    SheetCloseButton { dismiss() }
                 }
             }
         }
         // Half height on iPhone: the page stays visible above, so a change is seen at once.
         #if os(iOS)
         .presentationDetents([.medium, .large])
+        // A solid enough backdrop to read over a bright page, which stays visible above.
+        .presentationBackground(.regularMaterial)
         #endif
         .sheetSized()
     }

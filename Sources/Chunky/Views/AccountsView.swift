@@ -78,7 +78,7 @@ struct AccountsView: View {
     private static let openServices: [OpenRemoteService] = [
         OpenRemoteService(name: "Dropbox", systemImage: "square.on.square", tintColor: .blue),
         OpenRemoteService(name: "Google Drive", systemImage: "triangle", tintColor: .green),
-        OpenRemoteService(name: "OneDrive", systemImage: "icloud", tintColor: .blue)
+        OpenRemoteService(name: "OneDrive", systemImage: "cloud", tintColor: .blue)
     ]
 
     var body: some View {
@@ -326,7 +326,7 @@ struct AccountsView: View {
                                 Text(service.name)
                             } icon: {
                                 Image(systemName: service.systemImage)
-                                    .foregroundColor(service.tintColor)
+                                    .foregroundStyle(.tint)
                             }
                         }
                         .foregroundColor(.primary)

@@ -67,7 +67,7 @@ struct ChunkyCommands: Commands {
             .keyboardShortcut(.end, modifiers: [])
             .disabled(readerActions == nil)
 
-            Button("Vai a pagina...") {
+            Button("Vai a pagina…") {
                 readerActions?.goToPage()
             }
             .keyboardShortcut("g", modifiers: [.command, .option])

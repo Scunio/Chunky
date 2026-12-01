@@ -36,9 +36,9 @@ struct ReadingListView: View {
                     )
                     .padding(.top, 60)
                 }
-                section("PROSSIMO", list.upNext, isNext: true)
-                section("IN CORSO", list.active)
-                section("LASCIATI A METÀ", list.stale)
+                section("Prossimo", list.upNext, isNext: true)
+                section("In corso", list.active)
+                section("Lasciati a metà", list.stale)
             }
             .padding(.horizontal, 16)
             .padding(.bottom, 24)
@@ -50,8 +50,7 @@ struct ReadingListView: View {
     private func section(_ title: LocalizedStringKey, _ items: [ComicEntity], isNext: Bool = false) -> some View {
         if !items.isEmpty {
             Text(title)
-                .font(.subheadline.bold())
-                .foregroundColor(theme.secondaryText)
+                .font(.title3.weight(.semibold))
                 .padding(.top, 16)
             ForEach(items, id: \.objectID) { comic in
                 ReadingListRow(comic: comic, isNext: isNext) { open(comic) }
@@ -91,7 +90,7 @@ private struct ReadingListRow: View {
                     if isNext {
                         Text("Il prossimo della serie")
                             .font(.footnote)
-                            .foregroundStyle(theme.accent ?? .accentColor)
+                            .foregroundStyle(theme.secondaryText ?? .secondary)
                     } else {
                         ProgressView(value: Double(page), total: Double(pageCount))
                             .tint(theme.accent ?? .accentColor)
@@ -107,7 +106,7 @@ private struct ReadingListRow: View {
                     }
                 }
                 Spacer(minLength: 0)
-                Image(systemName: isNext ? "book" : "play.circle.fill")
+                Image(systemName: "play.circle.fill")
                     .font(.title2)
                     .foregroundStyle(theme.accent ?? .accentColor)
                     .accessibilityHidden(true)

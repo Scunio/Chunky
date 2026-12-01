@@ -73,7 +73,7 @@ struct ComicCoverView: View {
             // The displayed value is raised to a visual minimum (not the actual saved progress):
             // at the start of reading a long comic, the real progress is too small to be
             // perceived as a bar, even with the contrast applied below.
-            ProgressView(value: max(comic.progress, 0.08))
+            ProgressView(value: max(comic.readingProgress, 0.08))
                 .progressViewStyle(LinearProgressViewStyle(tint: .accentColor))
                 #if os(tvOS)
                 // Viewed from across the room on a 260pt-wide cover: the iOS hairline vanished.

@@ -169,7 +169,7 @@
 "Terminato" = "Concluída";
 "Occidentale (sinistra → destra)" = "Ocidental (da esquerda para a direita)";
 "Manga (destra → sinistra)" = "Manga (da direita para a esquerda)";
-"OPDS (Calibre, Ubooquity...)" = "OPDS (Calibre, Ubooquity…)";
+"OPDS (Calibre, Ubooquity…)" = "OPDS (Calibre, Ubooquity…)";
 "SMB (NAS)" = "SMB (NAS)";
 "Chiara" = "Claro";
 "Scura" = "Escuro";
@@ -559,8 +559,8 @@
 "iCloud Drive attivo" = "iCloud Drive ativo";
 "iCloud Drive non disponibile" = "iCloud Drive indisponível";
 "Attiva iCloud Drive nelle Impostazioni di sistema per sincronizzare la libreria tra i tuoi dispositivi. I fumetti restano comunque salvati localmente su questo dispositivo." = "Ative o iCloud Drive nas Definições do Sistema para sincronizar a biblioteca entre os seus dispositivos. As bandas desenhadas continuam guardadas localmente neste dispositivo.";
-"L'indirizzo del catalogo OPDS, es. http://192.168.1.10:8080/opds" = "O endereço do catálogo OPDS, p. ex. http://192.168.1.10:8080/opds";
-"L'indirizzo del server WebDAV, es. https://miocloud.example.com/remote.php/dav/files/utente/" = "O endereço do servidor WebDAV, p. ex. https://anuvem.example.com/remote.php/dav/files/utilizador/";
+"L'indirizzo del catalogo OPDS, es. `http://192.168.1.10:8080/opds`" = "O endereço do catálogo OPDS, p. ex. `http://192.168.1.10:8080/opds`";
+"L'indirizzo del server WebDAV, es. `https://miocloud.example.com/remote.php/dav/files/utente/`" = "O endereço do servidor WebDAV, p. ex. https://anuvem.example.com/remote.php/dav/files/utilizador/";
 "Esci dalla lettura" = "Sair da leitura";
 "Mostra o nascondi i controlli" = "Mostrar ou ocultar os controlos";
 "In questo fumetto non è stato trovato testo leggibile: le tavole potrebbero essere senza dialoghi, o con lettering che l'OCR non riesce a interpretare." = "Não foi encontrado texto legível nesta banda desenhada: as páginas podem não ter diálogos, ou ter um lettering que o reconhecimento de texto não consegue ler.";
@@ -655,7 +655,7 @@
 "Lettura per vignette" = "Quadro a quadro";
 "Vignetta %lld di %lld" = "Quadro %lld de %lld";
 
-"L'indirizzo del server Komga, es. http://192.168.1.10:25600. Accedi con l'e-mail e la password di Komga." = "Endereço do servidor Komga, ex. http://192.168.1.10:25600. Inicie sessão com o e-mail e a palavra-passe do Komga.";
+"L'indirizzo del server Komga, es. `http://192.168.1.10:25600`. Accedi con l'e-mail e la password di Komga." = "Endereço do servidor Komga, ex. `http://192.168.1.10:25600`. Inicie sessão com o e-mail e a palavra-passe do Komga.";
 "Credenziali" = "Credenciais";
 
 "Continua a leggere" = "Continuar a ler";
@@ -716,3 +716,14 @@
 "Mostra le miniature delle pagine" = "Mostrar miniaturas";
 "Impostazioni di lettura" = "Definições de leitura";
 "Direzione" = "Direção";
+
+"Vedi tutti" = "Ver todos";
+"Prossimo" = "A seguir";
+"In corso" = "Em curso";
+"Lasciati a metà" = "Deixadas a meio";
+"Tutti i fumetti (%lld)" = "Todas as BD (%lld)";
+"Importa" = "Importar";
+"Da un computer (Wi-Fi)" = "De um computador (Wi-Fi)";
+"E-mail" = "E-mail";
+"iCloud" = "iCloud";
+"Invia un feedback" = "Enviar feedback";

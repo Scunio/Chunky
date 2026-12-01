@@ -169,7 +169,7 @@
 "Terminato" = "Terminado";
 "Occidentale (sinistra → destra)" = "Occidental (de izquierda a derecha)";
 "Manga (destra → sinistra)" = "Manga (de derecha a izquierda)";
-"OPDS (Calibre, Ubooquity...)" = "OPDS (Calibre, Ubooquity…)";
+"OPDS (Calibre, Ubooquity…)" = "OPDS (Calibre, Ubooquity…)";
 "SMB (NAS)" = "SMB (NAS)";
 "Chiara" = "Claro";
 "Scura" = "Oscuro";
@@ -559,8 +559,8 @@
 "iCloud Drive attivo" = "iCloud Drive activado";
 "iCloud Drive non disponibile" = "iCloud Drive no disponible";
 "Attiva iCloud Drive nelle Impostazioni di sistema per sincronizzare la libreria tra i tuoi dispositivi. I fumetti restano comunque salvati localmente su questo dispositivo." = "Activa iCloud Drive en Ajustes del Sistema para sincronizar la biblioteca entre tus dispositivos. Tus cómics siguen guardados localmente en este dispositivo.";
-"L'indirizzo del catalogo OPDS, es. http://192.168.1.10:8080/opds" = "La dirección del catálogo OPDS, p. ej. http://192.168.1.10:8080/opds";
-"L'indirizzo del server WebDAV, es. https://miocloud.example.com/remote.php/dav/files/utente/" = "La dirección del servidor WebDAV, p. ej. https://minube.example.com/remote.php/dav/files/usuario/";
+"L'indirizzo del catalogo OPDS, es. `http://192.168.1.10:8080/opds`" = "La dirección del catálogo OPDS, p. ej. `http://192.168.1.10:8080/opds`";
+"L'indirizzo del server WebDAV, es. `https://miocloud.example.com/remote.php/dav/files/utente/`" = "La dirección del servidor WebDAV, p. ej. https://minube.example.com/remote.php/dav/files/usuario/";
 "Esci dalla lettura" = "Salir de la lectura";
 "Mostra o nascondi i controlli" = "Mostrar u ocultar los controles";
 "In questo fumetto non è stato trovato testo leggibile: le tavole potrebbero essere senza dialoghi, o con lettering che l'OCR non riesce a interpretare." = "No se ha encontrado texto legible en este cómic: puede que las páginas no tengan diálogos o que el rotulado no se pueda reconocer.";
@@ -655,7 +655,7 @@
 "Lettura per vignette" = "Viñeta a viñeta";
 "Vignetta %lld di %lld" = "Viñeta %lld de %lld";
 
-"L'indirizzo del server Komga, es. http://192.168.1.10:25600. Accedi con l'e-mail e la password di Komga." = "Dirección del servidor Komga, p. ej. http://192.168.1.10:25600. Inicia sesión con el correo y la contraseña de Komga.";
+"L'indirizzo del server Komga, es. `http://192.168.1.10:25600`. Accedi con l'e-mail e la password di Komga." = "Dirección del servidor Komga, p. ej. `http://192.168.1.10:25600`. Inicia sesión con el correo y la contraseña de Komga.";
 "Credenziali" = "Credenciales";
 
 "Continua a leggere" = "Seguir leyendo";
@@ -716,3 +716,14 @@
 "Mostra le miniature delle pagine" = "Mostrar miniaturas";
 "Impostazioni di lettura" = "Ajustes de lectura";
 "Direzione" = "Dirección";
+
+"Vedi tutti" = "Ver todos";
+"Prossimo" = "Siguiente";
+"In corso" = "En curso";
+"Lasciati a metà" = "A medias";
+"Tutti i fumetti (%lld)" = "Todos los cómics (%lld)";
+"Importa" = "Importar";
+"Da un computer (Wi-Fi)" = "Desde un ordenador (Wi-Fi)";
+"E-mail" = "Correo";
+"iCloud" = "iCloud";
+"Invia un feedback" = "Enviar comentarios";

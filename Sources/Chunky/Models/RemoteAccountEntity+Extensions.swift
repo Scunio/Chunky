@@ -11,9 +11,9 @@ enum RemoteAccountKind: String, CaseIterable, Identifiable {
 
     var label: String {
         switch self {
-        case .opds: AppLocalization.localizedString("OPDS (Calibre, Ubooquity...)", comment: "Remote account type")
+        case .opds: AppLocalization.localizedString("OPDS (Calibre, Ubooquity…)", comment: "Remote account type")
         case .webdav: AppLocalization.localizedString("WebDAV", comment: "Remote account type")
-        case .smb: AppLocalization.localizedString("SMB (NAS)", comment: "Remote account type")
+        case .smb: AppLocalization.localizedString("NAS (SMB)", comment: "Remote account type")
         case .komga: AppLocalization.localizedString("Komga", comment: "Remote account type")
         }
     }

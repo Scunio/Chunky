@@ -14,12 +14,36 @@ extension View {
         #else
         toolbar {
             ToolbarItem(placement: .confirmationAction) {
-                Button("Chiudi", action: action)
-                    // Esc closes the sheet, as Mac users expect from any dismissable sheet
-                    // (and an iPad with a hardware keyboard, the same way).
-                    .keyboardShortcut(.cancelAction)
+                SheetCloseButton(action: action)
             }
         }
+        #endif
+    }
+}
+
+/// How a sheet with nothing to confirm closes: the system's round X on iOS 26 (one gesture
+/// everywhere instead of "Chiudi" here and "Fatto" there), "Fatto" before. Esc closes it too,
+/// as Mac users expect (and an iPad with a hardware keyboard, the same way).
+struct SheetCloseButton: View {
+    let action: () -> Void
+
+    var body: some View {
+        closeButton
+            #if !os(tvOS)
+            .keyboardShortcut(.cancelAction)
+            #endif
+    }
+
+    @ViewBuilder
+    private var closeButton: some View {
+        #if compiler(>=6.2) && !os(tvOS)
+        if #available(iOS 26, macOS 26, *) {
+            Button(role: .close, action: action)
+        } else {
+            Button("Fatto", action: action)
+        }
+        #else
+        Button("Fatto", action: action)
         #endif
     }
 }

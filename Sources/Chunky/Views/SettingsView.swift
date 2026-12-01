@@ -259,8 +259,8 @@ struct SettingsView: View {
 
     @ViewBuilder private var readingSections: some View {
         Section(
-            // On its own "Lettura" page the header would just repeat the title.
-            header: Text(page == .reading ? "Direzione" : "Lettura"),
+            // The header names the choice, so the inline picker needs no title row of its own.
+            header: Text(page == .reading ? "Direzione predefinita" : "Lettura"),
             footer: Text("La direzione predefinita si applica ai nuovi fumetti importati. Puoi comunque cambiarla per ogni fumetto dal lettore.")
         ) {
             Picker("Direzione predefinita", selection: defaultReadingDirection) {
@@ -270,13 +270,14 @@ struct SettingsView: View {
             }
             #if os(iOS)
             .pickerStyle(.inline)
+            .labelsHidden()
             #endif
         }
 
         // Own section so the reading-direction footer above sits right under the
         // direction picker it explains, not under "Copertina da sola".
         Section {
-            Picker("Pagine", selection: PageLayoutChoice.binding(autoMode: $isDoublePageAutoMode, doublePage: $isDoublePageEnabled)) {
+            Picker("Layout pagine", selection: PageLayoutChoice.binding(autoMode: $isDoublePageAutoMode, doublePage: $isDoublePageEnabled)) {
                 ForEach(PageLayoutChoice.allCases) { choice in
                     Text(choice.label).tag(choice)
                 }
@@ -404,7 +405,7 @@ struct SettingsView: View {
         LibraryLocationSection()
         #endif
 
-        Section(header: Text("Libreria e sincronizzazione")) {
+        Section(header: Text(page == .library ? "iCloud" : "Libreria e sincronizzazione")) {
             NavigationLink("Stato iCloud", destination: ICloudStatusView())
             // Moved here from the Accounts screen: which iCloud Drive folder the library
             // syncs is a library setting, not a server.
@@ -445,20 +446,30 @@ struct SettingsView: View {
     @ViewBuilder private var supportSection: some View {
         // Support: for when something goes wrong, so after everything else.
         Section(
-            header: Text("Supporto"),
-            footer: Text("Dopo aver finito un fumetto, Chunky può chiederti ogni tanto una valutazione. Disattiva per non ricevere più queste richieste.")
+            header: Text("Supporto")
         ) {
-            NavigationLink("Diagnostica", destination: DiagnosticsView())
+            // Rows in the text color with an icon each, like the rows above (links in blue
+            // looked like a web page).
+            NavigationLink(destination: DiagnosticsView()) {
+                Label("Diagnostica", systemImage: "stethoscope")
+            }
             Button(action: ToolsPanelView.sendFeedbackEmail) {
-                Label("Feedback / Segnala un problema", systemImage: "envelope")
+                Label("Invia un feedback", systemImage: "envelope")
+                    .foregroundStyle(.primary)
             }
             #if !os(tvOS)
             Link(destination: ReviewPrompter.writeReviewURL) {
                 Label("Lascia una recensione", systemImage: "star")
+                    .foregroundStyle(.primary)
             }
-            Toggle("Chiedi una valutazione", isOn: $isAskingForReviews)
             #endif
         }
+        #if !os(tvOS)
+        // A setting, not a link: its own section, with its explanation.
+        Section(footer: Text("Dopo aver finito un fumetto, Chunky può chiederti ogni tanto una valutazione. Disattiva per non ricevere più queste richieste.")) {
+            Toggle("Chiedi una valutazione", isOn: $isAskingForReviews)
+        }
+        #endif
     }
 
     @ViewBuilder private var infoSection: some View {
@@ -508,10 +519,7 @@ struct SettingsSheet: View {
                 #endif
                 .toolbar {
                     ToolbarItem(placement: .confirmationAction) {
-                        Button("Fatto") { dismiss() }
-                            #if !os(tvOS)
-                            .keyboardShortcut(.cancelAction)
-                            #endif
+                        SheetCloseButton { dismiss() }
                     }
                 }
         }

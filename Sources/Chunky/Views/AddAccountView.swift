@@ -99,12 +99,18 @@ struct AddAccountView: View {
         }
     }
 
+    /// Nothing to save without an address (a host for SMB).
+    private var canSave: Bool {
+        let required = kind == .smb ? smbHost : serverURLString
+        return !required.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+    }
+
     /// What to type in "URL del server", per kind.
     private var serverURLHint: LocalizedStringKey {
         switch kind {
-        case .opds: "L'indirizzo del catalogo OPDS, es. http://192.168.1.10:8080/opds"
-        case .komga: "L'indirizzo del server Komga, es. http://192.168.1.10:25600. Accedi con l'e-mail e la password di Komga."
-        default: "L'indirizzo del server WebDAV, es. https://miocloud.example.com/remote.php/dav/files/utente/"
+        case .opds: "L'indirizzo del catalogo OPDS, es. `http://192.168.1.10:8080/opds`"
+        case .komga: "L'indirizzo del server Komga, es. `http://192.168.1.10:25600`. Accedi con l'e-mail e la password di Komga."
+        default: "L'indirizzo del server WebDAV, es. `https://miocloud.example.com/remote.php/dav/files/utente/`"
         }
     }
 
@@ -124,11 +130,12 @@ struct AddAccountView: View {
                 #endif
                 .toolbar {
                     #if os(iOS)
-                    ToolbarItem(placement: .navigationBarLeading) {
+                    ToolbarItem(placement: .cancellationAction) {
                         Button("Annulla") { dismiss() }
                     }
-                    ToolbarItem(placement: .navigationBarTrailing) {
+                    ToolbarItem(placement: .confirmationAction) {
                         Button("Salva", action: save)
+                            .disabled(!canSave)
                     }
                     #else
                     // Standard sheet placements: Cancel on the left with Esc, Save on the
@@ -377,7 +384,11 @@ struct AddAccountView: View {
                     if kind == .smb { Text("Quasi tutti i NAS richiedono nome utente e password: senza, il server nega l'accesso. La password non si può rileggere, ma resta salvata nel portachiavi.") }
                 }
             ) {
-                TextField("Nome utente", text: $username)
+                // Komga signs in with an e-mail address.
+                TextField(kind == .komga ? "E-mail" : "Nome utente", text: $username)
+                    #if os(iOS)
+                    .keyboardType(kind == .komga ? .emailAddress : .default)
+                    #endif
                     #if os(iOS)
                     .autocapitalization(.none)
                     #endif

@@ -169,7 +169,7 @@
 "Terminato" = "Finished";
 "Occidentale (sinistra → destra)" = "Western (left to right)";
 "Manga (destra → sinistra)" = "Manga (right to left)";
-"OPDS (Calibre, Ubooquity...)" = "OPDS (Calibre, Ubooquity…)";
+"OPDS (Calibre, Ubooquity…)" = "OPDS (Calibre, Ubooquity…)";
 "SMB (NAS)" = "SMB (NAS)";
 "Chiara" = "Light";
 "Scura" = "Dark";
@@ -559,8 +559,8 @@
 "iCloud Drive attivo" = "iCloud Drive On";
 "iCloud Drive non disponibile" = "iCloud Drive Unavailable";
 "Attiva iCloud Drive nelle Impostazioni di sistema per sincronizzare la libreria tra i tuoi dispositivi. I fumetti restano comunque salvati localmente su questo dispositivo." = "Turn on iCloud Drive in System Settings to sync your library across your devices. Your comics are still saved locally on this device.";
-"L'indirizzo del catalogo OPDS, es. http://192.168.1.10:8080/opds" = "The OPDS catalog address, e.g. http://192.168.1.10:8080/opds";
-"L'indirizzo del server WebDAV, es. https://miocloud.example.com/remote.php/dav/files/utente/" = "The WebDAV server address, e.g. https://mycloud.example.com/remote.php/dav/files/user/";
+"L'indirizzo del catalogo OPDS, es. `http://192.168.1.10:8080/opds`" = "The OPDS catalog address, e.g. `http://192.168.1.10:8080/opds`";
+"L'indirizzo del server WebDAV, es. `https://miocloud.example.com/remote.php/dav/files/utente/`" = "The WebDAV server address, e.g. https://mycloud.example.com/remote.php/dav/files/user/";
 "Esci dalla lettura" = "Exit Reading";
 "Mostra o nascondi i controlli" = "Show or Hide Controls";
 "In questo fumetto non è stato trovato testo leggibile: le tavole potrebbero essere senza dialoghi, o con lettering che l'OCR non riesce a interpretare." = "No readable text was found in this comic: the pages may have no dialogue, or lettering that text recognition can't read.";
@@ -655,7 +655,7 @@
 "Lettura per vignette" = "Panel by Panel";
 "Vignetta %lld di %lld" = "Panel %lld of %lld";
 
-"L'indirizzo del server Komga, es. http://192.168.1.10:25600. Accedi con l'e-mail e la password di Komga." = "Komga server address, e.g. http://192.168.1.10:25600. Sign in with your Komga e-mail and password.";
+"L'indirizzo del server Komga, es. `http://192.168.1.10:25600`. Accedi con l'e-mail e la password di Komga." = "Komga server address, e.g. `http://192.168.1.10:25600`. Sign in with your Komga e-mail and password.";
 "Credenziali" = "Credentials";
 
 "Continua a leggere" = "Continue Reading";
@@ -716,3 +716,14 @@
 "Mostra le miniature delle pagine" = "Show page thumbnails";
 "Impostazioni di lettura" = "Reading Settings";
 "Direzione" = "Direction";
+
+"Vedi tutti" = "See All";
+"Prossimo" = "Up Next";
+"In corso" = "In Progress";
+"Lasciati a metà" = "Left Halfway";
+"Tutti i fumetti (%lld)" = "All Comics (%lld)";
+"Importa" = "Import";
+"Da un computer (Wi-Fi)" = "From a Computer (Wi-Fi)";
+"E-mail" = "Email";
+"iCloud" = "iCloud";
+"Invia un feedback" = "Send Feedback";

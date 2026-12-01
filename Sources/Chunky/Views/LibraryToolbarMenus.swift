@@ -30,29 +30,23 @@ struct LibraryAddMenu: View {
 
     var body: some View {
         Menu {
-            Section {
+            Section("Importa") {
                 Button(action: onImportFiles) {
                     Label("Da File", systemImage: "folder")
                 }
                 Button(action: onWebUpload) {
-                    Label("Dal browser (stessa Wi-Fi)", systemImage: "globe")
+                    Label("Da un computer (Wi-Fi)", systemImage: "globe")
                 }
                 Button(action: onImportFolder) {
                     Label("Da cartella di immagini", systemImage: "photo.stack")
                 }
             }
             Section("Collega un server") {
-                Button { onAddServer(.smb) } label: {
-                    Label("NAS (SMB)", systemImage: RemoteAccountKind.smb.systemImage)
-                }
-                Button { onAddServer(.komga) } label: {
-                    Label("Komga", systemImage: RemoteAccountKind.komga.systemImage)
-                }
-                Button { onAddServer(.opds) } label: {
-                    Label("Calibre / Ubooquity / OPDS", systemImage: RemoteAccountKind.opds.systemImage)
-                }
-                Button { onAddServer(.webdav) } label: {
-                    Label("WebDAV", systemImage: RemoteAccountKind.webdav.systemImage)
+                // The same names as everywhere else (`RemoteAccountKind.label`).
+                ForEach(RemoteAccountKind.addOrder) { kind in
+                    Button { onAddServer(kind) } label: {
+                        Label(kind.label, systemImage: kind.systemImage)
+                    }
                 }
             }
         } label: {
@@ -103,9 +97,10 @@ struct LibraryFilterMenu<Sources: View>: View {
                 }
             }
         } label: {
+            // Plain glyph like "+" and "⋯" beside it; a filled circle only while a filter is on.
             Label("Filtri", systemImage: isActive
                   ? "line.3.horizontal.decrease.circle.fill"
-                  : "line.3.horizontal.decrease.circle")
+                  : "line.3.horizontal.decrease")
         }
         .accessibilityIdentifier("library.filterMenu")
     }
@@ -139,7 +134,7 @@ struct LibraryMoreMenu: View {
                 }
             }
         } label: {
-            Label("Altro", systemImage: "ellipsis.circle")
+            Label("Altro", systemImage: "ellipsis")
         }
         .accessibilityIdentifier("library.moreMenu")
     }
