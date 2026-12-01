@@ -11,6 +11,8 @@ import AppKit
 struct ToolsPanelView: View {
     @Environment(\.dismiss) private var dismiss
     @State private var brightness: Double = ToolsPanelView.currentBrightness()
+    @AppStorage(EdgeTapBehavior.sharedActionKey) private var isTapToPanEnabled = false
+    @AppStorage(EdgeTapBehavior.goesBackKey) private var tapEdgesGoBack = false
 
     var body: some View {
         NavigationStack {
@@ -24,6 +26,15 @@ struct ToolsPanelView: View {
                             .onChange(of: brightness) { UIScreen.current?.brightness = CGFloat(brightness) }
                         Image(systemName: "sun.max.fill")
                             .foregroundColor(.secondary)
+                    }
+                }
+
+                // Here as well as in Settings: how the edges should turn depends on how the
+                // phone is held right now — the reason the old arrow under the page number
+                // lived in the reader.
+                Section(footer: Text("Avanti e indietro seguono il verso di lettura, anche nei manga.")) {
+                    Picker("Tocco sui bordi", selection: EdgeTapBehavior.binding(sharedAction: $isTapToPanEnabled, goesBack: $tapEdgesGoBack)) {
+                        ForEach(EdgeTapBehavior.allCases) { Text($0.label).tag($0) }
                     }
                 }
                 #endif

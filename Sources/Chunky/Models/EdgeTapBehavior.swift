@@ -31,7 +31,7 @@ enum EdgeTapBehavior: String, CaseIterable, Identifiable {
 
     var label: String {
         switch self {
-        case .standard: AppLocalization.localizedString("Sinistra indietro, destra avanti", comment: "Edge tap behavior")
+        case .standard: AppLocalization.localizedString("Uno per lato", comment: "Edge tap behavior")
         case .bothForward: AppLocalization.localizedString("Entrambi avanti", comment: "Edge tap behavior")
         case .bothBackward: AppLocalization.localizedString("Entrambi indietro", comment: "Edge tap behavior")
         }
