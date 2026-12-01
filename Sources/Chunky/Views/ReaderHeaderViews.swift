@@ -419,6 +419,9 @@ extension ReaderContentView {
                     Toggle(isOn: mangaReadingBinding) {
                         Label("Lettura manga", systemImage: "arrow.left")
                     }
+                    Toggle(isOn: $isVerticalScrollEnabled) {
+                        Label("Scorrimento verticale", systemImage: "arrow.up.and.down.text.horizontal")
+                    }
                     Button(action: { isInfoPresented = true }) {
                         Label("Info fumetto", systemImage: "info.circle")
                     }

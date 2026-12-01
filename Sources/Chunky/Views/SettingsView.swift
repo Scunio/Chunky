@@ -145,6 +145,7 @@ struct SettingsView: View {
     @AppStorage("singlePageZoomMode") private var singlePageZoomMode = PageZoomMode.fitPage
     #if os(iOS)
     @AppStorage(ZoomLock.enabledKey) private var isZoomLockEnabled = false
+    @AppStorage("verticalScrollEnabled") private var isVerticalScrollEnabled = false
     #endif
     @AppStorage("doublePageZoomMode") private var doublePageZoomMode = PageZoomMode.fitPage
     #if os(macOS)
@@ -191,6 +192,11 @@ struct SettingsView: View {
                         Text(choice.label).tag(choice)
                     }
                 }
+                #if os(iOS)
+                Toggle(isOn: $isVerticalScrollEnabled) {
+                    infoLabel("Scorrimento verticale", subtitle: "Le pagine una sotto l'altra, da scorrere come un webtoon.", info: nil)
+                }
+                #endif
                 Toggle(isOn: $isCoverAlone) {
                     infoLabel("Copertina da sola", info: "In doppia pagina, mostra sempre la prima pagina (di solito la copertina) da sola invece che affiancata alla seconda. L'accoppiamento a due pagine riprende dalla seconda pagina in poi.")
                 }

@@ -13,6 +13,7 @@ struct ToolsPanelView: View {
     @State private var brightness: Double = ToolsPanelView.currentBrightness()
     @AppStorage(EdgeTapBehavior.sharedActionKey) private var isTapToPanEnabled = false
     @AppStorage(EdgeTapBehavior.goesBackKey) private var tapEdgesGoBack = false
+    @AppStorage("verticalScrollEnabled") private var isVerticalScrollEnabled = false
 
     var body: some View {
         NavigationStack {
@@ -33,6 +34,7 @@ struct ToolsPanelView: View {
                 // phone is held right now — the reason the old arrow under the page number
                 // lived in the reader.
                 Section(footer: Text("Avanti e indietro seguono il verso di lettura, anche nei manga.")) {
+                    Toggle("Scorrimento verticale", isOn: $isVerticalScrollEnabled)
                     Picker("Tocco sui bordi", selection: EdgeTapBehavior.binding(sharedAction: $isTapToPanEnabled, goesBack: $tapEdgesGoBack)) {
                         ForEach(EdgeTapBehavior.allCases) { Text($0.label).tag($0) }
                     }

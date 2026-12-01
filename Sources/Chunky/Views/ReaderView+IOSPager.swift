@@ -27,7 +27,11 @@ extension ReaderContentView {
         // to detach the `dataSource`, and therefore to reconfigure its own gesture
         // recognizers while the finger was still on the screen.
         Group {
-            programmaticPager(provider: provider)
+            if isVerticalScrollEnabled {
+                verticalScrollReader(provider: provider)
+            } else {
+                programmaticPager(provider: provider)
+            }
         }
         // At the whole pager's level, not inside `PageView.onAppear`: starts right away on
         // a page change, in parallel with any animation, instead of waiting for the
@@ -145,6 +149,30 @@ extension ReaderContentView {
 
             pageTapZonesOverlay(provider: provider)
         }
+    }
+
+    /// "Scorrimento verticale": pages stacked and scrolled continuously, no page turns.
+    private func verticalScrollReader(provider: ComicPageProvider) -> some View {
+        let pageCount = provider.pageCount
+        return ReaderVerticalScrollView(
+            provider: provider,
+            pageCache: pageCache,
+            options: { index in
+                PageImageCache.ProcessingOptions(
+                    autoCrop: isAutoCropEnabled,
+                    autoTintContrast: isAutoTintContrastEnabled,
+                    upscaleTargetSize: isUpscalingEnabled ? pageUpscaleTargetSize(for: index, pageCount: pageCount) : nil
+                )
+            },
+            currentPage: $currentPage,
+            onToggleControls: { toggleControls() },
+            onReachedEnd: {
+                // The bottom of the stack is the end of the comic: same end card as paged
+                // reading (and the same "finished" bookkeeping, via the last page).
+                if currentPage != pageCount - 1 { currentPage = pageCount - 1 }
+                advancePage(1, provider: provider, style: .immediate)
+            }
+        )
     }
 
     /// Recognizes the swipe as a discrete gesture (threshold exceeded = one page) for the

@@ -165,6 +165,7 @@ struct ReaderContentView: View {
     @AppStorage(EdgeTapBehavior.goesBackKey) var tapEdgesGoBack = false
     #if os(iOS)
     @AppStorage(ZoomLock.enabledKey) var isZoomLockEnabled = false
+    @AppStorage("verticalScrollEnabled") var isVerticalScrollEnabled = false
     /// One per open comic: this view is rebuilt for every comic, so the kept zoom ends with it.
     @State var zoomLock = ZoomLock()
     #endif
@@ -219,9 +220,9 @@ struct ReaderContentView: View {
     @State var pageCache: PageImageCache?
     // Duplicate the keys also read by `PageView`: needed here to invalidate the cache when
     // they change (see `.onChange` further below), not for the processing itself.
-    @AppStorage("autoCropEnabled") private var isAutoCropEnabled = false
-    @AppStorage("upscalingEnabled") private var isUpscalingEnabled = false
-    @AppStorage("autoTintContrastEnabled") private var isAutoTintContrastEnabled = false
+    @AppStorage("autoCropEnabled") var isAutoCropEnabled = false
+    @AppStorage("upscalingEnabled") var isUpscalingEnabled = false
+    @AppStorage("autoTintContrastEnabled") var isAutoTintContrastEnabled = false
     /// Index of the "main" page (the first one, leftmost in LTR) of the current spread.
     @State var currentPage: Int = 0
     /// Page arrived via CloudKit from another device while the reader is open and the
@@ -595,7 +596,7 @@ struct ReaderContentView: View {
                 // on-device review it renders as pure dead visual weight, never wired to input.
                 // macOS shows the arrow only while the pointer hovers a zone (`PageClickZones`).
                 #if os(iOS)
-                if tapPageTurnStyle != .disabled {
+                if tapPageTurnStyle != .disabled && !isVerticalScrollEnabled {
                     // Each arrow points the way its edge actually turns: outwards normally,
                     // both the same way when the edges share one action — leftward when that
                     // action moves left (forward in a manga, or "Entrambi indietro").
