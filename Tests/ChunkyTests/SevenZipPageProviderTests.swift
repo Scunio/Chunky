@@ -37,6 +37,21 @@ struct SevenZipPageProviderTests {
         #expect(again.pageCount == 3)
     }
 
+    @Test func concurrentOpensShareOneCopy() async throws {
+        let url = try #require(Fixtures.url("sample.cb7"))
+        let cache = temporaryCache()
+        defer { try? FileManager.default.removeItem(at: cache) }
+        let counts = await withTaskGroup(of: Int.self) { group in
+            for _ in 0..<6 {
+                group.addTask { (try? SevenZipPageProvider(fileURL: url, cacheRoot: cache))?.pageCount ?? -1 }
+            }
+            return await group.reduce(into: []) { $0.append($1) }
+        }
+        #expect(counts.allSatisfy { $0 == 3 })
+        let leftovers = try FileManager.default.contentsOfDirectory(atPath: cache.path).filter { $0.hasPrefix(".staging") }
+        #expect(leftovers.isEmpty)
+    }
+
     @Test func entriesCannotEscapeTheCacheFolder() {
         let folder = URL(fileURLWithPath: "/tmp/cb7")
         #expect(SevenZipPageProvider.safeURL(for: "../evil.png", in: folder) == nil)

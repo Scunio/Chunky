@@ -21,9 +21,20 @@ final class SevenZipPageProvider: ComicPageProvider {
         let fileManager = FileManager.default
         let marker = folder.appendingPathComponent(".complete")
         if !fileManager.fileExists(atPath: marker.path) {
-            try? fileManager.removeItem(at: folder)
-            try Self.unpack(fileURL, into: folder)
-            fileManager.createFile(atPath: marker.path, contents: Data())
+            // Unpacked into a private folder and moved into place only when complete: two
+            // providers opening the same comic at once (thumbnail at import + the reader) never
+            // write into, or delete, each other's half-unpacked folder.
+            try fileManager.createDirectory(at: cacheRoot, withIntermediateDirectories: true)
+            let staging = cacheRoot.appendingPathComponent(".staging-\(UUID().uuidString)", isDirectory: true)
+            defer { try? fileManager.removeItem(at: staging) }
+            try Self.unpack(fileURL, into: staging)
+            fileManager.createFile(atPath: staging.appendingPathComponent(".complete").path, contents: Data())
+            if !fileManager.fileExists(atPath: marker.path) {
+                try? fileManager.removeItem(at: folder)
+                // Lost the race to another provider that just finished: its copy is as good.
+                try? fileManager.moveItem(at: staging, to: folder)
+            }
+            guard fileManager.fileExists(atPath: marker.path) else { throw ComicReadError.corruptArchive }
         }
         let files = Self.files(in: folder)
         pageURLs = files
