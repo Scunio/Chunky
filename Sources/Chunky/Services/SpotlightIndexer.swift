@@ -123,21 +123,28 @@ struct SpotlightLibrarySync: ViewModifier {
     @ObservedObject private var request = SpotlightOpenRequest.shared
 
     func body(content: Content) -> some View {
-        #if os(tvOS)
         content
-        #else
-        content
-            .task(id: comics.count) { SpotlightIndexer.sync(comics) }
-            // Renames, series changes, protection and the app lock don't change the count:
-            // re-check after any save or settings change, debounced (cheap when nothing moved).
+            .task(id: comics.count) { syncAll() }
+            // Renames, series changes, progress, protection and the app lock don't change the
+            // count: re-check after any save or settings change, debounced (cheap when nothing
+            // moved).
             .onReceive(
                 NotificationCenter.default.publisher(for: .NSManagedObjectContextDidSave)
                     .merge(with: NotificationCenter.default.publisher(for: UserDefaults.didChangeNotification))
                     .debounce(for: .seconds(2), scheduler: RunLoop.main)
-            ) { _ in SpotlightIndexer.sync(comics) }
+            ) { _ in syncAll() }
+            // A comic tapped in Spotlight, a widget or the Top Shelf.
             .onChange(of: request.comicID) { _, _ in openRequested() }
             .onChange(of: comics.count) { _, _ in openRequested() }
+            .onAppear { openRequested() }
+    }
+
+    /// Spotlight (not on tvOS), and the widgets / Top Shelf snapshot.
+    private func syncAll() {
+        #if !os(tvOS)
+        SpotlightIndexer.sync(comics)
         #endif
+        ReadingSnapshotWriter.sync(comics)
     }
 
     /// Waits for the comic to be in the library (at launch from Spotlight it may not be loaded yet).

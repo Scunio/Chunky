@@ -60,6 +60,7 @@ targetTemplates:
       - path: Sources/Chunky
         excludes:
           - ChunkyApp.swift
+      - path: Sources/Shared
     dependencies:
       - package: ZIPFoundation
       - package: Unrar
@@ -84,6 +85,8 @@ targetTemplates:
     type: application
     sources:
       - path: Sources/Chunky
+      # Shared with the widget / Top Shelf extensions (ReadingSnapshot).
+      - path: Sources/Shared
     dependencies:
       - package: ZIPFoundation
       - package: Unrar
@@ -122,6 +125,10 @@ targets:
         # Niente crittografia oltre a quella di sistema (Keychain, TLS): evita che App Store
         # Connect chieda le informazioni di conformità all'esportazione a ogni upload.
         ITSAppUsesNonExemptEncryption: false
+        # chunky://open?id=… — widgets and the Top Shelf open a comic (`ReadingSnapshot`).
+        CFBundleURLTypes:
+          - CFBundleURLName: com.scunio.Chunky
+            CFBundleURLSchemes: [chunky]
         UILaunchScreen: {}
         UISupportedInterfaceOrientations:
           - UIInterfaceOrientationPortrait
@@ -210,6 +217,11 @@ targets:
         # `production` in firma. Su iOS funziona con l'UIBackgroundModes
         # `remote-notification` già dichiarato sopra; su macOS non serve chiave plist.
         aps-environment: development
+        # Shared with the widgets: the comics being read (`ReadingSnapshot`).
+        com.apple.security.application-groups:
+          - group.com.scunio.Chunky
+    dependencies:
+      - target: ChunkyWidgets_iOS
     settings:
       base:
         TARGETED_DEVICE_FAMILY: "1,2"
@@ -318,6 +330,10 @@ targets:
         CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"
         CFBundleShortVersionString: "$(MARKETING_VERSION)"
         ITSAppUsesNonExemptEncryption: false
+        # chunky://open?id=… — widgets and the Top Shelf open a comic (`ReadingSnapshot`).
+        CFBundleURLTypes:
+          - CFBundleURLName: com.scunio.Chunky
+            CFBundleURLSchemes: [chunky]
         NSLocalNetworkUsageDescription: "Chunky usa la rete locale per trovare il NAS di casa (SMB) e ricevere fumetti caricati da un browser sullo stesso Wi-Fi."
         NSBonjourServices:
           - _smb._tcp
@@ -386,6 +402,11 @@ targets:
         # quel prefisso è lo spelling macOS, su iOS/tvOS il profilo di provisioning concede
         # (ed Xcode confronta) la chiave senza prefisso.
         aps-environment: development
+        # Shared with the Top Shelf extension: the comics being read (`ReadingSnapshot`).
+        com.apple.security.application-groups:
+          - group.com.scunio.Chunky
+    dependencies:
+      - target: ChunkyTopShelf_tvOS
     settings:
       base:
         # tvOS usa il catalogo a icona-a-strati + Top Shelf, non il semplice "AppIcon"
@@ -421,6 +442,71 @@ targets:
     templates: [ChunkyUITest]
     dependencies:
       - target: Chunky_tvOS
+
+  # Widget "Continua a leggere" (iPhone/iPad). Reads `ReadingSnapshot` from the App Group the
+  # app writes to; never opens the library database. MARKETING_VERSION must match the app's
+  # (App Store Connect rejects an extension with a different version): keep them in step.
+  ChunkyWidgets_iOS:
+    type: app-extension
+    platform: iOS
+    sources:
+      - path: Extensions/Widgets
+      - path: Sources/Shared
+      - path: Sources/Chunky/Resources
+        includes:
+          - "*.lproj/Localizable.strings"
+    info:
+      path: Support/Info-Widgets-iOS.plist
+      properties:
+        CFBundleDisplayName: Chunky
+        CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"
+        CFBundleShortVersionString: "$(MARKETING_VERSION)"
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension
+    entitlements:
+      path: Support/ChunkyWidgets-iOS.entitlements
+      properties:
+        com.apple.security.application-groups:
+          - group.com.scunio.Chunky
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.scunio.Chunky.Widgets
+        MARKETING_VERSION: "1.0.13"
+        CURRENT_PROJECT_VERSION: "6"
+        TARGETED_DEVICE_FAMILY: "1,2"
+        SWIFT_VERSION: "5.0"
+
+  # Top Shelf (Apple TV): the comics being read above Chunky's icon. Same App Group and same
+  # version rule as the widgets.
+  ChunkyTopShelf_tvOS:
+    type: app-extension
+    platform: tvOS
+    sources:
+      - path: Extensions/TopShelf
+      - path: Sources/Shared
+      - path: Sources/Chunky/Resources
+        includes:
+          - "*.lproj/Localizable.strings"
+    info:
+      path: Support/Info-TopShelf-tvOS.plist
+      properties:
+        CFBundleDisplayName: Chunky
+        CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"
+        CFBundleShortVersionString: "$(MARKETING_VERSION)"
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.tv-top-shelf
+          NSExtensionPrincipalClass: "$(PRODUCT_MODULE_NAME).ContentProvider"
+    entitlements:
+      path: Support/ChunkyTopShelf-tvOS.entitlements
+      properties:
+        com.apple.security.application-groups:
+          - group.com.scunio.Chunky
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.scunio.Chunky.TopShelf
+        MARKETING_VERSION: "1.0.13"
+        CURRENT_PROJECT_VERSION: "6"
+        SWIFT_VERSION: "5.0"
 
 # Gli schemi sono dichiarati qui invece di lasciarli autocreare da Xcode: gli schemi
 # autocreati vivono in xcuserdata e non sono deterministici, mentre la CI deve poter

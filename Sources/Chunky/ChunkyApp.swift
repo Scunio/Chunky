@@ -66,6 +66,11 @@ struct ChunkyApp: App {
                         ))
                         #else
                         .onOpenURL { url in
+                            // A widget or the Top Shelf: open that comic, nothing to import.
+                            if let comicID = ReadingSnapshot.comicID(fromOpenURL: url) {
+                                SpotlightOpenRequest.shared.comicID = comicID
+                                return
+                            }
                             // A file handed over as a copy lands in Documents/Inbox: once imported
                             // into the library that copy is pure waste (and would otherwise pile up
                             // there forever). Only Inbox — with "open in place" the URL can be the
