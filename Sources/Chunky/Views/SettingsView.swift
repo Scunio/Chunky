@@ -103,8 +103,9 @@ struct InfoButton: View {
 /// already adds the current value and the little arrow after the whole label on its own —
 /// a Spacer here would make it expand awkwardly instead of staying compact next to the title.
 /// `subtitle`: one short line always visible under the title, for options whose name alone
-/// doesn't say what they do; the ⓘ keeps the longer detail.
-func infoLabel(_ title: LocalizedStringKey, subtitle: LocalizedStringKey? = nil, info: LocalizedStringKey, compact: Bool = false) -> some View {
+/// doesn't say what they do. `info`: the ⓘ, only when there's detail the subtitle can't hold —
+/// an ⓘ that repeats the subtitle is just one more icon to tap for nothing.
+func infoLabel(_ title: LocalizedStringKey, subtitle: LocalizedStringKey? = nil, info: LocalizedStringKey?, compact: Bool = false) -> some View {
     HStack(spacing: compact ? 4 : nil) {
         VStack(alignment: .leading, spacing: 2) {
             Text(title)
@@ -116,7 +117,7 @@ func infoLabel(_ title: LocalizedStringKey, subtitle: LocalizedStringKey? = nil,
             }
         }
         if !compact { Spacer() }
-        InfoButton(text: info)
+        if let info { InfoButton(text: info) }
     }
 }
 
@@ -204,7 +205,7 @@ struct SettingsView: View {
 
             Section(header: Text("Navigazione")) {
                 Toggle(isOn: $isTapToPanEnabled) {
-                    infoLabel("Avanza al tocco sui bordi", subtitle: "Entrambi i bordi portano alla pagina successiva.", info: "Toccando il bordo destro o quello sinistro si va sempre avanti: puoi sfogliare con il pollice senza raggiungere il lato opposto. La fascia centrale resta per mostrare o nascondere i controlli.")
+                    infoLabel("Avanza al tocco sui bordi", subtitle: "Entrambi i bordi portano alla pagina successiva.", info: nil)
                 }
                 .disabled(tapPageTurnStyle == .disabled)
                 Toggle(isOn: $isHotCornersEnabled) {
@@ -256,7 +257,7 @@ struct SettingsView: View {
                     infoLabel("Ritaglia bordi bianchi", info: "Ritaglia i margini bianchi dei fumetti per sfruttare al meglio lo spazio sullo schermo.")
                 }
                 Toggle(isOn: $isAutoTintContrastEnabled) {
-                    infoLabel("Tinta e contrasto automatici", subtitle: "Ravviva le pagine ingiallite e l'inchiostro sbiadito.", info: "Corregge pagine ingiallite e inchiostro sbiadito. Lascialo disattivato per fumetti già di buona qualità.")
+                    infoLabel("Tinta e contrasto automatici", subtitle: "Ravviva le pagine ingiallite e l'inchiostro sbiadito.", info: nil)
                 }
                 Toggle(isOn: $isUpscalingEnabled) {
                     infoLabel("Upscaling pagine a bassa risoluzione", info: "Ingrandisce le pagine a bassa risoluzione con un filtro di qualità invece del semplice ridimensionamento, per tavole più nitide.")
