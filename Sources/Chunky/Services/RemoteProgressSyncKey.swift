@@ -44,7 +44,7 @@ enum RemoteProgressSyncKey {
                 kind: .smb, host: host, port: account.portNumber,
                 rootPath: share, username: account.username
             )
-        case .webdav, .opds:
+        case .webdav, .opds, .komga:
             guard let url = account.serverURL,
                   let host = url.host, !host.isEmpty
             else { return nil }
@@ -79,7 +79,7 @@ enum RemoteProgressSyncKey {
         switch descriptor.kind {
         case .smb:
             return "smb/\(descriptor.host.lowercased())/\(descriptor.rootPath.lowercased())/\(descriptor.port)/\(user)"
-        case .webdav, .opds:
+        case .webdav, .opds, .komga:
             return "\(descriptor.kind.rawValue)/\(descriptor.host.lowercased())/\(descriptor.port)\(normalizedBasePath(descriptor.rootPath))/\(user)"
         }
     }

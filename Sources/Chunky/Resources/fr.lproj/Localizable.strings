@@ -654,3 +654,6 @@
 
 "Lettura per vignette" = "Case par case";
 "Vignetta %lld di %lld" = "Case %lld sur %lld";
+
+"L'indirizzo del server Komga, es. http://192.168.1.10:25600. Accedi con l'e-mail e la password di Komga." = "Adresse du serveur Komga, ex. http://192.168.1.10:25600. Connectez-vous avec l'e-mail et le mot de passe Komga.";
+"Credenziali" = "Identifiants";

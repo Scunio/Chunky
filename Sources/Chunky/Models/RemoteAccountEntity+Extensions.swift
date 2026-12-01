@@ -5,6 +5,7 @@ enum RemoteAccountKind: String, CaseIterable, Identifiable {
     case opds
     case webdav
     case smb
+    case komga
 
     var id: String { rawValue }
 
@@ -13,6 +14,7 @@ enum RemoteAccountKind: String, CaseIterable, Identifiable {
         case .opds: AppLocalization.localizedString("OPDS (Calibre, Ubooquity...)", comment: "Remote account type")
         case .webdav: AppLocalization.localizedString("WebDAV", comment: "Remote account type")
         case .smb: AppLocalization.localizedString("SMB (NAS)", comment: "Remote account type")
+        case .komga: AppLocalization.localizedString("Komga", comment: "Remote account type")
         }
     }
 
@@ -21,6 +23,7 @@ enum RemoteAccountKind: String, CaseIterable, Identifiable {
         case .opds: "books.vertical"
         case .webdav: "externaldrive.connected.to.line.below"
         case .smb: "server.rack"
+        case .komga: "square.stack.3d.up"
         }
     }
 }

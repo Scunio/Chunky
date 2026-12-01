@@ -730,7 +730,11 @@ struct ReaderContentView: View {
             scheduleProgressSave(page: Int(comic.lastReadPage))
             // Cross-device progress for remote-library comics (no-op for local ones):
             // `Task { @MainActor in }` because `onChange` is a synchronous context.
-            Task { @MainActor in RemoteProgressSync.requestPush(comic) }
+            Task { @MainActor in
+                RemoteProgressSync.requestPush(comic)
+                // Komga accounts also get the page on the server itself.
+                KomgaProgressPush.requestPush(comic)
+            }
             // The user got there on their own: a pending remote banner for the same
             // page is now redundant.
             if pendingRemotePage == newValue {

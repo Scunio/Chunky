@@ -654,3 +654,6 @@
 
 "Lettura per vignette" = "Quadro a quadro";
 "Vignetta %lld di %lld" = "Quadro %lld de %lld";
+
+"L'indirizzo del server Komga, es. http://192.168.1.10:25600. Accedi con l'e-mail e la password di Komga." = "Endereço do servidor Komga, ex. http://192.168.1.10:25600. Inicie sessão com o e-mail e a palavra-passe do Komga.";
+"Credenziali" = "Credenciais";

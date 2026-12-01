@@ -184,6 +184,7 @@ enum RemoteBrowsingFactory {
         case .opds: return OPDSClient()
         case .webdav: return WebDAVClient()
         case .smb: return SMBClient()
+        case .komga: return KomgaClient()
         }
     }
 }

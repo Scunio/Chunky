@@ -654,3 +654,6 @@
 
 "Lettura per vignette" = "Paneel voor paneel";
 "Vignetta %lld di %lld" = "Paneel %lld van %lld";
+
+"L'indirizzo del server Komga, es. http://192.168.1.10:25600. Accedi con l'e-mail e la password di Komga." = "Adres van de Komga-server, bijv. http://192.168.1.10:25600. Log in met je Komga-e-mailadres en -wachtwoord.";
+"Credenziali" = "Inloggegevens";
