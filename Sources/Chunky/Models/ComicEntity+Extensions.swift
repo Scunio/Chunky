@@ -41,12 +41,18 @@ enum ComicFormat: String {
     case cbz
     case cbr
     case pdf
+    /// TAR archive of images (`.cbt`, or a plain `.tar`).
+    case cbt
+    /// Fixed-layout comic EPUB.
+    case epub
 
     init?(fileExtension: String) {
         switch fileExtension.lowercased() {
         case "cbz": self = .cbz
         case "cbr": self = .cbr
         case "pdf": self = .pdf
+        case "cbt", "tar": self = .cbt
+        case "epub": self = .epub
         default: return nil
         }
     }

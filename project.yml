@@ -152,8 +152,16 @@ targets:
             LSItemContentTypes:
               - com.scunio.chunky.cbz
               - com.scunio.chunky.cbr
+              - com.scunio.chunky.cbt
               - com.adobe.pdf
             LSHandlerRank: Owner
+          # System types other apps own too (Books for EPUB): Chunky offers to open them
+          # without claiming them.
+          - CFBundleTypeName: Comic Book
+            LSItemContentTypes:
+              - org.idpf.epub-container
+              - public.tar-archive
+            LSHandlerRank: Alternate
         UTExportedTypeDeclarations:
           - UTTypeIdentifier: com.scunio.chunky.cbz
             UTTypeDescription: Comic Book Zip Archive
@@ -165,6 +173,11 @@ targets:
             UTTypeConformsTo: [public.data]
             UTTypeTagSpecification:
               public.filename-extension: [cbr]
+          - UTTypeIdentifier: com.scunio.chunky.cbt
+            UTTypeDescription: Comic Book TAR Archive
+            UTTypeConformsTo: [public.tar-archive]
+            UTTypeTagSpecification:
+              public.filename-extension: [cbt]
     entitlements:
       path: Support/Chunky-iOS.entitlements
       properties:
@@ -222,8 +235,16 @@ targets:
             LSItemContentTypes:
               - com.scunio.chunky.cbz
               - com.scunio.chunky.cbr
+              - com.scunio.chunky.cbt
               - com.adobe.pdf
             LSHandlerRank: Owner
+          # System types other apps own too (Books for EPUB): Chunky offers to open them
+          # without claiming them.
+          - CFBundleTypeName: Comic Book
+            LSItemContentTypes:
+              - org.idpf.epub-container
+              - public.tar-archive
+            LSHandlerRank: Alternate
         UTExportedTypeDeclarations:
           - UTTypeIdentifier: com.scunio.chunky.cbz
             UTTypeDescription: Comic Book Zip Archive
@@ -235,6 +256,11 @@ targets:
             UTTypeConformsTo: [public.data]
             UTTypeTagSpecification:
               public.filename-extension: [cbr]
+          - UTTypeIdentifier: com.scunio.chunky.cbt
+            UTTypeDescription: Comic Book TAR Archive
+            UTTypeConformsTo: [public.tar-archive]
+            UTTypeTagSpecification:
+              public.filename-extension: [cbt]
     entitlements:
       path: Support/Chunky-macOS.entitlements
       properties:
@@ -288,8 +314,16 @@ targets:
             LSItemContentTypes:
               - com.scunio.chunky.cbz
               - com.scunio.chunky.cbr
+              - com.scunio.chunky.cbt
               - com.adobe.pdf
             LSHandlerRank: Owner
+          # System types other apps own too (Books for EPUB): Chunky offers to open them
+          # without claiming them.
+          - CFBundleTypeName: Comic Book
+            LSItemContentTypes:
+              - org.idpf.epub-container
+              - public.tar-archive
+            LSHandlerRank: Alternate
         UTExportedTypeDeclarations:
           - UTTypeIdentifier: com.scunio.chunky.cbz
             UTTypeDescription: Comic Book Zip Archive
@@ -301,6 +335,11 @@ targets:
             UTTypeConformsTo: [public.data]
             UTTypeTagSpecification:
               public.filename-extension: [cbr]
+          - UTTypeIdentifier: com.scunio.chunky.cbt
+            UTTypeDescription: Comic Book TAR Archive
+            UTTypeConformsTo: [public.tar-archive]
+            UTTypeTagSpecification:
+              public.filename-extension: [cbt]
     entitlements:
       path: Support/Chunky-tvOS.entitlements
       properties:

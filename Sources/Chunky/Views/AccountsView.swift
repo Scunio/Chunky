@@ -116,7 +116,7 @@ struct AccountsView: View {
                 get: { activeImporter != nil },
                 set: { if !$0 { activeImporter = nil } }
             ),
-            allowedContentTypes: activeImporter == .folder ? [.folder] : [.cbz, .cbr, .pdf],
+            allowedContentTypes: activeImporter == .folder ? [.folder] : UTType.comicFiles,
             allowsMultipleSelection: activeImporter != .folder
         ) { result in
             switch (activeImporter, result) {

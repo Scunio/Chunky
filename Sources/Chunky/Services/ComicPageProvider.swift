@@ -64,6 +64,10 @@ enum ComicPageProviderFactory {
             #endif
         case .cbr:
             return try CBRPageProvider(fileURL: url)
+        case .cbt:
+            return try TARPageProvider(fileURL: url)
+        case .epub:
+            return try EPUBPageProvider(fileURL: url)
         }
     }
 }

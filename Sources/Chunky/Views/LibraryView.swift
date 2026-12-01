@@ -303,7 +303,7 @@ struct LibraryView: View {
             #if !os(tvOS)
             .fileImporter(
                 isPresented: $isShowingFileImporter,
-                allowedContentTypes: [.cbz, .cbr, .pdf],
+                allowedContentTypes: UTType.comicFiles,
                 allowsMultipleSelection: true
             ) { result in
                 if case .success(let urls) = result {
@@ -1490,7 +1490,7 @@ struct LibraryView: View {
             #if os(tvOS)
             Text("Se hai già una libreria su iPhone o Mac con lo stesso Apple ID, comparirà qui automaticamente. Altrimenti apri \"Account\" per caricare fumetti da un browser sulla stessa rete.")
             #else
-            Text("Importa fumetti in formato CBZ, CBR o PDF per iniziare a leggere.")
+            Text("Importa fumetti in formato CBZ, CBR, CBT, PDF o EPUB per iniziare a leggere.")
             #endif
         } actions: {
             // No system file picker on tvOS: import there only happens via `accountsLink`
@@ -1897,6 +1897,9 @@ private struct TVSearchableModifier: ViewModifier {
 extension UTType {
     static let cbz = UTType(exportedAs: "com.scunio.chunky.cbz")
     static let cbr = UTType(exportedAs: "com.scunio.chunky.cbr")
+    static let cbt = UTType(exportedAs: "com.scunio.chunky.cbt")
+    /// Every file type the library can import, for the file pickers.
+    static let comicFiles: [UTType] = [.cbz, .cbr, .cbt, .pdf, .epub, UTType("public.tar-archive")].compactMap { $0 }
 }
 
 #Preview {

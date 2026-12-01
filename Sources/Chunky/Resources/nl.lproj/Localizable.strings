@@ -46,7 +46,7 @@
 "%d file ricevuti." = "%d bestanden ontvangen.";
 "Chunky — Importa fumetti" = "Chunky — Strips uploaden";
 "Importa fumetti in Chunky" = "Strips uploaden naar Chunky";
-"Scegli uno o più file CBZ, CBR o PDF dal tuo computer." = "Kies een of meer CBZ-, CBR- of PDF-bestanden op je computer.";
+"Scegli uno o più file CBZ, CBR, CBT, PDF o EPUB dal tuo computer." = "Kies een of meer CBZ-, CBR-, CBT-, PDF- of EPUB-bestanden op je computer.";
 "Carica" = "Uploaden";
 "Caricamento in corso…" = "Uploaden…";
 "Caricamento…" = "Laden…";
@@ -95,7 +95,7 @@
 "Il tipo non si può cambiare in modifica: per passare a un altro tipo elimina e ricrea l'account." = "Je kunt het accounttype niet wijzigen tijdens het bewerken. Verwijder het account en voeg het opnieuw toe om van type te veranderen.";
 "Il tipo non si può cambiare in modifica." = "Het accounttype kan tijdens het bewerken niet worden gewijzigd.";
 "Importa da file" = "Importeren uit Bestanden";
-"Importa fumetti in formato CBZ, CBR o PDF per iniziare a leggere." = "Importeer strips in CBZ-, CBR- of PDF-formaat om te beginnen met lezen.";
+"Importa fumetti in formato CBZ, CBR, CBT, PDF o EPUB per iniziare a leggere." = "Importeer strips in CBZ-, CBR-, CBT-, PDF- of EPUB-formaat om te beginnen met lezen.";
 "Imposta un codice" = "Toegangscode instellen";
 "Informazioni" = "Info";
 "INIZIATA" = "GESTART";

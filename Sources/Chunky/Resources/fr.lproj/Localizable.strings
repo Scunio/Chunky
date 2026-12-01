@@ -46,7 +46,7 @@
 "%d file ricevuti." = "%d fichiers reçus.";
 "Chunky — Importa fumetti" = "Chunky — Envoyer des BD";
 "Importa fumetti in Chunky" = "Envoyer des BD vers Chunky";
-"Scegli uno o più file CBZ, CBR o PDF dal tuo computer." = "Choisissez un ou plusieurs fichiers CBZ, CBR ou PDF sur votre ordinateur.";
+"Scegli uno o più file CBZ, CBR, CBT, PDF o EPUB dal tuo computer." = "Choisissez un ou plusieurs fichiers CBZ, CBR, CBT, PDF ou EPUB sur votre ordinateur.";
 "Carica" = "Envoyer";
 "Caricamento in corso…" = "Envoi en cours…";
 "Caricamento…" = "Chargement…";
@@ -95,7 +95,7 @@
 "Il tipo non si può cambiare in modifica: per passare a un altro tipo elimina e ricrea l'account." = "Vous ne pouvez pas modifier le type de compte pendant l’édition. Supprimez le compte puis ajoutez-le à nouveau pour changer de type.";
 "Il tipo non si può cambiare in modifica." = "Le type de compte ne peut pas être modifié pendant l’édition.";
 "Importa da file" = "Importer depuis Fichiers";
-"Importa fumetti in formato CBZ, CBR o PDF per iniziare a leggere." = "Importez des BD au format CBZ, CBR ou PDF pour commencer à lire.";
+"Importa fumetti in formato CBZ, CBR, CBT, PDF o EPUB per iniziare a leggere." = "Importez des BD au format CBZ, CBR, CBT, PDF ou EPUB pour commencer à lire.";
 "Imposta un codice" = "Définir un code";
 "Informazioni" = "À propos";
 "INIZIATA" = "COMMENCÉE";
