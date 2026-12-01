@@ -90,6 +90,7 @@ struct PageSpreadView: View {
                     leadingIndex: leadingIndex,
                     rightToLeft: layoutDirection == .rightToLeft,
                     height: proxy.size.height,
+                    width: proxy.size.width,
                     isZoomed: isZoomed,
                     imageCache: imageCache,
                     isActive: isActive,
@@ -152,6 +153,7 @@ private struct SpreadPairView: View {
     let leadingIndex: Int
     let rightToLeft: Bool
     let height: CGFloat
+    let width: CGFloat
     let isZoomed: Binding<Bool>
     var imageCache: PageImageCache?
     var isActive: Bool = true
@@ -190,16 +192,18 @@ private struct SpreadPairView: View {
                     .frame(height: height)
                     .overlay(tintOverlay)
             } else {
-                // 2:3 estimate for each until the real proportions are known.
+                // 2:3 estimate for each until the real proportions are known, kept within
+                // the available width (two 2:3 pages need height * 4/3 of width).
+                let slotH = min(height, width * 3 / 4)
                 HStack(spacing: 0) {
                     pageSlot(index: leadingIndex, failed: leadingFailed) {
                         loadPage(index: leadingIndex) { leadingImage = $0 } onFailure: { leadingFailed = true }
                     }
-                    .frame(width: height * 2 / 3, height: height)
+                    .frame(width: slotH * 2 / 3, height: slotH)
                     pageSlot(index: leadingIndex + 1, failed: trailingFailed) {
                         loadPage(index: leadingIndex + 1) { trailingImage = $0 } onFailure: { trailingFailed = true }
                     }
-                    .frame(width: height * 2 / 3, height: height)
+                    .frame(width: slotH * 2 / 3, height: slotH)
                 }
             }
         }

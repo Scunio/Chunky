@@ -56,11 +56,18 @@ struct ContinueReadingCard: View {
                         .foregroundStyle(theme.text ?? .primary)
                     ProgressView(value: Double(currentPage), total: Double(pageCount))
                         .tint(theme.accent ?? .accentColor)
-                    HStack {
-                        Text("Pagina \(currentPage) di \(pageCount)")
-                        Spacer()
-                        Text(pagesLeftText)
+                    ViewThatFits(in: .horizontal) {
+                        HStack {
+                            Text("Pagina \(currentPage) di \(pageCount)")
+                            Spacer(minLength: 8)
+                            Text(pagesLeftText)
+                        }
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text("Pagina \(currentPage) di \(pageCount)")
+                            Text(pagesLeftText)
+                        }
                     }
+                    .lineLimit(1)
                     .font(.footnote)
                     .foregroundStyle(theme.secondaryText ?? .secondary)
                 }

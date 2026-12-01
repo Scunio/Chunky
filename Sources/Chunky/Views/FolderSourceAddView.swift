@@ -30,6 +30,7 @@ struct FolderSourceAddView: View {
                             .foregroundStyle(.tint)
                         Text(RemoteAccountKind.folder.label)
                             .font(.title2.bold())
+                            .multilineTextAlignment(.center)
                         Text(RemoteAccountKind.folder.addSubtitle)
                             .font(.subheadline)
                             .foregroundStyle(.secondary)
@@ -37,13 +38,20 @@ struct FolderSourceAddView: View {
                     }
                     .frame(maxWidth: .infinity)
                     .listRowBackground(Color.clear)
+                    .listRowInsets(EdgeInsets(top: 0, leading: 16, bottom: 8, trailing: 16))
+                    .accessibilityElement(children: .combine)
+                    .accessibilityAddTraits(.isHeader)
+                }
+
+                if let errorMessage {
+                    Section { Text(errorMessage).foregroundStyle(.red) }
                 }
 
                 Section {
                     Button {
                         isPickerPresented = true
                     } label: {
-                        Label(pickedFolder?.lastPathComponent ?? (editing == nil ? String(localized: "Scegli la cartella…") : String(localized: "Scegli un'altra cartella…")),
+                        Label(pickedFolder?.lastPathComponent ?? (editing == nil ? AppLocalization.localizedString("Scegli la cartella…", comment: "Folder source picker button") : AppLocalization.localizedString("Scegli un'altra cartella…", comment: "Folder source picker button")),
                               systemImage: "folder")
                     }
                 } footer: {
@@ -54,10 +62,6 @@ struct FolderSourceAddView: View {
 
                 Section("Nome") {
                     TextField("Nome", text: $name)
-                }
-
-                if let errorMessage {
-                    Section { Text(errorMessage).foregroundStyle(.red) }
                 }
             }
             .navigationTitle(editing == nil ? "Nuova cartella" : "Modifica cartella")

@@ -586,19 +586,21 @@ struct SpreadZoomableImageView: UIViewRepresentable {
             guard scrollView.zoomScale <= 1.01 else { return }
             let boundsHeight = scrollView.bounds.height
             guard boundsHeight > 0 else { return }
+            let boundsWidth = scrollView.bounds.width
+            guard boundsWidth > 0 else { return }
             if leadingImageView.image !== images[0] { leadingImageView.image = images[0] }
             if trailingImageView.image !== images[1] { trailingImageView.image = images[1] }
 
-            func fitWidth(_ image: UIImage) -> CGFloat {
-                guard image.size.height > 0 else { return 0 }
-                return boundsHeight * image.size.width / image.size.height
-            }
-            let leadingWidth = fitWidth(images[0])
-            let trailingWidth = fitWidth(images[1])
-            leadingImageView.frame = CGRect(x: 0, y: 0, width: leadingWidth, height: boundsHeight)
-            trailingImageView.frame = CGRect(x: leadingWidth, y: 0, width: trailingWidth, height: boundsHeight)
+            // The two pages share one height, limited by both the viewport height and the
+            // viewport width: sized on the height alone, a wide spread overflowed the width
+            // and the cut-off part was unreachable (the scroll view takes no touches).
+            let a0 = images[0].size.height > 0 ? images[0].size.width / images[0].size.height : 0
+            let a1 = images[1].size.height > 0 ? images[1].size.width / images[1].size.height : 0
+            let fitHeight = (a0 + a1) > 0 ? min(boundsHeight, boundsWidth / (a0 + a1)) : boundsHeight
+            leadingImageView.frame = CGRect(x: 0, y: 0, width: fitHeight * a0, height: fitHeight)
+            trailingImageView.frame = CGRect(x: fitHeight * a0, y: 0, width: fitHeight * a1, height: fitHeight)
 
-            let contentSize = CGSize(width: leadingWidth + trailingWidth, height: boundsHeight)
+            let contentSize = CGSize(width: fitHeight * (a0 + a1), height: fitHeight)
             if container.frame != CGRect(origin: .zero, size: contentSize) {
                 container.frame = CGRect(origin: .zero, size: contentSize)
                 scrollView.contentSize = contentSize

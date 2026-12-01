@@ -5,6 +5,8 @@
 "%@ fumetti" = "%@ bandas desenhadas";
 "1. Server NAS" = "1. Servidor NAS";
 "2. Condivisione" = "2. Partilha";
+"2. Credenziali" = "2. Credenciais";
+"3. Condivisione" = "3. Partilha";
 "Add account" = "Adicionar conta";
 "Annulla" = "Cancelar";
 "La lingua scelta si applica ai testi di Chunky. Le schermate e gli avvisi di sistema, incluse le richieste di autorizzazione, seguono la lingua impostata in iOS o macOS." = "A escolha de idioma aplica-se aos textos do Chunky. Os ecrãs e avisos do sistema, incluindo pedidos de autorização, seguem o idioma definido no iOS ou macOS.";
@@ -789,6 +791,7 @@
 "Pila di copertine" = "Pilha de capas";
 "Gruppi" = "Grupos";
 "Come si presentano le serie e le cartelle quando la libreria è raggruppata." = "Como se veem as séries e as pastas quando a biblioteca está agrupada.";
+"Come si presentano serie e cartelle quando la libreria è raggruppata, e quale scheda compare in cima." = "Como se veem as séries e as pastas quando a biblioteca está agrupada, e que cartão aparece no topo.";
 "Apre il gruppo" = "Abre o grupo";
 "Classica" = "Clássica";
 "In evidenza" = "Em destaque";

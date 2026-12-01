@@ -133,6 +133,9 @@ enum SettingsPage {
 
 struct SettingsView: View {
     var page: SettingsPage = .root
+    // Read only so the view re-evaluates after an in-app language change: UIKit caches the
+    // navigation title of the root otherwise.
+    @AppStorage("appLanguage") private var appLanguageRaw = AppLanguage.system.rawValue
     @AppStorage(PageThumbnails.enabledKey) private var isPageThumbnailsEnabled = true
     @AppStorage(CoverTint.enabledKey) private var isCoverTintEnabled = true
     @AppStorage(LibraryGroupStyle.storageKey) private var groupStyleRaw = LibraryGroupStyle.grid.rawValue
@@ -224,7 +227,7 @@ struct SettingsView: View {
                 supportSection
                 infoSection
             }
-            .navigationTitle("Impostazioni")
+            .navigationTitle(AppLocalization.localizedString("Impostazioni", comment: "Settings title"))
         case .reading:
             Form { readingSections }.navigationTitle("Lettura")
         case .controls:
@@ -245,7 +248,7 @@ struct SettingsView: View {
             supportSection
             infoSection
         }
-        .navigationTitle("Impostazioni")
+        .navigationTitle(AppLocalization.localizedString("Impostazioni", comment: "Settings title"))
         #endif
     }
 
@@ -414,11 +417,19 @@ struct SettingsView: View {
         }
     }
 
+    private var groupsFooter: Text {
+        #if os(iOS)
+        Text("Come si presentano serie e cartelle quando la libreria è raggruppata, e quale scheda compare in cima.")
+        #else
+        Text("Come si presentano le serie e le cartelle quando la libreria è raggruppata.")
+        #endif
+    }
+
     @ViewBuilder private var librarySections: some View {
         #if !os(tvOS)
         LibraryLocationSection()
 
-        Section(footer: Text("Come si presentano le serie e le cartelle quando la libreria è raggruppata.")) {
+        Section(footer: groupsFooter) {
             Picker("Gruppi", selection: $groupStyleRaw) {
                 ForEach(LibraryGroupStyle.allCases) { style in
                     Text(style.label).tag(style.rawValue)

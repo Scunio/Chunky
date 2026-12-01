@@ -155,10 +155,9 @@ struct RemoteBrowserView: View {
             ContentUnavailableView {
                 Label("Impossibile caricare", systemImage: "exclamationmark.triangle")
             } description: {
-                // Niente tasti qui di proposito: "Riprova" duplicherebbe il refresh
-                // già sopra (toolbar/pull-to-refresh), e il deep-link alle
-                // Impostazioni apre la pagina vuota dell'app — il toggle sta sotto
-                // Privacy e sicurezza, raggiungibile solo a mano (vedi nota sotto).
+                // Nessun deep-link alle Impostazioni di proposito: apre la pagina vuota
+                // dell'app — il toggle sta sotto Privacy e sicurezza, raggiungibile solo
+                // a mano (vedi nota sotto). "Riprova" sta nelle azioni.
                 Text(errorMessage)
                 if localNetwork.status == .denied {
                     #if os(tvOS)
@@ -170,12 +169,13 @@ struct RemoteBrowserView: View {
                     #endif
                 }
             } actions: {
-                // tvOS has no pull-to-refresh and the header's "Aggiorna libreria" also rescans
-                // the NAS: a plain retry of the listing belongs right on the error.
-                #if os(tvOS)
+                // A plain retry of the listing right on the error: tvOS has no pull-to-refresh,
+                // and on iOS/macOS an empty error screen otherwise has no visible way out.
                 Button("Riprova", action: load)
                     .disabled(isLoading)
-                #endif
+                    #if !os(tvOS)
+                    .buttonStyle(.borderedProminent)
+                    #endif
             }
         } else if entries.isEmpty {
             ContentUnavailableView("Nessun contenuto qui.", systemImage: "folder")

@@ -86,18 +86,6 @@ struct ComicInfoSheet: View {
                 }
                 #endif
             }
-            Section {
-                let pageCount = loadedPageCount ?? Int(comic.pageCount)
-                row("Pagine", "\(pageCount)")
-                row("Pagina corrente", "\(min(Int(comic.lastReadPage) + 1, max(pageCount, 1)))")
-                row("Progresso", "\(Int((comic.readingProgress * 100).rounded()))%")
-            }
-            Section {
-                row("Aggiunto il", dateFormatter.string(from: comic.dateAdded ?? Date()))
-                if let lastOpened = comic.dateLastOpened {
-                    row("Ultima lettura", dateFormatter.string(from: lastOpened))
-                }
-            }
             if onJumpToPage != nil || onToggleFavorite != nil || onToggleReadingDirection != nil || showsProtectionAction {
                 Section {
                     if let onJumpToPage {
@@ -149,6 +137,18 @@ struct ComicInfoSheet: View {
                 }
                 .foregroundColor(.primary)
             }
+            Section {
+                let pageCount = loadedPageCount ?? Int(comic.pageCount)
+                row("Pagine", "\(pageCount)")
+                row("Pagina corrente", "\(min(Int(comic.lastReadPage) + 1, max(pageCount, 1)))")
+                row("Progresso", "\(Int((comic.readingProgress * 100).rounded()))%")
+            }
+            Section {
+                row("Aggiunto il", dateFormatter.string(from: comic.dateAdded ?? Date()))
+                if let lastOpened = comic.dateLastOpened {
+                    row("Ultima lettura", dateFormatter.string(from: lastOpened))
+                }
+            }
         }
     }
 
@@ -174,6 +174,7 @@ struct ComicInfoSheet: View {
                 .foregroundColor(.secondary)
             Spacer()
             Text(value)
+                .multilineTextAlignment(.trailing)
         }
     }
 }

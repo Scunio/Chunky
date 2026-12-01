@@ -5,6 +5,8 @@
 "%@ fumetti" = "%@ strips";
 "1. Server NAS" = "1. NAS-server";
 "2. Condivisione" = "2. Gedeelde map";
+"2. Credenziali" = "2. Inloggegevens";
+"3. Condivisione" = "3. Gedeelde map";
 "Add account" = "Account toevoegen";
 "Annulla" = "Annuleren";
 "La lingua scelta si applica ai testi di Chunky. Le schermate e gli avvisi di sistema, incluse le richieste di autorizzazione, seguono la lingua impostata in iOS o macOS." = "Je taalkeuze geldt voor de teksten in Chunky. Systeemschermen en meldingen, inclusief toestemmingsverzoeken, volgen de taal die in iOS of macOS is ingesteld.";
@@ -789,6 +791,7 @@
 "Pila di copertine" = "Stapel omslagen";
 "Gruppi" = "Groepen";
 "Come si presentano le serie e le cartelle quando la libreria è raggruppata." = "Hoe series en mappen eruitzien als de bibliotheek gegroepeerd is.";
+"Come si presentano serie e cartelle quando la libreria è raggruppata, e quale scheda compare in cima." = "Hoe series en mappen eruitzien als de bibliotheek gegroepeerd is, en welke kaart bovenaan staat.";
 "Apre il gruppo" = "Opent de groep";
 "Classica" = "Klassiek";
 "In evidenza" = "Uitgelicht";

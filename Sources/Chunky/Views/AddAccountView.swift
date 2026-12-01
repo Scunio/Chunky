@@ -283,6 +283,27 @@ struct AddAccountView: View {
 
     /// iOS/macOS only — tvOS has its own `tvOSFormContent` (see below).
     #if !os(tvOS)
+    @ViewBuilder
+    private var credentialsSection: some View {
+        Section(
+            header: Text(kind == .smb ? "2. Credenziali" : (kind == .komga || kind == .jellyfin) ? "Credenziali" : "Credenziali (opzionali)"),
+            footer: Group {
+                if kind == .smb { Text("Quasi tutti i NAS richiedono nome utente e password: senza, il server nega l'accesso. La password non si può rileggere, ma resta salvata nel portachiavi.") }
+            }
+        ) {
+            // Komga signs in with an e-mail address.
+            TextField(kind == .komga ? "E-mail" : "Nome utente", text: $username)
+                #if os(iOS)
+                .keyboardType(kind == .komga ? .emailAddress : .default)
+                #endif
+                #if os(iOS)
+                .autocapitalization(.none)
+                #endif
+                .disableAutocorrection(true)
+            SecureField("Password", text: $password)
+        }
+    }
+
     private var formContent: some View {
         Form {
             // No type tabs: the type is picked first, with a button ("+" in the library,
@@ -352,8 +373,10 @@ struct AddAccountView: View {
                         .disableAutocorrection(true)
                 }
 
+                credentialsSection
+
                 Section(
-                    header: Text("2. Condivisione"),
+                    header: Text("3. Condivisione"),
                     footer: Text("Non serve indovinare il nome: premi il pulsante con le credenziali compilate e scegli dall'elenco reale del NAS.")
                 ) {
                     TextField("Condivisione", text: $smbShare)
@@ -361,7 +384,9 @@ struct AddAccountView: View {
                         .autocapitalization(.none)
                         #endif
                         .disableAutocorrection(true)
-                    Button(isBrowsingShares ? "Ricerca in corso..." : "Sfoglia condivisioni", action: browseShares)
+                    Button(action: browseShares) {
+                        Label(isBrowsingShares ? "Ricerca in corso..." : "Sfoglia condivisioni", systemImage: "magnifyingglass")
+                    }
                         .disabled(isBrowsingShares || smbHost.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
                     if let shareBrowseError {
                         Text(shareBrowseError)
@@ -395,22 +420,8 @@ struct AddAccountView: View {
                 }
             }
 
-            Section(
-                header: Text(kind == .smb ? "3. Credenziali" : (kind == .komga || kind == .jellyfin) ? "Credenziali" : "Credenziali (opzionali)"),
-                footer: Group {
-                    if kind == .smb { Text("Quasi tutti i NAS richiedono nome utente e password: senza, il server nega l'accesso. La password non si può rileggere, ma resta salvata nel portachiavi.") }
-                }
-            ) {
-                // Komga signs in with an e-mail address.
-                TextField(kind == .komga ? "E-mail" : "Nome utente", text: $username)
-                    #if os(iOS)
-                    .keyboardType(kind == .komga ? .emailAddress : .default)
-                    #endif
-                    #if os(iOS)
-                    .autocapitalization(.none)
-                    #endif
-                    .disableAutocorrection(true)
-                SecureField("Password", text: $password)
+            if kind != .smb {
+                credentialsSection
             }
 
             // Dopo le credenziali: "Sfoglia condivisioni" le usa, quindi le
