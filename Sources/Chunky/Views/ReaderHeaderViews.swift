@@ -353,6 +353,14 @@ extension ReaderContentView {
                     .frame(width: 44, height: 44)
             }
             #endif
+            #if os(iOS)
+            // Same reason as the iPhone menu: direction and the other per-comic actions in
+            // `ComicInfoSheet` were only behind a long press on the title.
+            Button(action: { isInfoPresented = true }) {
+                Image(systemName: "info.circle").frame(width: 44, height: 44)
+            }
+            .accessibilityLabel(Text("Info fumetto"))
+            #endif
             // Moved up from the footer on tvOS (see `footer`): the footer there has no
             // interactive controls left, only an informational page label and progress bar.
             #if os(tvOS)
@@ -405,6 +413,16 @@ extension ReaderContentView {
         #if os(iOS)
         if horizontalSizeClass == .compact {
             Menu {
+                // Reading controls first, in plain sight: the per-comic direction used to be
+                // reachable only through a long press on the title, which nobody finds.
+                Section {
+                    Toggle(isOn: mangaReadingBinding) {
+                        Label("Lettura manga", systemImage: "arrow.left")
+                    }
+                    Button(action: { isInfoPresented = true }) {
+                        Label("Info fumetto", systemImage: "info.circle")
+                    }
+                }
                 Button(action: presentFind) {
                     Label("Cerca nel testo", systemImage: "text.magnifyingglass")
                 }
@@ -478,6 +496,16 @@ extension ReaderContentView {
     }
 
     /// The most recently opened comic in the library, as in the button of the same name there.
+    /// On for right-to-left: the checkmark in the menu shows the current direction at a glance.
+    private var mangaReadingBinding: Binding<Bool> {
+        Binding(
+            get: { comic.readingDirection == .rightToLeft },
+            set: { isManga in
+                if isManga != (comic.readingDirection == .rightToLeft) { toggleReadingDirection() }
+            }
+        )
+    }
+
     private var lastReadComic: ComicEntity? {
         libraryComics
             .filter { $0.dateLastOpened != nil }

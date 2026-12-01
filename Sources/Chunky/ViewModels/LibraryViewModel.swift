@@ -218,8 +218,7 @@ final class LibraryViewModel: ObservableObject {
         guard !isRegistered(relativePath: relativePath, storedOnDevice: storedOnDevice, in: context) else { return }
 
         let destinationURL = LibraryStorage.fileURL(forRelativePath: relativePath, storedOnDevice: storedOnDevice)
-        let defaultDirectionRawValue = UserDefaults.standard.string(forKey: "defaultReadingDirection")
-        let defaultDirection = ReadingDirection(rawValue: defaultDirectionRawValue ?? "") ?? .leftToRight
+        let defaultDirection = ReadingDirection.userDefault()
 
         // An iCloud comic not yet downloaded is registered "empty", without opening the archive:
         // reading it would force its materialization, i.e. the full download of the file — and

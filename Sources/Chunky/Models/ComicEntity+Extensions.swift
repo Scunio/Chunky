@@ -13,6 +13,28 @@ enum ReadingDirection: String, CaseIterable, Identifiable {
         case .rightToLeft: AppLocalization.localizedString("Manga (destra → sinistra)", comment: "Reading direction")
         }
     }
+
+    /// "Direzione predefinita" from Settings: the direction every newly added comic starts with.
+    static func userDefault(_ defaults: UserDefaults = .standard) -> ReadingDirection {
+        ReadingDirection(rawValue: defaults.string(forKey: "defaultReadingDirection") ?? "") ?? .leftToRight
+    }
+
+    /// Comics in the library that read the other way. Filtered in memory, not with a predicate:
+    /// older rows may have no stored direction, which reads as left-to-right.
+    func comicsReadingOtherwise(in context: NSManagedObjectContext) -> [ComicEntity] {
+        let request = NSFetchRequest<ComicEntity>(entityName: "ComicEntity")
+        return ((try? context.fetch(request)) ?? []).filter { $0.readingDirection != self }
+    }
+
+    /// Changing the default only affects comics added afterwards: this is the explicit "apply
+    /// to the whole library" the user can choose right after changing it. Returns how many changed.
+    @discardableResult
+    func applyToAllComics(in context: NSManagedObjectContext) -> Int {
+        let comics = comicsReadingOtherwise(in: context)
+        comics.forEach { $0.readingDirection = self }
+        if context.hasChanges { try? context.save() }
+        return comics.count
+    }
 }
 
 enum ComicFormat: String {

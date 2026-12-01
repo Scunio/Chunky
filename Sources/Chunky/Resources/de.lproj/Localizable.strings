@@ -585,3 +585,8 @@
 "%d pagina rimasta" = "Noch %d Seite";
 "%d pagine rimaste" = "Noch %d Seiten";
 "Riprende la lettura" = "Setzt das Lesen fort";
+"Lettura manga" = "Manga-Leserichtung";
+"Applica a tutti" = "Auf alle anwenden";
+"Solo ai nuovi" = "Nur für neue";
+"Applicare a tutti i fumetti?" = "Auf alle Comics anwenden?";
+"La nuova direzione vale per i fumetti che aggiungerai. Puoi usarla anche per quelli già in libreria." = "Die neue Leserichtung gilt für Comics, die du ab jetzt hinzufügst. Du kannst sie auch für die Comics in deiner Bibliothek verwenden.";

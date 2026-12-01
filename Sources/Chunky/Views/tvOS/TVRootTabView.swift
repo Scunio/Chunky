@@ -229,11 +229,11 @@ private struct TVReaderSettingsView: View {
     @AppStorage("upscalingEnabled") private var isUpscalingEnabled = false
     @AppStorage("autoTintContrastEnabled") private var isAutoTintContrastEnabled = false
 
+    @Environment(\.managedObjectContext) private var context
+    @State private var pendingDirection: ReadingDirection?
+
     private var defaultReadingDirection: Binding<ReadingDirection> {
-        Binding(
-            get: { ReadingDirection(rawValue: defaultReadingDirectionRawValue) ?? .leftToRight },
-            set: { defaultReadingDirectionRawValue = $0.rawValue }
-        )
+        ReadingDirection.defaultBinding(rawValue: $defaultReadingDirectionRawValue, pending: $pendingDirection, context: context)
     }
 
     var body: some View {
@@ -265,6 +265,7 @@ private struct TVReaderSettingsView: View {
                 }
             }
         }
+        .modifier(ReadingDirectionApplyPrompt(pending: $pendingDirection))
     }
 }
 

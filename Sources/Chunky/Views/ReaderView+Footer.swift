@@ -165,7 +165,10 @@ extension ReaderContentView {
             let progress = maxValue > 0 ? CGFloat(currentPage) / CGFloat(maxValue) : 0
             let thumbX = isRTL ? width * (1 - progress) : width * progress
 
-            ZStack(alignment: .leading) {
+            // Mirrored by hand (fill side, thumb position, drag fraction), so no RTL
+            // `layoutDirection` on this view: with both, manga mirrored it twice and the thumb
+            // sat on the left at page 1, on the wrong side of the fill.
+            ZStack(alignment: isRTL ? .trailing : .leading) {
                 Capsule().fill(chromeForeground.opacity(0.25))
                 Capsule().fill(chromeForeground).frame(width: width * progress)
             }
@@ -201,7 +204,6 @@ extension ReaderContentView {
             #endif
         }
         .frame(height: 24)
-        .environment(\.layoutDirection, isRTL ? .rightToLeft : .leftToRight)
         // A custom drawing, not a `Slider`: without this VoiceOver saw nothing to adjust.
         // Swipe up/down moves one spread in reading order.
         .accessibilityElement()

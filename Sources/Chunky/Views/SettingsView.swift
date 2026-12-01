@@ -147,11 +147,11 @@ struct SettingsView: View {
     @AppStorage("includeInBackup") private var isIncludedInBackup = true
     #endif
 
+    @Environment(\.managedObjectContext) private var context
+    @State private var pendingDirection: ReadingDirection?
+
     private var defaultReadingDirection: Binding<ReadingDirection> {
-        Binding(
-            get: { ReadingDirection(rawValue: defaultReadingDirectionRawValue) ?? .leftToRight },
-            set: { defaultReadingDirectionRawValue = $0.rawValue }
-        )
+        ReadingDirection.defaultBinding(rawValue: $defaultReadingDirectionRawValue, pending: $pendingDirection, context: context)
     }
 
     var body: some View {
@@ -339,6 +339,7 @@ struct SettingsView: View {
         .frame(maxWidth: 600)
         #endif
         .navigationTitle("Impostazioni")
+        .modifier(ReadingDirectionApplyPrompt(pending: $pendingDirection))
     }
 
     private var appVersion: String {

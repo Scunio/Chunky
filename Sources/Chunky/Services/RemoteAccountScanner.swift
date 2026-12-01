@@ -117,6 +117,9 @@ enum RemoteAccountScanner {
             seriesName: seriesName,
             relativePath: relativePath,
             format: format,
+            // Same starting direction as a locally imported comic: a manga reader's NAS
+            // library otherwise opened left-to-right no matter what Settings said.
+            readingDirection: .userDefault(),
             isRemotePlaceholder: true,
             sourceAccountID: accountID,
             sourceRelativePath: sourcePath,
