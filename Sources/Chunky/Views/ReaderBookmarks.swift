@@ -77,6 +77,21 @@ extension ReaderContentView {
         .accessibilityValue(Text(isCurrentPageBookmarked ? "Pagina con segnalibro" : ""))
     }
 
+    #if os(macOS)
+    /// Toolbar version: a click toggles the bookmark of this page (like the iPhone's single button),
+    /// the arrow lists them all.
+    var macBookmarkToolbarButton: some View {
+        Menu {
+            bookmarkMenuItems
+        } label: {
+            Label("Segnalibri", systemImage: isCurrentPageBookmarked ? "bookmark.fill" : "bookmark")
+        } primaryAction: {
+            toggleBookmark()
+        }
+        .accessibilityValue(Text(isCurrentPageBookmarked ? "Pagina con segnalibro" : ""))
+    }
+    #endif
+
     /// Small marks on the slider track, one per bookmark.
     func bookmarkTicks(width: CGFloat, maxValue: Double, rightToLeft: Bool) -> some View {
         ForEach(bookmarkedPages.filter { Double($0) <= maxValue }, id: \.self) { page in

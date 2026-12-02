@@ -51,6 +51,12 @@ struct ReaderCommandActions {
     var zoomIn: () -> Void = {}
     var zoomOut: () -> Void = {}
     var actualSize: () -> Void = {}
+    var showInfo: () -> Void = {}
+    var toggleBookmark: () -> Void = {}
+    var cropAndShare: () -> Void = {}
+    var translate: () -> Void = {}
+    var isBookmarked = false
+    var canTranslate = false
     #endif
 }
 

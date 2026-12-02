@@ -57,9 +57,7 @@ extension ReaderContentView {
                                 .font(.callout.monospacedDigit())
                                 .lineLimit(1)
                                 .fixedSize(horizontal: true, vertical: false)
-                            // How much is left, under the page number (not on Mac: one line
-                            // in its slimmer HUD).
-                            #if os(iOS)
+                            // How much is left, under the page number.
                             if provider.pageCount - upperBound > 0 {
                                 Text(pagesLeftText(provider.pageCount - upperBound))
                                     .font(.caption2.monospacedDigit())
@@ -67,7 +65,6 @@ extension ReaderContentView {
                                     .lineLimit(1)
                                     .fixedSize(horizontal: true, vertical: false)
                             }
-                            #endif
                         }
                         .frame(maxHeight: .infinity)
                         .contentShape(Rectangle())
@@ -190,6 +187,9 @@ extension ReaderContentView {
     var isLayoutButtonInHeader: Bool {
         #if os(iOS)
         horizontalSizeClass != .compact
+        #elseif os(macOS)
+        // On the Mac the layout lives in the Aspetto popover and the Lettura menu (⌥⌘D).
+        true
         #else
         false
         #endif

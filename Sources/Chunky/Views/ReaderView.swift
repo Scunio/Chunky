@@ -512,7 +512,7 @@ struct ReaderContentView: View {
         // of the generic scene title.
         readerContent
             .navigationTitle(comic.title ?? "")
-            .toolbar { macReaderToolbar }
+            .toolbar(id: "reader") { macReaderToolbar }
             // Mouse-idle auto-hide of the page-counter HUD (see `controlsChrome`): moving the
             // pointer over the page shows it (`PageClickZones.onPointerMoved`), a few idle
             // seconds hide it again.

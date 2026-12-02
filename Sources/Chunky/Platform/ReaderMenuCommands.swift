@@ -5,6 +5,7 @@ import SwiftUI
 /// zoom defaults. Greyed out unless a reader window has focus (same as "Libreria").
 struct ReaderMenuCommands: Commands {
     @FocusedValue(\.readerAppearance) private var appearance: ReaderAppearanceActions?
+    @FocusedValue(\.readerActions) private var readerActions: ReaderCommandActions?
     @AppStorage("pageBackground") private var pageBackgroundRawValue = PageBackground.black.rawValue
     @AppStorage("singlePageZoomMode") private var singlePageZoomMode = PageZoomMode.fitPage
     @AppStorage("doublePageZoomMode") private var doublePageZoomMode = PageZoomMode.fitPage
@@ -18,6 +19,22 @@ struct ReaderMenuCommands: Commands {
 
     var body: some Commands {
         CommandMenu("Lettura") {
+            // The reader's toolbar actions also live here: with a customizable toolbar they can be
+            // hidden, and a menu item (with its shortcut) is what's always there.
+            Group {
+                Button("Info fumetto") { readerActions?.showInfo() }
+                    .keyboardShortcut("i", modifiers: .command)
+                Button(readerActions?.isBookmarked == true ? "Rimuovi segnalibro" : "Aggiungi segnalibro") {
+                    readerActions?.toggleBookmark()
+                }
+                .keyboardShortcut("d", modifiers: .command)
+                Button("Ritaglia e condividi") { readerActions?.cropAndShare() }
+                    .keyboardShortcut("c", modifiers: [.command, .shift])
+                Button("Traduci pagina") { readerActions?.translate() }
+                    .disabled(readerActions?.canTranslate != true)
+            }
+            .disabled(readerActions == nil)
+
             // Always present, greyed out without a reader window (like "Libreria").
             let actions = appearance ?? .placeholder
             Group {

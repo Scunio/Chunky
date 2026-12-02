@@ -95,37 +95,53 @@ extension ReaderContentView {
     /// is the window's own (`navigationTitle`), so the old click-on-title for comic info
     /// becomes the Info item (⌘I).
     @ToolbarContentBuilder
-    var macReaderToolbar: some ToolbarContent {
-        ToolbarItemGroup(placement: .primaryAction) {
+    var macReaderToolbar: some CustomizableToolbarContent {
+        // Customizable ("Personalizza barra strumenti…"): only the page's own actions show by
+        // default; search and info are in the Vai / Lettura menus (with their shortcuts), and
+        // translation too. Every item is always declared: one that comes and goes would
+        // break the saved customization.
+        ToolbarItem(id: "crop", placement: .primaryAction) {
             Button(action: { isPanelSelectionPresented = true }) {
                 Label("Ritaglia e condividi", systemImage: "crop")
             }
             .help("Ritaglia e condividi")
             .disabled(provider == nil)
+        }
+        ToolbarItem(id: "bookmark", placement: .primaryAction) {
+            macBookmarkToolbarButton
+                .help("Segnalibri")
+                .disabled(provider == nil)
+        }
+        ToolbarItem(id: "find", placement: .primaryAction) {
             Button(action: presentFind) {
                 Label("Cerca nel testo", systemImage: "text.magnifyingglass")
             }
             .help("Cerca nel testo")
             .disabled(provider == nil)
+        }
+        .defaultCustomization(.hidden)
+        ToolbarItem(id: "info", placement: .primaryAction) {
             Button(action: { isInfoPresented = true }) {
                 Label("Info fumetto", systemImage: "info.circle")
             }
             .help("Info fumetto")
-            .keyboardShortcut("i", modifiers: .command)
-            bookmarkMenuButton
-                .help("Segnalibri")
-                .disabled(provider == nil)
-            if isPageTranslationAvailable {
-                Button(action: translateCurrentPage) { translateButtonLabel }
-                    .help("Traduci pagina")
-                    .disabled(provider == nil)
-            }
         }
-        // Only the reader's own settings here: new comics, "now reading" and the accounts
-        // are library destinations, in the library window (as on iPad).
-        ToolbarItemGroup(placement: .primaryAction) {
-            // Quick reading choices in a popover (like Books' "Aa"); the full Settings stay on ⌘,
-            // and one click away inside it.
+        .defaultCustomization(.hidden)
+        ToolbarItem(id: "translate", placement: .primaryAction) {
+            Button(action: translateCurrentPage) { translateButtonLabel }
+                .help("Traduci pagina")
+                .disabled(provider == nil || !isPageTranslationAvailable)
+        }
+        .defaultCustomization(.hidden)
+        #if compiler(>=6.2)
+        if #available(macOS 26, *) {
+            // The page's actions and the reading settings in separate glass groups.
+            ToolbarSpacer(.fixed, placement: .primaryAction)
+        }
+        #endif
+        // Reading settings: a quick popover (like Books' "Aa"); the full Settings stay on ⌘,
+        // and one click away inside it.
+        ToolbarItem(id: "appearance", placement: .primaryAction) {
             Button(action: { isMacAppearancePresented.toggle() }) {
                 Label("Aspetto", systemImage: "circle.lefthalf.filled")
             }
@@ -418,13 +434,6 @@ extension ReaderContentView {
             // iPad: the reading actions, in one capsule. Novità/Ora in lettura/Account left
             // the reader: they're library destinations, one tap away behind "Libreria".
             panelSelectionButton
-            findButton
-            if isPageTranslationAvailable {
-                Button(action: translateCurrentPage) {
-                    Image(systemName: "translate").frame(width: 44, height: 44)
-                }
-                .accessibilityLabel(Text("Traduci pagina"))
-            }
             bookmarkMenuButton
             readerModeMenuButton
             if isDoublePageAllowed {
@@ -434,14 +443,29 @@ extension ReaderContentView {
                 .accessibilityLabel(Text("Layout pagine"))
                 .accessibilityValue(Text(pageLayoutModeAccessibilityValue))
             }
-            Button(action: { isInfoPresented = true }) {
-                Image(systemName: "info.circle").frame(width: 44, height: 44)
-            }
-            .accessibilityLabel(Text("Info fumetto"))
             Button(action: openTools) {
                 Image(systemName: "circle.lefthalf.filled").frame(width: 44, height: 44)
             }
             .accessibilityLabel(Text("Aspetto"))
+            // What is used less often: search, translation and the comic's info (also a tap on
+            // the title) — in a menu, so the capsule keeps only the page's own actions.
+            Menu {
+                Button(action: presentFind) {
+                    Label("Cerca nel testo", systemImage: "text.magnifyingglass")
+                }
+                if isPageTranslationAvailable {
+                    Button(action: translateCurrentPage) { translateButtonLabel }
+                }
+                Button(action: { isInfoPresented = true }) {
+                    Label("Info fumetto", systemImage: "info.circle")
+                }
+            } label: {
+                Image(systemName: "ellipsis")
+                    .font(.body.weight(.semibold))
+                    .frame(width: 44, height: 44)
+                    .contentShape(Rectangle())
+            }
+            .accessibilityLabel(Text("Altro"))
             #endif
             // Moved up from the footer on tvOS (see `footer`): the footer there has no
             // interactive controls left, only an informational page label and progress bar.

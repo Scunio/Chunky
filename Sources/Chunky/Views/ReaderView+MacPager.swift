@@ -146,7 +146,13 @@ extension ReaderContentView {
             },
             zoomIn: { sendZoomCommand(.zoomIn) },
             zoomOut: { sendZoomCommand(.zoomOut) },
-            actualSize: { sendZoomCommand(.reset) }
+            actualSize: { sendZoomCommand(.reset) },
+            showInfo: { isInfoPresented = true },
+            toggleBookmark: { toggleBookmark() },
+            cropAndShare: { isPanelSelectionPresented = true },
+            translate: { translateCurrentPage() },
+            isBookmarked: isCurrentPageBookmarked,
+            canTranslate: isPageTranslationAvailable
         )
     }
 
