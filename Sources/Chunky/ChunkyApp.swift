@@ -107,7 +107,7 @@ struct ChunkyApp: App {
         // window's minimum and initial size.
         .defaultSize(width: 1100, height: 720)
         .windowResizability(.contentMinSize)
-        .commands { ChunkyCommands() }
+        .commands { ChunkyCommands(); ReaderMenuCommands() }
         #endif
         .onChange(of: scenePhase) { _, phase in
             guard phase == .background else { return }

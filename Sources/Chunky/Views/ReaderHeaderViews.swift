@@ -124,10 +124,15 @@ extension ReaderContentView {
         // Only the reader's own settings here: new comics, "now reading" and the accounts
         // are library destinations, in the library window (as on iPad).
         ToolbarItemGroup(placement: .primaryAction) {
-            Button(action: openTools) {
-                Label("Impostazioni", systemImage: "gearshape")
+            // Quick reading choices in a popover (like Books' "Aa"); the full Settings stay on ⌘,
+            // and one click away inside it.
+            Button(action: { isMacAppearancePresented.toggle() }) {
+                Label("Aspetto", systemImage: "circle.lefthalf.filled")
             }
-            .help("Impostazioni")
+            .help("Aspetto")
+            .popover(isPresented: $isMacAppearancePresented, arrowEdge: .bottom) {
+                MacReaderAppearancePopover(actions: macReaderAppearanceActions)
+            }
         }
     }
     #endif

@@ -107,6 +107,7 @@ extension ReaderContentView {
         // `ReaderWindowContainer` shows `ParentalLockGateView` instead of `ReaderView`, so
         // this code simply isn't mounted at all.
         .focusedSceneValue(\.readerActions, isReaderKeyboardActive ? macReaderCommandActions(provider: provider) : nil)
+        .focusedSceneValue(\.readerAppearance, macReaderAppearanceActions)
         .environment(\.readerZoomCommand, macZoomCommand)
     }
 
@@ -114,7 +115,7 @@ extension ReaderContentView {
     /// card, a sheet): the menu items go disabled, and a disabled item doesn't steal its bare
     /// Left/Right/Space key equivalent from the search or page-jump fields.
     private var isReaderKeyboardActive: Bool {
-        !(isFindPresented || isPageJumpPresented || isPanelSelectionPresented || isInfoPresented
+        !(isFindPresented || isMacAppearancePresented || isPageJumpPresented || isPanelSelectionPresented || isInfoPresented
           || isToolsPresented || isAccountsPresented
           || isEndCardVisible)
     }

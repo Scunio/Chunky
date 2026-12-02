@@ -108,7 +108,7 @@ struct ComicInfoSheet: View {
                         #if os(tvOS)
                         Button(action: onToggleReadingDirection) {
                             actionLabel(
-                                comic.readingDirection == .rightToLeft ? "Direzione: occidentale" : "Direzione: manga",
+                                comic.readingDirection == .rightToLeft ? "Lettura occidentale" : "Lettura manga",
                                 systemImage: comic.readingDirection == .rightToLeft ? "arrow.right" : "arrow.left"
                             )
                         }

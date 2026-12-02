@@ -82,7 +82,11 @@ final class ProtectedComicsUITests: XCTestCase {
         let confirmField = app.secureTextFields["Conferma codice"]
         confirmField.tap()
         confirmField.typeText(passcode)
-        app.buttons["Salva codice"].tap()
+        let save = app.buttons["Salva codice"]
+        save.tap()
+        // On a slow iPad simulator the first tap, right after typing, can be swallowed by the
+        // keyboard settling: the sheet stays up with no error. One more tap if it's still there.
+        if save.waitForNonExistence(timeout: 3) == false { save.tap() }
 
         // The title stays the label; the state is in the value.
         let protectedValue = NSPredicate(format: "value CONTAINS %@", "Protetto")

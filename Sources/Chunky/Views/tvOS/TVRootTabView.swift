@@ -224,6 +224,8 @@ private struct TVPopsOnMenu<Content: View>: View {
 private struct TVReaderSettingsView: View {
     @AppStorage("defaultReadingDirection") private var defaultReadingDirectionRawValue = ReadingDirection.leftToRight.rawValue
     @AppStorage("doublePageCoverAlone") private var isCoverAlone = true
+    @AppStorage("doublePageMode") private var isDoublePageEnabled = false
+    @AppStorage("doublePageAutoMode") private var isDoublePageAutoMode = true
     @AppStorage("tapPageTurnStyle") private var pageTurnStyle = TapPageTurnStyle.slide
     @AppStorage("autoCropEnabled") private var isAutoCropEnabled = false
     @AppStorage("upscalingEnabled") private var isUpscalingEnabled = false
@@ -244,6 +246,12 @@ private struct TVReaderSettingsView: View {
                     footer: Text("La direzione predefinita si applica ai nuovi fumetti importati. Puoi comunque cambiarla per ogni fumetto dal lettore, con il pulsante Info."),
                     selection: defaultReadingDirection,
                     options: Array(ReadingDirection.allCases)
+                ) { Text($0.label) }
+
+                TVOptionPickerSection(
+                    title: Text("Pagine"),
+                    selection: PageLayoutChoice.binding(autoMode: $isDoublePageAutoMode, doublePage: $isDoublePageEnabled),
+                    options: Array(PageLayoutChoice.allCases)
                 ) { Text($0.label) }
 
                 Section {

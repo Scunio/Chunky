@@ -424,8 +424,6 @@
 "Pagina %lld su un altro dispositivo" = "Página %lld noutro dispositivo";
 "TUTTI I FUMETTI (%lld)" = "TODAS AS BANDAS DESENHADAS (%lld)";
 "Versione %@ (%@)" = "Versão %@ (%@)";
-"Direzione: occidentale" = "Direção: ocidental";
-"Direzione: manga" = "Direção: manga";
 "Per aggiungerne uno, apri un fumetto dalla Libreria e scegli \"Preferito\", oppure tieni premuto Seleziona su una copertina." = "Para adicionar uma, abra uma banda desenhada na Biblioteca e escolha «Favorito», ou mantenha premido Selecionar numa capa.";
 "Preferito" = "Favorito";
 "Progresso" = "Progresso";
@@ -817,3 +815,4 @@
 "Azzera le statistiche di questo dispositivo" = "Repor as estatísticas deste dispositivo";
 "Azzerare le statistiche di questo dispositivo?" = "Repor as estatísticas deste dispositivo?";
 "Le statistiche degli altri dispositivi non cambiano. I fumetti e i segni di lettura restano come sono." = "As estatísticas dos outros dispositivos não mudam. As tuas BDs e marcas de leitura ficam como estão.";
+"Cambia layout pagine" = "Alternar disposição das páginas";

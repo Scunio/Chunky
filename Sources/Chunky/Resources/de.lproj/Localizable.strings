@@ -424,8 +424,6 @@
 "Pagina %lld su un altro dispositivo" = "Seite %lld auf einem anderen Gerät";
 "TUTTI I FUMETTI (%lld)" = "ALLE COMICS (%lld)";
 "Versione %@ (%@)" = "Version %@ (%@)";
-"Direzione: occidentale" = "Richtung: westlich";
-"Direzione: manga" = "Richtung: Manga";
 "Per aggiungerne uno, apri un fumetto dalla Libreria e scegli \"Preferito\", oppure tieni premuto Seleziona su una copertina." = "Öffne zum Hinzufügen einen Comic in der Bibliothek und wähle „Favorit“, oder halte auf einem Cover die Auswahltaste gedrückt.";
 "Preferito" = "Favorit";
 "Progresso" = "Fortschritt";
@@ -817,3 +815,4 @@
 "Azzera le statistiche di questo dispositivo" = "Statistiken dieses Geräts zurücksetzen";
 "Azzerare le statistiche di questo dispositivo?" = "Statistiken dieses Geräts zurücksetzen?";
 "Le statistiche degli altri dispositivi non cambiano. I fumetti e i segni di lettura restano come sono." = "Die Statistiken der anderen Geräte bleiben unverändert. Comics und Lesezeichen bleiben, wie sie sind.";
+"Cambia layout pagine" = "Seitenlayout wechseln";

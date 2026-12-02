@@ -34,6 +34,22 @@ extension ReaderContentView {
         override.coverAlone ?? defaultCoverAlone
     }
 
+    /// The layout as one choice, for pickers (menu bar, Mac "Aspetto" popover): saved for this comic only.
+    var pageLayoutChoice: Binding<PageLayoutChoice> {
+        Binding(
+            get: { layoutChoice },
+            set: { choice in readerOverrides.update(comic.id) { $0.layout = choice.rawValue } }
+        )
+    }
+
+    /// This comic's own cover choice; nil follows Settings.
+    var coverAloneChoice: Binding<Bool?> {
+        Binding(
+            get: { override.coverAlone },
+            set: { value in readerOverrides.update(comic.id) { $0.coverAlone = value } }
+        )
+    }
+
     #if os(iOS)
     var isVerticalScrollEnabled: Bool {
         get { override.vertical ?? defaultVerticalScrollEnabled }

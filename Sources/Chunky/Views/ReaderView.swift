@@ -344,6 +344,8 @@ struct ReaderContentView: View {
     @State var isPreparingTranslation = false
     @State var isNoTextToTranslatePresented = false
     @State var isToolsPresented = false
+    /// Mac toolbar's "Aspetto" popover.
+    @State var isMacAppearancePresented = false
     @State var isAccountsPresented = false
     /// Measured widths of the header's leading/trailing icon groups, so the title between
     /// them can be reserved equal space on both sides and land on the bar's true center
@@ -709,9 +711,7 @@ struct ReaderContentView: View {
             if wasFinishedWhenOpened == nil { wasFinishedWhenOpened = comic.isFinished }
             loadComic()
         }
-        #if !os(tvOS)
         .modifier(ReadingStatsRecorder(comic: comic, currentPage: currentPage, pageStep: pagination(pageCount: Int(comic.pageCount)).pageStep))
-        #endif
         .onDisappear {
             // Guaranteed flush of the throttled progress save: exiting right after a
             // page turn must not lose it (or leave it only in memory).

@@ -424,8 +424,6 @@
 "Pagina %lld su un altro dispositivo" = "Pagina %lld op een ander apparaat";
 "TUTTI I FUMETTI (%lld)" = "ALLE STRIPS (%lld)";
 "Versione %@ (%@)" = "Versie %@ (%@)";
-"Direzione: occidentale" = "Richting: westers";
-"Direzione: manga" = "Richting: manga";
 "Per aggiungerne uno, apri un fumetto dalla Libreria e scegli \"Preferito\", oppure tieni premuto Seleziona su una copertina." = "Om er een toe te voegen, open je een strip vanuit de bibliotheek en kies je ‘Favoriet’, of houd je de selectieknop ingedrukt op een omslag.";
 "Preferito" = "Favoriet";
 "Progresso" = "Voortgang";
@@ -817,3 +815,4 @@
 "Azzera le statistiche di questo dispositivo" = "Statistieken van dit apparaat resetten";
 "Azzerare le statistiche di questo dispositivo?" = "Statistieken van dit apparaat resetten?";
 "Le statistiche degli altri dispositivi non cambiano. I fumetti e i segni di lettura restano come sono." = "De statistieken van andere apparaten veranderen niet. Je strips en leesmarkeringen blijven zoals ze zijn.";
+"Cambia layout pagine" = "Paginaweergave wisselen";

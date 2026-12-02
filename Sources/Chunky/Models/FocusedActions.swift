@@ -55,6 +55,38 @@ struct ReaderCommandActions {
 }
 
 #if os(macOS)
+/// What the "Lettura" menu and the reader's "Aspetto" popover both drive: the open comic's
+/// layout, direction and cover choice. Published for as long as a reader window is on stage
+/// (no keyboard gating: these have no bare-key shortcuts, so a text field can't lose a key).
+struct ReaderAppearanceActions {
+    var layout: Binding<PageLayoutChoice>
+    var isDoublePageAllowed: Bool
+    var isRightToLeft: Binding<Bool>
+    var coverAlone: Binding<Bool?>
+    var defaultCoverAlone: Bool
+    var hasOverrides: Bool
+    var resetOverrides: () -> Void
+    var cycleLayout: () -> Void
+
+    /// Inert stand-in so the menu keeps its shape (greyed out) when no reader has focus.
+    static let placeholder = ReaderAppearanceActions(
+        layout: .constant(.automatic), isDoublePageAllowed: false, isRightToLeft: .constant(false),
+        coverAlone: .constant(nil), defaultCoverAlone: true, hasOverrides: false,
+        resetOverrides: {}, cycleLayout: {}
+    )
+}
+
+private struct ReaderAppearanceActionsKey: FocusedValueKey {
+    typealias Value = ReaderAppearanceActions
+}
+
+extension FocusedValues {
+    var readerAppearance: ReaderAppearanceActions? {
+        get { self[ReaderAppearanceActionsKey.self] }
+        set { self[ReaderAppearanceActionsKey.self] = newValue }
+    }
+}
+
 /// Keyboard/menu zoom request for the reader's visible page(s) (⌘+ / ⌘− / ⌘0). A fresh `id`
 /// per request so repeating the same command is still a change `PageView` observes.
 struct ReaderZoomCommand: Equatable {
