@@ -608,11 +608,11 @@
 "Inizia" = "Empezar";
 "Mostra il benvenuto" = "Mostrar la bienvenida";
 "Benvenuto in Chunky" = "Te damos la bienvenida a Chunky";
-"Il lettore di fumetti per iPhone, iPad, Mac e Apple TV. Nessun account, nessuna pubblicità, nessun dato raccolto." = "El lector de cómics para iPhone, iPad, Mac y Apple TV. Sin cuenta, sin publicidad, sin recopilar datos.";
+"Il lettore di fumetti per iPhone, iPad, Mac e Apple TV. Nessun account da creare, nessuna pubblicità, nessun dato raccolto." = "El lector de cómics para iPhone, iPad, Mac y Apple TV. Sin cuenta que crear, sin publicidad, sin recopilar datos.";
 "Porta la tua collezione" = "Trae tu colección";
-"Aggiungi fumetti da File e iCloud Drive, dal computer via Wi-Fi, o collega un NAS (SMB, WebDAV) o un server OPDS. Con iCloud la libreria è la stessa su tutti i tuoi dispositivi." = "Añade cómics desde Archivos e iCloud Drive, desde el ordenador por Wi-Fi, o conecta un NAS (SMB, WebDAV) o un servidor OPDS. Con iCloud tu biblioteca es la misma en todos tus dispositivos.";
+"Importa da File e iCloud Drive o dal computer via Wi-Fi. Collega un NAS (SMB, WebDAV), Komga, Jellyfin o un server OPDS, oppure leggi una cartella senza copiarla. Con iCloud la libreria è la stessa su tutti i tuoi dispositivi." = "Importa desde Archivos e iCloud Drive, o desde el ordenador por Wi-Fi. Conecta un NAS (SMB, WebDAV), Komga, Jellyfin o un servidor OPDS, o lee una carpeta sin copiarla. Con iCloud tu biblioteca es la misma en todos tus dispositivos.";
 "Leggi a modo tuo" = "Lee a tu manera";
-"Manga da destra a sinistra, doppia pagina automatica, zoom che resta tra le pagine, bordi ritagliati e pagine più nitide. Trovi tutto in Impostazioni." = "Manga de derecha a izquierda, doble página automática, zoom que se mantiene entre páginas, bordes recortados y páginas más nítidas. Todo está en Ajustes.";
+"Manga da destra a sinistra, doppia pagina automatica e zoom che resta tra le pagine. Ritaglia i bordi, rendi le pagine più nitide e scegli le impostazioni per ogni fumetto. Trovi tutto in Impostazioni." = "Manga de derecha a izquierda, doble página automática y zoom que se mantiene entre páginas. Recorta los bordes, afina las páginas y elige ajustes para cada cómic. Todo está en Ajustes.";
 "%d pagina" = "%d página";
 "%d pagine" = "%d páginas";
 "Torna alla libreria" = "Volver a la biblioteca";

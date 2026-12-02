@@ -608,11 +608,11 @@
 "Inizia" = "Los geht's";
 "Mostra il benvenuto" = "Willkommensbildschirm zeigen";
 "Benvenuto in Chunky" = "Willkommen bei Chunky";
-"Il lettore di fumetti per iPhone, iPad, Mac e Apple TV. Nessun account, nessuna pubblicità, nessun dato raccolto." = "Der Comic-Reader für iPhone, iPad, Mac und Apple TV. Kein Konto, keine Werbung, keine Datenerfassung.";
+"Il lettore di fumetti per iPhone, iPad, Mac e Apple TV. Nessun account da creare, nessuna pubblicità, nessun dato raccolto." = "Der Comic-Reader für iPhone, iPad, Mac und Apple TV. Kein Konto nötig, keine Werbung, keine Datenerfassung.";
 "Porta la tua collezione" = "Bring deine Sammlung mit";
-"Aggiungi fumetti da File e iCloud Drive, dal computer via Wi-Fi, o collega un NAS (SMB, WebDAV) o un server OPDS. Con iCloud la libreria è la stessa su tutti i tuoi dispositivi." = "Füge Comics aus Dateien und iCloud Drive hinzu, per WLAN vom Computer, oder verbinde ein NAS (SMB, WebDAV) oder einen OPDS-Server. Mit iCloud ist deine Bibliothek auf allen Geräten gleich.";
+"Importa da File e iCloud Drive o dal computer via Wi-Fi. Collega un NAS (SMB, WebDAV), Komga, Jellyfin o un server OPDS, oppure leggi una cartella senza copiarla. Con iCloud la libreria è la stessa su tutti i tuoi dispositivi." = "Importiere aus Dateien und iCloud Drive oder per WLAN vom Computer. Verbinde ein NAS (SMB, WebDAV), Komga, Jellyfin oder einen OPDS-Server, oder lies einen Ordner, ohne ihn zu kopieren. Mit iCloud ist deine Bibliothek auf allen deinen Geräten dieselbe.";
 "Leggi a modo tuo" = "Lies, wie du willst";
-"Manga da destra a sinistra, doppia pagina automatica, zoom che resta tra le pagine, bordi ritagliati e pagine più nitide. Trovi tutto in Impostazioni." = "Manga von rechts nach links, automatische Doppelseiten, Zoom, der beim Umblättern bleibt, beschnittene Ränder und schärfere Seiten. Alles in den Einstellungen.";
+"Manga da destra a sinistra, doppia pagina automatica e zoom che resta tra le pagine. Ritaglia i bordi, rendi le pagine più nitide e scegli le impostazioni per ogni fumetto. Trovi tutto in Impostazioni." = "Manga von rechts nach links, automatische Doppelseiten und Zoom, der beim Umblättern bleibt. Beschneide die Ränder, schärfe die Seiten und wähle Einstellungen für jeden Comic. Alles in den Einstellungen.";
 "%d pagina" = "%d Seite";
 "%d pagine" = "%d Seiten";
 "Torna alla libreria" = "Zurück zur Bibliothek";

@@ -608,11 +608,11 @@
 "Inizia" = "Begin";
 "Mostra il benvenuto" = "Toon welkomstscherm";
 "Benvenuto in Chunky" = "Welkom bij Chunky";
-"Il lettore di fumetti per iPhone, iPad, Mac e Apple TV. Nessun account, nessuna pubblicità, nessun dato raccolto." = "De striplezer voor iPhone, iPad, Mac en Apple TV. Geen account, geen advertenties, geen gegevens verzameld.";
+"Il lettore di fumetti per iPhone, iPad, Mac e Apple TV. Nessun account da creare, nessuna pubblicità, nessun dato raccolto." = "De striplezer voor iPhone, iPad, Mac en Apple TV. Geen account nodig, geen advertenties, geen gegevens verzameld.";
 "Porta la tua collezione" = "Neem je collectie mee";
-"Aggiungi fumetti da File e iCloud Drive, dal computer via Wi-Fi, o collega un NAS (SMB, WebDAV) o un server OPDS. Con iCloud la libreria è la stessa su tutti i tuoi dispositivi." = "Voeg strips toe vanuit Bestanden en iCloud Drive, via wifi vanaf je computer, of koppel een NAS (SMB, WebDAV) of een OPDS-server. Met iCloud is je bibliotheek op al je apparaten hetzelfde.";
+"Importa da File e iCloud Drive o dal computer via Wi-Fi. Collega un NAS (SMB, WebDAV), Komga, Jellyfin o un server OPDS, oppure leggi una cartella senza copiarla. Con iCloud la libreria è la stessa su tutti i tuoi dispositivi." = "Importeer vanuit Bestanden en iCloud Drive, of via wifi vanaf je computer. Koppel een NAS (SMB, WebDAV), Komga, Jellyfin of een OPDS-server, of lees een map zonder die te kopiëren. Met iCloud is je bibliotheek op al je apparaten hetzelfde.";
 "Leggi a modo tuo" = "Lees zoals jij wilt";
-"Manga da destra a sinistra, doppia pagina automatica, zoom che resta tra le pagine, bordi ritagliati e pagine più nitide. Trovi tutto in Impostazioni." = "Manga van rechts naar links, automatische dubbele pagina's, zoom die blijft tussen pagina's, bijgesneden randen en scherpere pagina's. Alles staat in Instellingen.";
+"Manga da destra a sinistra, doppia pagina automatica e zoom che resta tra le pagine. Ritaglia i bordi, rendi le pagine più nitide e scegli le impostazioni per ogni fumetto. Trovi tutto in Impostazioni." = "Manga van rechts naar links, automatische dubbele pagina's en zoom die blijft tussen pagina's. Snijd de randen bij, maak pagina's scherper en kies instellingen per strip. Alles staat in Instellingen.";
 "%d pagina" = "%d pagina";
 "%d pagine" = "%d pagina’s";
 "Torna alla libreria" = "Terug naar bibliotheek";

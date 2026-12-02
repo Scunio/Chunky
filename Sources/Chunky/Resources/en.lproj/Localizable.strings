@@ -608,11 +608,11 @@
 "Inizia" = "Get Started";
 "Mostra il benvenuto" = "Show Welcome Screen";
 "Benvenuto in Chunky" = "Welcome to Chunky";
-"Il lettore di fumetti per iPhone, iPad, Mac e Apple TV. Nessun account, nessuna pubblicità, nessun dato raccolto." = "The comic reader for iPhone, iPad, Mac and Apple TV. No account, no ads, no data collected.";
+"Il lettore di fumetti per iPhone, iPad, Mac e Apple TV. Nessun account da creare, nessuna pubblicità, nessun dato raccolto." = "The comic reader for iPhone, iPad, Mac and Apple TV. No account to create, no ads, no data collected.";
 "Porta la tua collezione" = "Bring Your Collection";
-"Aggiungi fumetti da File e iCloud Drive, dal computer via Wi-Fi, o collega un NAS (SMB, WebDAV) o un server OPDS. Con iCloud la libreria è la stessa su tutti i tuoi dispositivi." = "Add comics from Files and iCloud Drive, from your computer over Wi-Fi, or connect a NAS (SMB, WebDAV) or an OPDS server. With iCloud your library is the same on all your devices.";
+"Importa da File e iCloud Drive o dal computer via Wi-Fi. Collega un NAS (SMB, WebDAV), Komga, Jellyfin o un server OPDS, oppure leggi una cartella senza copiarla. Con iCloud la libreria è la stessa su tutti i tuoi dispositivi." = "Import from Files and iCloud Drive, or from your computer over Wi-Fi. Connect a NAS (SMB, WebDAV), Komga, Jellyfin or an OPDS server, or read a folder without copying it. With iCloud your library is the same on all your devices.";
 "Leggi a modo tuo" = "Read Your Way";
-"Manga da destra a sinistra, doppia pagina automatica, zoom che resta tra le pagine, bordi ritagliati e pagine più nitide. Trovi tutto in Impostazioni." = "Right-to-left manga, automatic double pages, zoom that stays between pages, trimmed borders and sharper pages. It's all in Settings.";
+"Manga da destra a sinistra, doppia pagina automatica e zoom che resta tra le pagine. Ritaglia i bordi, rendi le pagine più nitide e scegli le impostazioni per ogni fumetto. Trovi tutto in Impostazioni." = "Right-to-left manga, automatic double pages and zoom that stays between pages. Trim the borders, sharpen the pages and choose settings for each comic. It's all in Settings.";
 "%d pagina" = "%d page";
 "%d pagine" = "%d pages";
 "Torna alla libreria" = "Back to Library";

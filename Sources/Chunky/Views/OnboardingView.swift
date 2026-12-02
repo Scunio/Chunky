@@ -29,18 +29,18 @@ struct OnboardingView: View {
         Page(
             symbol: "books.vertical.fill", tint: .orange,
             title: "Benvenuto in Chunky",
-            text: "Il lettore di fumetti per iPhone, iPad, Mac e Apple TV. Nessun account, nessuna pubblicità, nessun dato raccolto."
+            text: "Il lettore di fumetti per iPhone, iPad, Mac e Apple TV. Nessun account da creare, nessuna pubblicità, nessun dato raccolto."
         ),
         Page(
             symbol: "tray.and.arrow.down.fill", tint: .blue,
             title: "Porta la tua collezione",
-            text: "Aggiungi fumetti da File e iCloud Drive, dal computer via Wi-Fi, o collega un NAS (SMB, WebDAV) o un server OPDS. Con iCloud la libreria è la stessa su tutti i tuoi dispositivi.",
-            chips: ["CBZ", "CBR", "CBT", "PDF", "EPUB"]
+            text: "Importa da File e iCloud Drive o dal computer via Wi-Fi. Collega un NAS (SMB, WebDAV), Komga, Jellyfin o un server OPDS, oppure leggi una cartella senza copiarla. Con iCloud la libreria è la stessa su tutti i tuoi dispositivi.",
+            chips: ["CBZ", "CBR", "CB7", "CBT", "PDF", "EPUB"]
         ),
         Page(
             symbol: "book.pages.fill", tint: .pink,
             title: "Leggi a modo tuo",
-            text: "Manga da destra a sinistra, doppia pagina automatica, zoom che resta tra le pagine, bordi ritagliati e pagine più nitide. Trovi tutto in Impostazioni."
+            text: "Manga da destra a sinistra, doppia pagina automatica e zoom che resta tra le pagine. Ritaglia i bordi, rendi le pagine più nitide e scegli le impostazioni per ogni fumetto. Trovi tutto in Impostazioni."
         )
     ]
 

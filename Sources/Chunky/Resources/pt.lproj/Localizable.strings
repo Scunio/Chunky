@@ -608,11 +608,11 @@
 "Inizia" = "Começar";
 "Mostra il benvenuto" = "Mostrar boas-vindas";
 "Benvenuto in Chunky" = "Bem-vindo ao Chunky";
-"Il lettore di fumetti per iPhone, iPad, Mac e Apple TV. Nessun account, nessuna pubblicità, nessun dato raccolto." = "O leitor de BD para iPhone, iPad, Mac e Apple TV. Sem conta, sem publicidade, sem recolha de dados.";
+"Il lettore di fumetti per iPhone, iPad, Mac e Apple TV. Nessun account da creare, nessuna pubblicità, nessun dato raccolto." = "O leitor de BD para iPhone, iPad, Mac e Apple TV. Sem conta para criar, sem publicidade, sem recolha de dados.";
 "Porta la tua collezione" = "Traga a sua coleção";
-"Aggiungi fumetti da File e iCloud Drive, dal computer via Wi-Fi, o collega un NAS (SMB, WebDAV) o un server OPDS. Con iCloud la libreria è la stessa su tutti i tuoi dispositivi." = "Adicione BD a partir de Ficheiros e iCloud Drive, do computador por Wi-Fi, ou ligue um NAS (SMB, WebDAV) ou um servidor OPDS. Com o iCloud, a biblioteca é a mesma em todos os seus dispositivos.";
+"Importa da File e iCloud Drive o dal computer via Wi-Fi. Collega un NAS (SMB, WebDAV), Komga, Jellyfin o un server OPDS, oppure leggi una cartella senza copiarla. Con iCloud la libreria è la stessa su tutti i tuoi dispositivi." = "Importe de Ficheiros e iCloud Drive, ou do computador por Wi-Fi. Ligue um NAS (SMB, WebDAV), Komga, Jellyfin ou um servidor OPDS, ou leia uma pasta sem a copiar. Com o iCloud, a biblioteca é a mesma em todos os seus dispositivos.";
 "Leggi a modo tuo" = "Leia à sua maneira";
-"Manga da destra a sinistra, doppia pagina automatica, zoom che resta tra le pagine, bordi ritagliati e pagine più nitide. Trovi tutto in Impostazioni." = "Manga da direita para a esquerda, página dupla automática, zoom que se mantém entre páginas, margens recortadas e páginas mais nítidas. Está tudo em Definições.";
+"Manga da destra a sinistra, doppia pagina automatica e zoom che resta tra le pagine. Ritaglia i bordi, rendi le pagine più nitide e scegli le impostazioni per ogni fumetto. Trovi tutto in Impostazioni." = "Manga da direita para a esquerda, página dupla automática e zoom que se mantém entre páginas. Recorte as margens, melhore a nitidez das páginas e escolha definições para cada BD. Está tudo em Definições.";
 "%d pagina" = "%d página";
 "%d pagine" = "%d páginas";
 "Torna alla libreria" = "Voltar à biblioteca";

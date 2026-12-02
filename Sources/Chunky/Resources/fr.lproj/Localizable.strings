@@ -608,11 +608,11 @@
 "Inizia" = "Commencer";
 "Mostra il benvenuto" = "Afficher l’accueil";
 "Benvenuto in Chunky" = "Bienvenue dans Chunky";
-"Il lettore di fumetti per iPhone, iPad, Mac e Apple TV. Nessun account, nessuna pubblicità, nessun dato raccolto." = "Le lecteur de BD pour iPhone, iPad, Mac et Apple TV. Pas de compte, pas de publicité, aucune donnée collectée.";
+"Il lettore di fumetti per iPhone, iPad, Mac e Apple TV. Nessun account da creare, nessuna pubblicità, nessun dato raccolto." = "Le lecteur de BD pour iPhone, iPad, Mac et Apple TV. Aucun compte à créer, pas de publicité, aucune donnée collectée.";
 "Porta la tua collezione" = "Apportez votre collection";
-"Aggiungi fumetti da File e iCloud Drive, dal computer via Wi-Fi, o collega un NAS (SMB, WebDAV) o un server OPDS. Con iCloud la libreria è la stessa su tutti i tuoi dispositivi." = "Ajoutez des BD depuis Fichiers et iCloud Drive, depuis votre ordinateur en Wi-Fi, ou connectez un NAS (SMB, WebDAV) ou un serveur OPDS. Avec iCloud, votre bibliothèque est la même sur tous vos appareils.";
+"Importa da File e iCloud Drive o dal computer via Wi-Fi. Collega un NAS (SMB, WebDAV), Komga, Jellyfin o un server OPDS, oppure leggi una cartella senza copiarla. Con iCloud la libreria è la stessa su tutti i tuoi dispositivi." = "Importez depuis Fichiers et iCloud Drive, ou depuis votre ordinateur en Wi-Fi. Connectez un NAS (SMB, WebDAV), Komga, Jellyfin ou un serveur OPDS, ou lisez un dossier sans le copier. Avec iCloud, votre bibliothèque est la même sur tous vos appareils.";
 "Leggi a modo tuo" = "Lisez à votre façon";
-"Manga da destra a sinistra, doppia pagina automatica, zoom che resta tra le pagine, bordi ritagliati e pagine più nitide. Trovi tutto in Impostazioni." = "Mangas de droite à gauche, double page automatique, zoom conservé d’une page à l’autre, marges rognées et pages plus nettes. Tout se trouve dans Réglages.";
+"Manga da destra a sinistra, doppia pagina automatica e zoom che resta tra le pagine. Ritaglia i bordi, rendi le pagine più nitide e scegli le impostazioni per ogni fumetto. Trovi tutto in Impostazioni." = "Mangas de droite à gauche, double page automatique et zoom conservé d’une page à l’autre. Rognez les marges, affinez les pages et choisissez des réglages pour chaque BD. Tout se trouve dans Réglages.";
 "%d pagina" = "%d page";
 "%d pagine" = "%d pages";
 "Torna alla libreria" = "Retour à la bibliothèque";
