@@ -60,13 +60,11 @@ struct ToolsPanelView: View {
 
                 if let comicID {
                     Section {
-                        Picker(selection: coverAloneChoice(comicID)) {
+                        Picker("Copertina", selection: coverAloneChoice(comicID)) {
                             // Text(cond ? "a" : "b") would be a String and skip localization: two distinct Texts.
                             (defaultCoverAlone ? Text("Predefinita (da sola)") : Text("Predefinita (affiancata)")).tag(Bool?.none)
                             Text("Da sola").tag(Bool?.some(true))
                             Text("Affiancata alla pagina 2").tag(Bool?.some(false))
-                        } label: {
-                            infoLabel("Copertina in doppia pagina", subtitle: nil, info: nil, compact: true)
                         }
                         #if os(iOS)
                         .pickerStyle(.menu)
