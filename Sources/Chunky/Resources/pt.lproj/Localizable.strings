@@ -811,3 +811,9 @@
 "Lettura occidentale" = "Leitura ocidental";
 "iCloud sta ancora sincronizzando" = "O iCloud ainda está a sincronizar";
 "Per sicurezza ora Chunky può solo aggiungere fumetti. Riprova tra qualche istante per rimuovere quelli cancellati." = "Por segurança, o Chunky só pode adicionar BDs por agora. Tente novamente daqui a pouco para remover as eliminadas.";
+"Per dispositivo" = "Por dispositivo";
+"Questo dispositivo" = "Este dispositivo";
+"Le statistiche dei tuoi dispositivi si sommano tramite iCloud: nessun account da creare e nessun server nostro." = "As estatísticas dos teus dispositivos somam-se através do iCloud: sem criar conta e sem servidor nosso.";
+"Azzera le statistiche di questo dispositivo" = "Repor as estatísticas deste dispositivo";
+"Azzerare le statistiche di questo dispositivo?" = "Repor as estatísticas deste dispositivo?";
+"Le statistiche degli altri dispositivi non cambiano. I fumetti e i segni di lettura restano come sono." = "As estatísticas dos outros dispositivos não mudam. As tuas BDs e marcas de leitura ficam como estão.";

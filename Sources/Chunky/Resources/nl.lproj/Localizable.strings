@@ -811,3 +811,9 @@
 "Lettura occidentale" = "Westerse leesrichting";
 "iCloud sta ancora sincronizzando" = "iCloud is nog aan het synchroniseren";
 "Per sicurezza ora Chunky può solo aggiungere fumetti. Riprova tra qualche istante per rimuovere quelli cancellati." = "Voor de veiligheid kan Chunky nu alleen strips toevoegen. Probeer het zo opnieuw om verwijderde te laten verdwijnen.";
+"Per dispositivo" = "Per apparaat";
+"Questo dispositivo" = "Dit apparaat";
+"Le statistiche dei tuoi dispositivi si sommano tramite iCloud: nessun account da creare e nessun server nostro." = "De statistieken van je apparaten worden via iCloud opgeteld: geen account nodig en geen eigen server.";
+"Azzera le statistiche di questo dispositivo" = "Statistieken van dit apparaat resetten";
+"Azzerare le statistiche di questo dispositivo?" = "Statistieken van dit apparaat resetten?";
+"Le statistiche degli altri dispositivi non cambiano. I fumetti e i segni di lettura restano come sono." = "De statistieken van andere apparaten veranderen niet. Je strips en leesmarkeringen blijven zoals ze zijn.";

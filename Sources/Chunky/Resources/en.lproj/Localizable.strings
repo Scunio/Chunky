@@ -811,3 +811,9 @@
 "Lettura occidentale" = "Western Reading";
 "iCloud sta ancora sincronizzando" = "iCloud is still syncing";
 "Per sicurezza ora Chunky può solo aggiungere fumetti. Riprova tra qualche istante per rimuovere quelli cancellati." = "For safety, Chunky can only add comics right now. Try again in a moment to remove the deleted ones.";
+"Per dispositivo" = "By Device";
+"Questo dispositivo" = "This Device";
+"Le statistiche dei tuoi dispositivi si sommano tramite iCloud: nessun account da creare e nessun server nostro." = "Your devices’ statistics add up through iCloud: no account to create and no server of ours.";
+"Azzera le statistiche di questo dispositivo" = "Reset This Device’s Statistics";
+"Azzerare le statistiche di questo dispositivo?" = "Reset this device’s statistics?";
+"Le statistiche degli altri dispositivi non cambiano. I fumetti e i segni di lettura restano come sono." = "Other devices’ statistics don’t change. Your comics and reading marks stay as they are.";

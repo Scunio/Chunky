@@ -2,7 +2,8 @@ import Charts
 import SwiftUI
 
 /// "Statistiche di lettura": the current streak first, then this week as a chart and the
-/// all-time totals. Everything comes from `ReadingStats`, stored on this device only.
+/// all-time totals, added up across the user's devices, with a per-device breakdown when there is
+/// more than one. Everything comes from `ReadingStats`.
 #if !os(tvOS)
 struct ReadingStatsView: View {
     @ObservedObject private var stats = ReadingStats.shared
@@ -34,20 +35,29 @@ struct ReadingStatsView: View {
                 ))
             }
 
-            Section(footer: Text("Le statistiche restano su questo dispositivo: non vengono sincronizzate né inviate.")) {
-                Button("Azzera statistiche", role: .destructive) { isConfirmingReset = true }
-                    .disabled(stats.data.days.isEmpty)
+            if !stats.otherDevices.isEmpty {
+                Section(header: Text("Per dispositivo")) {
+                    deviceRow(name: AppLocalization.localizedString("Questo dispositivo", comment: "Stats: this device"), data: stats.local)
+                    ForEach(stats.otherDevices) { device in
+                        deviceRow(name: device.name, data: device.data)
+                    }
+                }
+            }
+
+            Section(footer: Text("Le statistiche dei tuoi dispositivi si sommano tramite iCloud: nessun account da creare e nessun server nostro.")) {
+                Button("Azzera le statistiche di questo dispositivo", role: .destructive) { isConfirmingReset = true }
+                    .disabled(stats.local.days.isEmpty)
             }
         }
         #if os(macOS)
         .formStyle(.grouped)
         #endif
         .navigationTitle("Statistiche di lettura")
-        .confirmationDialog("Azzerare le statistiche?", isPresented: $isConfirmingReset, titleVisibility: .visible) {
+        .confirmationDialog("Azzerare le statistiche di questo dispositivo?", isPresented: $isConfirmingReset, titleVisibility: .visible) {
             Button("Azzera", role: .destructive) { stats.reset() }
             Button("Annulla", role: .cancel) {}
         } message: {
-            Text("Pagine, tempo e giorni consecutivi ripartono da zero. I fumetti e i segni di lettura non cambiano.")
+            Text("Le statistiche degli altri dispositivi non cambiano. I fumetti e i segni di lettura restano come sono.")
         }
     }
 
@@ -105,6 +115,16 @@ struct ReadingStatsView: View {
             }
         }
         .accessibilityLabel(Text("Pagine lette negli ultimi 7 giorni"))
+    }
+
+    private func deviceRow(name: String, data: ReadingStatsData) -> some View {
+        HStack {
+            Text(name)
+            Spacer()
+            Text("\(data.totalPages) · \(Self.duration(data.totalSeconds))")
+                .foregroundStyle(.secondary)
+                .monospacedDigit()
+        }
     }
 
     private func row(_ title: LocalizedStringKey, value: String) -> some View {
