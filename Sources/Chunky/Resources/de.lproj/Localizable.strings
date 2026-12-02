@@ -808,6 +808,4 @@
 "In doppia pagina, la prima pagina resta da sola. È il valore di partenza: ogni fumetto può cambiarlo da Aspetto, nel lettore." = "In der Doppelseite bleibt die erste Seite allein. Das ist der Ausgangswert: Jeder Comic kann ihn im Reader unter „Erscheinungsbild“ ändern.";
 "Nessun testo leggibile" = "Kein lesbarer Text";
 "Mostrati i primi 200 risultati: scrivi altre lettere per restringere la ricerca." = "Die ersten 200 Ergebnisse werden angezeigt: Gib weitere Buchstaben ein, um die Suche einzugrenzen.";
-"Direzione di lettura" = "Leserichtung";
-"Occidentale" = "Westlich";
-"Manga" = "Manga";
+"Lettura occidentale" = "Westliche Leserichtung";

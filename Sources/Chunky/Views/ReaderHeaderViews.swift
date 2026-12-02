@@ -502,7 +502,7 @@ extension ReaderContentView {
                         // then the comic. Adding a bookmark is the button next to this menu.
                         Section {
                             readerModePicker
-                            readerDirectionPicker
+                            readerDirectionButton
                             Button(action: openTools) { appearanceButtonLabel }
                         }
                         Section {
@@ -542,26 +542,32 @@ extension ReaderContentView {
     }
 
     /// On for right-to-left: the checkmark in the menu shows the current direction at a glance.
-    /// Both directions listed, the current one ticked: a single "Lettura manga" switch left no way
-    /// to tell, at a glance in the menu, which way the comic was reading.
-    var readerDirectionPicker: some View {
-        Picker("Direzione di lettura", selection: readingDirectionBinding) {
-            ForEach(ReadingDirection.allCases) { direction in
-                // Short names: the long ones in Settings ("… (sinistra → destra)") wrap in a menu.
-                (direction == .rightToLeft ? Label("Manga", systemImage: "arrow.left")
-                                           : Label("Occidentale", systemImage: "arrow.right"))
-                    .tag(direction)
+    /// One button that always names the OTHER direction (in manga: "Lettura occidentale"; otherwise
+    /// "Lettura manga"). It observes the comic itself: the menu keeps the items it was built with,
+    /// so a plain `if` on the parent's state left the label stale after a change.
+    #if !os(tvOS)
+    var readerDirectionButton: some View {
+        ReadingDirectionMenuButton(comic: comic, action: toggleReadingDirection)
+    }
+    #endif
+}
+
+
+#if !os(tvOS)
+/// The direction item of the reader's menus: names the direction the tap switches TO, and follows
+/// the comic live (it observes it, unlike the menu content built by its parent).
+struct ReadingDirectionMenuButton: View {
+    @ObservedObject var comic: ComicEntity
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            if comic.readingDirection == .rightToLeft {
+                Label("Lettura occidentale", systemImage: "arrow.right")
+            } else {
+                Label("Lettura manga", systemImage: "arrow.left")
             }
         }
-        .pickerStyle(.inline)
-    }
-
-    var readingDirectionBinding: Binding<ReadingDirection> {
-        Binding(
-            get: { comic.readingDirection == .rightToLeft ? .rightToLeft : .leftToRight },
-            set: { newValue in
-                if newValue != (comic.readingDirection == .rightToLeft ? .rightToLeft : .leftToRight) { toggleReadingDirection() }
-            }
-        )
     }
 }
+#endif

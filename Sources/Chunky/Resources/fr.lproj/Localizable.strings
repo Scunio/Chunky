@@ -808,6 +808,4 @@
 "In doppia pagina, la prima pagina resta da sola. È il valore di partenza: ogni fumetto può cambiarlo da Aspetto, nel lettore." = "En double page, la première page reste seule. C'est la valeur de départ : chaque BD peut la changer depuis Apparence, dans le lecteur.";
 "Nessun testo leggibile" = "Aucun texte lisible";
 "Mostrati i primi 200 risultati: scrivi altre lettere per restringere la ricerca." = "Affichage des 200 premiers résultats : saisissez d'autres lettres pour affiner la recherche.";
-"Direzione di lettura" = "Sens de lecture";
-"Occidentale" = "Occidentale";
-"Manga" = "Manga";
+"Lettura occidentale" = "Lecture occidentale";

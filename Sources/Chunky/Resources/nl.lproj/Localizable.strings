@@ -808,6 +808,4 @@
 "In doppia pagina, la prima pagina resta da sola. È il valore di partenza: ogni fumetto può cambiarlo da Aspetto, nel lettore." = "Bij dubbele pagina blijft de eerste pagina alleen. Dit is de beginwaarde: elke strip kan dit in de lezer aanpassen via Weergave.";
 "Nessun testo leggibile" = "Geen leesbare tekst";
 "Mostrati i primi 200 risultati: scrivi altre lettere per restringere la ricerca." = "De eerste 200 resultaten worden getoond: typ meer letters om de zoekopdracht te verfijnen.";
-"Direzione di lettura" = "Leesrichting";
-"Occidentale" = "Westers";
-"Manga" = "Manga";
+"Lettura occidentale" = "Westerse leesrichting";

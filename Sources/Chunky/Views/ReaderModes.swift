@@ -63,7 +63,7 @@ extension ReaderContentView {
             }
             .pickerStyle(.inline)
             // As in the iPhone ⋯ menu: on iPad it was reachable only from the Info sheet.
-            readerDirectionPicker
+            readerDirectionButton
         } label: {
             Image(systemName: readerMode.wrappedValue.systemImage)
                 .frame(width: 44, height: 44)
