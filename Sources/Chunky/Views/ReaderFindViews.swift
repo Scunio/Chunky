@@ -397,11 +397,18 @@ struct ReaderFindHighlightOverlay: View {
         guard widths.allSatisfy({ $0 > 0 }) else { return [] }
 
         let totalWidth = widths.reduce(0, +)
-        var originX = max((size.width - totalWidth) / 2, 0)
+        // Like the reader: a page (or pair) as tall as the box when that fits, otherwise scaled
+        // down to the box's width — a portrait page on a phone is width-limited, and sizing it
+        // by height alone made the slots wider than the screen and shifted every highlight.
+        let scale = totalWidth > 0 ? min(1, size.width / totalWidth) : 1
+        let slotHeight = size.height * scale
+        let originY = (size.height - slotHeight) / 2
+        var originX = max((size.width - totalWidth * scale) / 2, 0)
         var slots: [Slot] = []
         for (page, width) in zip(displayedPages, widths) {
-            slots.append(Slot(page: page, frame: CGRect(x: originX, y: 0, width: width, height: size.height)))
-            originX += width
+            let scaledWidth = width * scale
+            slots.append(Slot(page: page, frame: CGRect(x: originX, y: originY, width: scaledWidth, height: slotHeight)))
+            originX += scaledWidth
         }
         return slots
     }
