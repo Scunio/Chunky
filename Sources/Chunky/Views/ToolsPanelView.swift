@@ -18,6 +18,8 @@ struct ToolsPanelView: View {
     @State private var brightness: Double = ToolsPanelView.currentBrightness()
     @AppStorage("pageBackground") private var pageBackgroundRawValue = PageBackground.black.rawValue
     @AppStorage(ZoomLock.enabledKey) private var isZoomLockEnabled = false
+    @AppStorage(EdgeTapBehavior.sharedActionKey) private var isTapToPanEnabled = false
+    @AppStorage(EdgeTapBehavior.goesBackKey) private var tapEdgesGoBack = false
 
     private var pageBackground: Binding<PageBackground> {
         Binding(
@@ -55,6 +57,11 @@ struct ToolsPanelView: View {
                     }
                     #if os(iOS)
                     Toggle("Mantieni lo zoom", isOn: $isZoomLockEnabled)
+                    // Within reach while reading (switching hands, one-handed): the same choice as
+                    // Settings › Controlli.
+                    Picker("Tocco sui bordi", selection: EdgeTapBehavior.binding(sharedAction: $isTapToPanEnabled, goesBack: $tapEdgesGoBack)) {
+                        ForEach(EdgeTapBehavior.allCases) { Text($0.label).tag($0) }
+                    }
                     #endif
                 }
 
