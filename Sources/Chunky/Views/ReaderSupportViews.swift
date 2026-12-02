@@ -84,6 +84,8 @@ struct PageTapZones: View {
     /// zone underneath and advanced or went back a page in the comic.
     var topInset: CGFloat = 0
     var bottomInset: CGFloat = 0
+    /// A modal card is up over the page: the page takes no input at all.
+    var isSuspended: Bool = false
     /// True while the page is zoomed in: previous/next taps are suspended while zoomed, the
     /// same way swipe-to-turn-page already is (see `ReaderView.programmaticPager`'s
     /// `isInteractiveSwipe`/`discreteSwipeCatcher`) — the turn zones sit over content the
@@ -108,6 +110,7 @@ struct PageTapZones: View {
             isZoomed: isZoomed,
             topInset: topInset,
             bottomInset: bottomInset,
+            isSuspended: isSuspended,
             onPrevious: onPrevious,
             onNext: onNext,
             onToggleControls: onToggleControls,
@@ -122,7 +125,7 @@ struct PageTapZones: View {
     /// the same dimensions, see `PageTapZoneGeometry`) are computed by `TapZoneRelay`.
     @ViewBuilder
     private var accessibilityOverlay: some View {
-        if zonesEnabled {
+        if zonesEnabled && !isSuspended {
             GeometryReader { proxy in
                 ZStack(alignment: .topLeading) {
                     if hotCorners {
@@ -241,9 +244,23 @@ enum PageTapZoneGeometry {
         /// `PageTapZones.topInset`.
         var topInset: CGFloat = 0
         var bottomInset: CGFloat = 0
+        /// A modal card is up: the page takes no input at all.
+        var isSuspended: Bool = false
+    }
+
+    static func isInControlBand(_ point: CGPoint, in size: CGSize, options: Options) -> Bool {
+        point.y < options.topInset || point.y > size.height - options.bottomInset
+    }
+
+    /// Gate for the window-level zoom gestures (pinch/pan/double tap): `windowPoint` is in window
+    /// coordinates, the same reference as headerHeight/footerHeight and `TapZoneRelay` (the reader
+    /// fills the window).
+    static func allowsPageGesture(at windowPoint: CGPoint, windowSize: CGSize, options: Options) -> Bool {
+        !options.isSuspended && !isInControlBand(windowPoint, in: windowSize, options: options)
     }
 
     static func action(at point: CGPoint, in size: CGSize, options: Options) -> Action? {
+        guard !options.isSuspended else { return nil }
         let oneHanded = options.oneHanded
         let oneHandedReversed = options.oneHandedReversed
         let rightToLeft = options.rightToLeft
@@ -253,7 +270,7 @@ enum PageTapZoneGeometry {
         // Control bands: the touch belongs to the controls (or to no one, if it falls on the
         // empty part of the bar), never to the page zones. Before the active corners, which
         // would otherwise end up underneath the top bar.
-        if point.y < options.topInset || point.y > size.height - options.bottomInset { return nil }
+        if isInControlBand(point, in: size, options: options) { return nil }
         guard zonesEnabled else { return .toggleControls }
 
         if hotCorners {
@@ -302,6 +319,7 @@ private struct TapZoneRelay: UIViewRepresentable {
     let isZoomed: Bool
     let topInset: CGFloat
     let bottomInset: CGFloat
+    let isSuspended: Bool
     let onPrevious: () -> Void
     let onNext: () -> Void
     let onToggleControls: () -> Void
@@ -326,6 +344,7 @@ private struct TapZoneRelay: UIViewRepresentable {
         context.coordinator.isZoomed = isZoomed
         context.coordinator.topInset = topInset
         context.coordinator.bottomInset = bottomInset
+        context.coordinator.isSuspended = isSuspended
         context.coordinator.onPrevious = onPrevious
         context.coordinator.onNext = onNext
         context.coordinator.onToggleControls = onToggleControls
@@ -375,6 +394,7 @@ private struct TapZoneRelay: UIViewRepresentable {
         var isZoomed = false
         var topInset: CGFloat = 0
         var bottomInset: CGFloat = 0
+        var isSuspended = false
         var onPrevious: () -> Void = {}
         var onNext: () -> Void = {}
         var onToggleControls: () -> Void = {}
@@ -418,6 +438,13 @@ private struct TapZoneRelay: UIViewRepresentable {
 
         @objc func handleTap(_ recognizer: UITapGestureRecognizer) {
             guard let relayView, relayView.window != nil, !relayView.hasPresentationAbove else { return }
+            if isSuspended {
+                // Also drops a pending show/hide-controls from a tap just before the card appeared.
+                pendingAction = nil
+                pendingTapPoint = nil
+                pendingToken += 1
+                return
+            }
             let point = recognizer.location(in: relayView)
             guard relayView.bounds.contains(point) else { return }
 
@@ -428,7 +455,8 @@ private struct TapZoneRelay: UIViewRepresentable {
                 hotCorners: hotCorners,
                 zonesEnabled: zonesEnabled,
                 topInset: topInset,
-                bottomInset: bottomInset
+                bottomInset: bottomInset,
+                isSuspended: isSuspended
             )
             let action = PageTapZoneGeometry.action(at: point, in: relayView.bounds.size, options: zoneOptions)
 
@@ -1033,6 +1061,12 @@ struct HeaderLeadingWidthKey: PreferenceKey {
 /// See `HeaderLeadingWidthKey`: separate key for the same reason `ChromeFooterHeightKey` is
 /// separate from `ChromeHeightKey`.
 struct HeaderTrailingWidthKey: PreferenceKey {
+    static let defaultValue: CGFloat = 0
+    static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) { value = max(value, nextValue()) }
+}
+
+/// Bottom edge (global coordinates) of the remote-page banner, so the page gestures can exclude it.
+struct RemoteBannerBottomKey: PreferenceKey {
     static let defaultValue: CGFloat = 0
     static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) { value = max(value, nextValue()) }
 }

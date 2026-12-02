@@ -280,6 +280,8 @@ struct ZoomableImageView: UIViewRepresentable {
         weak var imageView: UIImageView?
         weak var scrollView: UIScrollView?
         private var pinchStartScale: CGFloat = 1
+        private var isPinchTracking = false
+        private var isPanTracking = false
 
         init(isZoomed: Binding<Bool>) { self.isZoomed = isZoomed }
 
@@ -366,7 +368,14 @@ struct ZoomableImageView: UIViewRepresentable {
             // Also declines while a sheet/popover/alert is presented over the reader — see
             // `UIView.hasPresentationAbove` — so pinch/pan/double-tap don't act on the page
             // underneath a modal the user is interacting with.
-            guard scrollView.window != nil, !scrollView.hasPresentationAbove else { return nil }
+            guard let window = scrollView.window, !scrollView.hasPresentationAbove else { return nil }
+            // Control bands and modal cards are decided in window coordinates (the reader fills
+            // the window, same reference as `TapZoneRelay`), never from the scroll view's bounds,
+            // whose origin is shifted by the content insets.
+            guard PageTapZoneGeometry.allowsPageGesture(
+                at: recognizer.location(in: window), windowSize: window.bounds.size, options: tapZoneOptions
+            ) else { return nil }
+            // Content coordinates: still what `zoom(to:)` needs.
             let point = recognizer.location(in: scrollView)
             return scrollView.bounds.contains(point) ? point : nil
         }
@@ -375,14 +384,15 @@ struct ZoomableImageView: UIViewRepresentable {
             guard isActive, let scrollView else { return }
             switch recognizer.state {
             case .began:
-                guard location(of: recognizer, in: scrollView) != nil else { return }
+                isPinchTracking = location(of: recognizer, in: scrollView) != nil
+                guard isPinchTracking else { return }
                 pinchStartScale = scrollView.zoomScale
             case .changed:
-                guard location(of: recognizer, in: scrollView) != nil || scrollView.zoomScale > 1.01 else { return }
+                guard isPinchTracking else { return }
                 let target = min(max(pinchStartScale * recognizer.scale, scrollView.minimumZoomScale), scrollView.maximumZoomScale)
                 scrollView.zoomScale = target
             default:
-                break
+                isPinchTracking = false
             }
         }
 
@@ -390,11 +400,12 @@ struct ZoomableImageView: UIViewRepresentable {
             // Pan-while-zoomed only: at rest (scale 1) a one-finger drag stays with the page
             // swipe/tap zone underneath, exactly as in the original SwiftUI version
             // (`including: scale > 1 ? .all : .subviews`).
-            guard isActive, let scrollView, scrollView.zoomScale > 1.01 else { return }
+            guard isActive, let scrollView else { return }
             switch recognizer.state {
             case .began:
-                guard location(of: recognizer, in: scrollView) != nil else { return }
+                isPanTracking = scrollView.zoomScale > 1.01 && location(of: recognizer, in: scrollView) != nil
             case .changed:
+                guard isPanTracking, scrollView.zoomScale > 1.01 else { return }
                 let translation = recognizer.translation(in: scrollView)
                 var offset = scrollView.contentOffset
                 offset.x -= translation.x
@@ -402,7 +413,7 @@ struct ZoomableImageView: UIViewRepresentable {
                 scrollView.contentOffset = scrollView.clampedContentOffset(offset)
                 recognizer.setTranslation(.zero, in: scrollView)
             default:
-                break
+                isPanTracking = false
             }
         }
 
@@ -418,8 +429,12 @@ struct ZoomableImageView: UIViewRepresentable {
                 // those immediately, with no wait to disambiguate from a double tap (see the
                 // comment there) — a tap landing there can never be read as the start of a
                 // zoom gesture, on either half of the tap.
-                let zoneAction = PageTapZoneGeometry.action(at: point, in: scrollView.bounds.size, options: tapZoneOptions)
-                guard zoneAction != .previous, zoneAction != .next else { return }
+                // Zone map in window coordinates; nil = control band or suspended = no zoom.
+                guard let window = scrollView.window else { return }
+                let zoneAction = PageTapZoneGeometry.action(
+                    at: recognizer.location(in: window), in: window.bounds.size, options: tapZoneOptions
+                )
+                guard let zoneAction, zoneAction != .previous, zoneAction != .next else { return }
                 let targetScale: CGFloat = 2.5
                 let size = scrollView.bounds.size
                 let width = size.width / targetScale
@@ -630,38 +645,45 @@ struct SpreadZoomableImageView: UIViewRepresentable {
         ) -> Bool { true }
 
         private func location(of recognizer: UIGestureRecognizer, in scrollView: UIScrollView) -> CGPoint? {
-            guard scrollView.window != nil, !scrollView.hasPresentationAbove else { return nil }
+            guard let window = scrollView.window, !scrollView.hasPresentationAbove else { return nil }
+            // Control bands and modal cards are decided in window coordinates (the reader fills
+            // the window, same reference as `TapZoneRelay`), never from the scroll view's bounds,
+            // whose origin is shifted by the content insets.
+            guard PageTapZoneGeometry.allowsPageGesture(
+                at: recognizer.location(in: window), windowSize: window.bounds.size, options: tapZoneOptions
+            ) else { return nil }
+            // Content coordinates: still what `zoom(to:)` needs.
             let point = recognizer.location(in: scrollView)
             return scrollView.bounds.contains(point) ? point : nil
         }
 
         private var pinchStartScale: CGFloat = 1
+        private var isPinchTracking = false
+        private var isPanTracking = false
 
         @objc func handlePinch(_ recognizer: UIPinchGestureRecognizer) {
             guard isActive, let scrollView else { return }
             switch recognizer.state {
             case .began:
-                guard location(of: recognizer, in: scrollView) != nil else { return }
+                isPinchTracking = location(of: recognizer, in: scrollView) != nil
+                guard isPinchTracking else { return }
                 pinchStartScale = scrollView.zoomScale
             case .changed:
-                guard location(of: recognizer, in: scrollView) != nil || scrollView.zoomScale > 1.01 else { return }
+                guard isPinchTracking else { return }
                 let target = min(max(pinchStartScale * recognizer.scale, scrollView.minimumZoomScale), scrollView.maximumZoomScale)
                 scrollView.zoomScale = target
             default:
-                break
+                isPinchTracking = false
             }
         }
 
         @objc func handlePan(_ recognizer: UIPanGestureRecognizer) {
-            guard
-                isActive,
-                let scrollView,
-                scrollView.zoomScale > 1.01
-            else { return }
+            guard isActive, let scrollView else { return }
             switch recognizer.state {
             case .began:
-                guard location(of: recognizer, in: scrollView) != nil else { return }
+                isPanTracking = scrollView.zoomScale > 1.01 && location(of: recognizer, in: scrollView) != nil
             case .changed:
+                guard isPanTracking, scrollView.zoomScale > 1.01 else { return }
                 let translation = recognizer.translation(in: scrollView)
                 var offset = scrollView.contentOffset
                 offset.x -= translation.x
@@ -669,7 +691,7 @@ struct SpreadZoomableImageView: UIViewRepresentable {
                 scrollView.contentOffset = scrollView.clampedContentOffset(offset)
                 recognizer.setTranslation(.zero, in: scrollView)
             default:
-                break
+                isPanTracking = false
             }
         }
 
@@ -684,8 +706,12 @@ struct SpreadZoomableImageView: UIViewRepresentable {
             } else {
                 // See the identical check in `ZoomableImageView.Coordinator.handleDoubleTap`:
                 // the page-turn zones never start a zoom.
-                let zoneAction = PageTapZoneGeometry.action(at: point, in: scrollView.bounds.size, options: tapZoneOptions)
-                guard zoneAction != .previous, zoneAction != .next else { return }
+                // Zone map in window coordinates; nil = control band or suspended = no zoom.
+                guard let window = scrollView.window else { return }
+                let zoneAction = PageTapZoneGeometry.action(
+                    at: recognizer.location(in: window), in: window.bounds.size, options: tapZoneOptions
+                )
+                guard let zoneAction, zoneAction != .previous, zoneAction != .next else { return }
                 let targetScale: CGFloat = 2.5
                 let size = scrollView.bounds.size
                 let width = size.width / targetScale

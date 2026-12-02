@@ -82,6 +82,15 @@ extension ReaderContentView {
             || isToolsPresented || isAccountsPresented || isSharePresented || isEndCardVisible
     }
 
+    /// Cards drawn over the page (not sheets: `hasPresentationAbove` already covers those): while one is up
+    /// no touch on it may turn, zoom or toggle the page underneath.
+    private var isPageInputSuspended: Bool {
+        isPageJumpPresented || isEndCardVisible || isPanelSelectionPresented
+    }
+
+    /// Top exclusion: the header when visible, and the remote-page banner (it sits below the header).
+    private var pageTopExclusion: CGFloat { max(isControlsVisible ? headerHeight : 0, remoteBannerBottom) }
+
     /// Same options `tapZonesOrControlsToggle` builds for `PageTapZones`, handed down to the
     /// zoom coordinators too — see `PageSpreadView.tapZoneOptions`.
     private var tapZoneOptions: PageTapZoneGeometry.Options {
@@ -95,8 +104,9 @@ extension ReaderContentView {
             // zones cover, so the measured heights are the exclusion bands as they are: the
             // header's own status-bar padding is already part of `headerHeight` (see `header`),
             // the footer's home-indicator padding part of `footerHeight`.
-            topInset: isControlsVisible ? headerHeight : 0,
-            bottomInset: isControlsVisible ? footerHeight : 0
+            topInset: pageTopExclusion,
+            bottomInset: isControlsVisible ? footerHeight : 0,
+            isSuspended: isPageInputSuspended
         )
     }
 
@@ -128,7 +138,7 @@ extension ReaderContentView {
     /// was never "on top" for hit-testing purposes regardless of where in the tree it lives.
     /// macOS's own `PageTapZones` has always been mounted this way, as a pager sibling.
     private func programmaticPager(provider: ComicPageProvider) -> some View {
-        let isInteractiveSwipe = swipePageTurnStyle == .slide && !isZoomed
+        let isInteractiveSwipe = swipePageTurnStyle == .slide && !isZoomed && !isPageInputSuspended
         return ZStack {
             PageCollectionPager(
                 starts: spreadStarts(pageCount: provider.pageCount),
@@ -149,7 +159,7 @@ extension ReaderContentView {
             // Only the pages move in: the tap zones below still reach the screen's edges.
             .modifier(PagesClearOfCamera(isOn: keepsPagesClearOfCamera))
 
-            if !isInteractiveSwipe && swipePageTurnStyle != .disabled && !isZoomed {
+            if !isInteractiveSwipe && swipePageTurnStyle != .disabled && !isZoomed && !isPageInputSuspended {
                 discreteSwipeOverlay(provider: provider)
             }
 
@@ -232,8 +242,9 @@ extension ReaderContentView {
             zonesEnabled: tapPageTurnStyle != .disabled,
             rightToLeft: comic.readingDirection == .rightToLeft,
             // See the identical comment on `tapZoneOptions`.
-            topInset: isControlsVisible ? headerHeight : 0,
+            topInset: pageTopExclusion,
             bottomInset: isControlsVisible ? footerHeight : 0,
+            isSuspended: isPageInputSuspended,
             // With "Mantieni lo zoom" the page is meant to stay zoomed while reading, so the
             // edges keep turning pages instead of being suspended until the reader zooms out.
             isZoomed: isZoomed && !isZoomLockEnabled

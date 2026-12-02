@@ -356,6 +356,8 @@ struct ReaderContentView: View {
     /// estimated because they depend on the safe area, text size and the bars' content.
     @State var headerHeight: CGFloat = 0
     @State var footerHeight: CGFloat = 0
+    /// Bottom edge of the remote-page banner (used by the banner layout).
+    @State var remoteBannerBottom: CGFloat = 0
     /// Brightness level shown by the indicator during the two-finger gesture, `nil` when
     /// the indicator is hidden. Without visible feedback there's no way, on device, to
     /// distinguish "the gesture isn't arriving" from "brightness isn't moving" — see
@@ -454,6 +456,15 @@ struct ReaderContentView: View {
 
     var readerBackground: Color {
         (PageBackground(rawValue: pageBackgroundRawValue) ?? .black).color(systemIsDark: colorScheme == .dark)
+    }
+
+    /// Only tvOS still draws search as an overlay; elsewhere it is a sheet and the chrome stays below it.
+    private var isFindOverlayShown: Bool {
+        #if os(tvOS)
+        isFindPresented
+        #else
+        false
+        #endif
     }
 
     var isBackgroundDark: Bool {
@@ -588,7 +599,7 @@ struct ReaderContentView: View {
             }
             #endif
 
-            if isControlsVisible && !isPanelSelectionPresented && !isFindPresented {
+            if isControlsVisible && !isPanelSelectionPresented && !isFindOverlayShown {
                 controlsChrome
                 .allowsHitTesting(true)
                 #if os(tvOS)
@@ -613,11 +624,15 @@ struct ReaderContentView: View {
                 // on-device review it renders as pure dead visual weight, never wired to input.
                 // macOS shows the arrow only while the pointer hovers a zone (`PageClickZones`).
                 #if os(iOS)
-                if tapPageTurnStyle != .disabled && !isVerticalScrollEnabled && !isPanelReadingEnabled {
+                if tapPageTurnStyle != .disabled && !isVerticalScrollEnabled && !isPanelReadingEnabled
+                    && !(isZoomed && !isZoomLockEnabled)
+                    && !isPageJumpPresented && !isEndCardVisible {
                     // Each arrow points the way its edge actually turns: outwards normally,
                     // both the same way when the edges share one action — leftward when that
                     // action moves left (forward in a manga, or "Entrambi indietro").
-                    EdgeTapHint(behavior: edgeTapBehavior, sharedMovesLeft: sharedEdgeTapMovesLeft, color: chromeForeground)
+                    EdgeTapHint(behavior: edgeTapBehavior, sharedMovesLeft: sharedEdgeTapMovesLeft,
+                                rightToLeft: comic.readingDirection == .rightToLeft,
+                                color: chromeForeground, isDarkChrome: isBackgroundDark)
                         .clearOfCamera()
                 }
                 #endif
@@ -655,6 +670,7 @@ struct ReaderContentView: View {
                 )
             }
 
+            #if os(tvOS)
             if isFindPresented, let textIndex {
                 ReaderFindView(index: textIndex, query: $findQuery) { match in
                     jumpToMatch(match)
@@ -666,6 +682,7 @@ struct ReaderContentView: View {
                 }
                 .clearOfCamera()
             }
+            #endif
 
             // Overlaid directly on the already-visible page (not another screen/sheet):
             // the page underneath is still visible, not a comic reloaded as its own thing.
@@ -791,6 +808,17 @@ struct ReaderContentView: View {
         .sheet(isPresented: $isToolsPresented) {
             ToolsPanelView(comicID: comic.id)
         }
+        #if !os(tvOS)
+        .sheet(isPresented: $isFindPresented) {
+            if let textIndex {
+                ReaderFindSheet(index: textIndex, query: $findQuery, onSelect: { match in
+                    jumpToMatch(match)
+                }, onClose: {
+                    isFindPresented = false
+                })
+            }
+        }
+        #endif
         #if os(iOS)
         .fullScreenCover(isPresented: $isThumbnailGridPresented) { thumbnailGrid }
         #endif
@@ -821,6 +849,7 @@ struct ReaderContentView: View {
                 #endif
                 isInfoPresented = false
                 isToolsPresented = false
+                isFindPresented = false
                 isAccountsPresented = false
             }
         }

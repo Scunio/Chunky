@@ -309,6 +309,13 @@ extension ReaderContentView {
             .padding(.vertical, 10)
             .background(Color.black.opacity(0.85))
             .cornerRadius(20)
+            #if os(iOS)
+            // Measured on the capsule only (not the full-screen wrapper): the page gestures
+            // exclude everything above its bottom edge, so "Vai" can't turn the page underneath.
+            .background(GeometryReader { proxy in
+                Color.clear.preference(key: RemoteBannerBottomKey.self, value: proxy.frame(in: .global).maxY)
+            })
+            #endif
             // The reader fills the screen edge to edge on iOS, so a fixed 8pt inset
             // puts this banner under the status bar and on top of the header pill.
             // When the controls are visible, place it just below the measured header;
@@ -325,6 +332,10 @@ extension ReaderContentView {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         .allowsHitTesting(true)
+        #if os(iOS)
+        .onPreferenceChange(RemoteBannerBottomKey.self) { remoteBannerBottom = $0 }
+        .onDisappear { remoteBannerBottom = 0 }
+        #endif
         .transition(.move(edge: .top).combined(with: .opacity))
     }
 }

@@ -26,10 +26,10 @@ struct ToolsPanelView: View {
         )
     }
 
-    private func coverAlone(_ comicID: UUID) -> Binding<Bool> {
+    private func coverAloneChoice(_ comicID: UUID) -> Binding<Bool?> {
         Binding(
-            get: { overrides.override(for: comicID).coverAlone ?? defaultCoverAlone },
-            set: { value in overrides.update(comicID) { $0.coverAlone = value } }
+            get: { overrides.override(for: comicID).coverAlone },
+            set: { value in overrides.update(comicID) { $0.coverAlone = value } }  // nil = follows Settings
         )
     }
 
@@ -60,9 +60,17 @@ struct ToolsPanelView: View {
 
                 if let comicID {
                     Section {
-                        Toggle(isOn: coverAlone(comicID)) {
-                            infoLabel("Copertina da sola", subtitle: "In doppia pagina, la prima pagina resta da sola.", info: nil)
+                        Picker(selection: coverAloneChoice(comicID)) {
+                            // Text(cond ? "a" : "b") would be a String and skip localization: two distinct Texts.
+                            (defaultCoverAlone ? Text("Predefinita (da sola)") : Text("Predefinita (affiancata)")).tag(Bool?.none)
+                            Text("Da sola").tag(Bool?.some(true))
+                            Text("Affiancata alla pagina 2").tag(Bool?.some(false))
+                        } label: {
+                            infoLabel("Copertina in doppia pagina", subtitle: nil, info: nil, compact: true)
                         }
+                        #if os(iOS)
+                        .pickerStyle(.menu)
+                        #endif
                         if !overrides.override(for: comicID).isEmpty {
                             Button("Usa le impostazioni predefinite") { overrides.reset(comicID) }
                         }

@@ -7,6 +7,7 @@ import SwiftUI
 /// Results appear as `ComicTextIndex` scans: the progress line at the bottom exists because,
 /// otherwise, "no results" during the scan would be indistinguishable from "this word isn't
 /// there".
+#if os(tvOS)
 struct ReaderFindView: View {
     @ObservedObject var index: ComicTextIndex
     @Binding var query: String
@@ -162,6 +163,175 @@ struct ReaderFindView: View {
         }
     }
 }
+
+#endif
+
+#if !os(tvOS)
+/// Native search sheet (iOS, iPadOS, macOS): a system `.sheet` instead of the dark overlay, so
+/// "Fatto"/close doesn't leak a tap to the reader's window-level gesture recognizers.
+struct ReaderFindSheet: View {
+    @ObservedObject var index: ComicTextIndex
+    @Binding var query: String
+    let onSelect: (ComicTextMatch) -> Void
+    let onClose: () -> Void
+
+    private static let maximumResults = 200
+    @State private var isSearchActive = false
+    #if os(iOS)
+    @State private var detent: PresentationDetent
+    #else
+    @FocusState private var isFieldFocused: Bool
+    #endif
+
+    init(index: ComicTextIndex, query: Binding<String>, onSelect: @escaping (ComicTextMatch) -> Void, onClose: @escaping () -> Void) {
+        self.index = index
+        _query = query
+        self.onSelect = onSelect
+        self.onClose = onClose
+        #if os(iOS)
+        _detent = State(initialValue: query.wrappedValue.isEmpty ? .large : .medium)
+        #endif
+    }
+
+    private var trimmedQuery: String { query.trimmingCharacters(in: .whitespacesAndNewlines) }
+
+    var body: some View {
+        NavigationStack {
+            content
+                .safeAreaInset(edge: .bottom) { scanStatus }
+                #if os(macOS)
+                .safeAreaInset(edge: .top) { macSearchField }
+                #endif
+                .navigationTitle("Cerca nel fumetto")
+                #if os(iOS)
+                .navigationBarTitleDisplayMode(.inline)
+                .searchable(text: $query, isPresented: $isSearchActive,
+                            placement: .navigationBarDrawer(displayMode: .always), prompt: Text("Cerca"))
+                .autocorrectionDisabled()
+                .textInputAutocapitalization(.never)
+                #endif
+                .toolbar { ToolbarItem(placement: .confirmationAction) { SheetCloseButton(action: onClose) } }
+        }
+        #if os(iOS)
+        .presentationDetents([.medium, .large], selection: $detent)
+        .presentationDragIndicator(.visible)
+        .task {
+            // Focus automatically only when starting from empty; activating in onAppear
+            // often doesn't take, hence the short delay.
+            guard query.isEmpty else { return }
+            try? await Task.sleep(for: .milliseconds(350))
+            isSearchActive = true
+        }
+        #else
+        .frame(minWidth: 420, idealWidth: 480, minHeight: 420, idealHeight: 540)
+        .onAppear { isFieldFocused = true }
+        #endif
+    }
+
+    @ViewBuilder private var content: some View {
+        let all = trimmedQuery.count >= 2 ? index.matches(for: query) : []
+        if index.hasNoRecognizableText {
+            ContentUnavailableView {
+                Label("Nessun testo leggibile", systemImage: "doc.text.magnifyingglass")
+            } description: {
+                Text("In questo fumetto non è stato trovato testo leggibile: le tavole potrebbero essere senza dialoghi, o con lettering che l'OCR non riesce a interpretare.")
+            }
+        } else if trimmedQuery.count < 2 {
+            ContentUnavailableView {
+                Label("Cerca nel fumetto", systemImage: "text.magnifyingglass")
+            } description: {
+                Text("Scrivi almeno due lettere per cercare tra i testi delle pagine.")
+            }
+        } else if all.isEmpty {
+            // Not `ContentUnavailableView.search`: it follows the system language, not the app's.
+            ContentUnavailableView {
+                Label("Nessun risultato", systemImage: "magnifyingglass")
+            } description: {
+                if index.isScanning {
+                    Text("Nessun riscontro nelle pagine già lette.")
+                } else {
+                    Text("Nessun riscontro.")
+                }
+            }
+        } else {
+            List {
+                Section {
+                    ForEach(all.prefix(Self.maximumResults)) { match in
+                        Button { onSelect(match) } label: { row(match) }
+                    }
+                } footer: {
+                    if all.count > Self.maximumResults {
+                        Text("Mostrati i primi 200 risultati: scrivi altre lettere per restringere la ricerca.")
+                    }
+                }
+            }
+            #if os(iOS)
+            .listStyle(.insetGrouped)
+            #else
+            .listStyle(.inset)
+            #endif
+        }
+    }
+
+    private func row(_ match: ComicTextMatch) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text("Pagina \(match.pageIndex + 1)")
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(.secondary)
+            Text(highlighted(match.text))
+                .font(.body)
+                .foregroundStyle(.primary)
+                .lineLimit(2)
+                .multilineTextAlignment(.leading)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .contentShape(Rectangle())
+    }
+
+    private func highlighted(_ text: String) -> AttributedString {
+        var result = AttributedString(text)
+        let needle = trimmedQuery
+        guard !needle.isEmpty else { return result }
+        var searchStart = text.startIndex
+        while let range = text.range(of: needle, options: [.caseInsensitive, .diacriticInsensitive, .widthInsensitive],
+                                     range: searchStart..<text.endIndex, locale: .current),
+              let attributed = Range(range, in: result) {
+            result[attributed].inlinePresentationIntent = .stronglyEmphasized
+            result[attributed].backgroundColor = Color.yellow.opacity(0.35)
+            searchStart = range.upperBound
+        }
+        return result
+    }
+
+    @ViewBuilder private var scanStatus: some View {
+        if index.isScanning {
+            HStack(spacing: 8) {
+                ProgressView().controlSize(.small)
+                Text(AppLocalization.format("Lettura pagine… %@ di %@", comment: "Comic text search progress",
+                                            arguments: [String(index.scannedPageCount), String(index.pageCount)]))
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+            }
+            .frame(maxWidth: .infinity)
+            .padding(.vertical, 8)
+            .background(.bar)
+        }
+    }
+
+    #if os(macOS)
+    private var macSearchField: some View {
+        HStack(spacing: 6) {
+            Image(systemName: "magnifyingglass").foregroundStyle(.secondary)
+            TextField("Cerca nel fumetto", text: $query)
+                .textFieldStyle(.roundedBorder)
+                .focused($isFieldFocused)
+        }
+        .padding(.horizontal)
+        .padding(.vertical, 8)
+    }
+    #endif
+}
+#endif
 
 /// Highlights on the visible pages the lines that match the search — one page, or the two of a
 /// spread side by side, already in the visual order the reading direction implies.

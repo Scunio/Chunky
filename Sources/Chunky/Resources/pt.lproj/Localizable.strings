@@ -800,3 +800,11 @@
 "Scheda in alto" = "Cartão no topo";
 "%d pagina questa settimana" = "%d página esta semana";
 "%d pagine questa settimana" = "%d páginas esta semana";
+"Copertina in doppia pagina" = "Capa em página dupla";
+"Predefinita (da sola)" = "Predefinida (sozinha)";
+"Predefinita (affiancata)" = "Predefinida (emparelhada)";
+"Da sola" = "Sozinha";
+"Affiancata alla pagina 2" = "Ao lado da página 2";
+"In doppia pagina, la prima pagina resta da sola. È il valore di partenza: ogni fumetto può cambiarlo da Aspetto, nel lettore." = "Em página dupla, a primeira página fica sozinha. É o valor inicial: cada banda desenhada pode alterá-lo em Aspeto, no leitor.";
+"Nessun testo leggibile" = "Nenhum texto legível";
+"Mostrati i primi 200 risultati: scrivi altre lettere per restringere la ricerca." = "A mostrar os primeiros 200 resultados: escreva mais letras para restringir a pesquisa.";

@@ -300,7 +300,11 @@ struct SettingsView: View {
             }
             #endif
             Toggle(isOn: $isCoverAlone) {
+                #if os(iOS)
+                infoLabel("Copertina da sola", subtitle: "In doppia pagina, la prima pagina resta da sola. È il valore di partenza: ogni fumetto può cambiarlo da Aspetto, nel lettore.", info: nil)
+                #else
                 infoLabel("Copertina da sola", subtitle: "In doppia pagina, la prima pagina resta da sola.", info: nil)
+                #endif
             }
         }
         #if os(iOS)

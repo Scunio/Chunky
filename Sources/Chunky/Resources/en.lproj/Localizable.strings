@@ -800,3 +800,11 @@
 "Scheda in alto" = "Top Card";
 "%d pagina questa settimana" = "%d page this week";
 "%d pagine questa settimana" = "%d pages this week";
+"Copertina in doppia pagina" = "Cover in Two-Page View";
+"Predefinita (da sola)" = "Default (Alone)";
+"Predefinita (affiancata)" = "Default (Paired)";
+"Da sola" = "Alone";
+"Affiancata alla pagina 2" = "Paired with Page 2";
+"In doppia pagina, la prima pagina resta da sola. È il valore di partenza: ogni fumetto può cambiarlo da Aspetto, nel lettore." = "In two-page view, the first page stays on its own. This is the starting value: any comic can change it from Appearance, in the reader.";
+"Nessun testo leggibile" = "No Readable Text";
+"Mostrati i primi 200 risultati: scrivi altre lettere per restringere la ricerca." = "Showing the first 200 results: type more letters to narrow the search.";

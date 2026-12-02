@@ -90,46 +90,42 @@ extension ReaderContentView {
 #endif
 
 #if os(iOS)
-/// The arrows at the page edges showing which way a tap turns: a hint, not permanent chrome.
-/// Shown the first few times the controls appear, and again after the edge setting changes;
-/// after that they'd only clutter the page.
+/// The arrows at the page edges showing which way a tap turns. Shown with the controls, every time
+/// (they fade in and out with them), on a small glass disc so they read on light, dark and sepia pages.
 struct EdgeTapHint: View {
     let behavior: EdgeTapBehavior
     let sharedMovesLeft: Bool
+    let rightToLeft: Bool
     let color: Color
-
-    static let showings = 3
-    @AppStorage("edgeHintRemaining") private var remaining = EdgeTapHint.showings
-    @AppStorage("edgeHintBehavior") private var hintedBehavior = ""
-    @State private var isShown = false
+    let isDarkChrome: Bool
 
     var body: some View {
-        HStack {
-            Image(systemName: behavior.sharedAction && !sharedMovesLeft ? "arrowtriangle.right" : "arrowtriangle.left")
-            Spacer()
-            Image(systemName: behavior.sharedAction && sharedMovesLeft ? "arrowtriangle.left" : "arrowtriangle.right")
-        }
-        .font(.title2)
-        .foregroundColor(color.opacity(0.35))
-        .padding(.horizontal, 14)
-        .opacity(isShown ? 1 : 0)
-        .allowsHitTesting(false)
-        .onAppear {
-            if hintedBehavior != behavior.rawValue {
-                hintedBehavior = behavior.rawValue
-                remaining = Self.showings
+        GeometryReader { proxy in
+            let width = proxy.size.width
+            // Same widths as the real zones (`PageTapZoneGeometry`), so each arrow sits inside its zone.
+            let leftZone = behavior.sharedAction ? PageTapZoneGeometry.unifiedSideWidth(for: width)
+                : (rightToLeft ? PageTapZoneGeometry.forwardSideWidth(for: width) : PageTapZoneGeometry.backSideWidth(for: width))
+            let rightZone = behavior.sharedAction ? PageTapZoneGeometry.unifiedSideWidth(for: width)
+                : (rightToLeft ? PageTapZoneGeometry.backSideWidth(for: width) : PageTapZoneGeometry.forwardSideWidth(for: width))
+            HStack(spacing: 0) {
+                arrow(behavior.sharedAction && !sharedMovesLeft ? "chevron.right" : "chevron.left").frame(width: leftZone)
+                Spacer(minLength: 0)
+                arrow(behavior.sharedAction && sharedMovesLeft ? "chevron.left" : "chevron.right").frame(width: rightZone)
             }
-            isShown = remaining > 0
+            .frame(maxHeight: .infinity)
         }
-        .onDisappear {
-            if isShown { remaining = max(remaining - 1, 0) }
-        }
-        .onChange(of: behavior) { _, newValue in
-            // Changed from the Aspetto panel while reading: show the new arrows right away.
-            hintedBehavior = newValue.rawValue
-            remaining = Self.showings
-            isShown = true
-        }
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)   // the zones carry their own VoiceOver labels (`PageTapZones`)
+        .transition(.opacity)
+    }
+
+    private func arrow(_ systemName: String) -> some View {
+        Image(systemName: systemName)
+            .font(.system(size: 15, weight: .semibold))
+            .foregroundStyle(color)
+            .frame(width: 34, height: 34)
+            .readerGlassCapsule()                 // a capsule as wide as it is tall = a disc
+            .environment(\.colorScheme, isDarkChrome ? .dark : .light)
     }
 }
 #endif
