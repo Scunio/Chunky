@@ -39,11 +39,16 @@ struct MissingFileGrace {
 
     /// Records `key` as missing (from its first sighting) and says whether it may be deleted now.
     /// `bypassMissingWindow` is for the user-initiated rebuild: it skips the wait, but a recent
-    /// import stays protected because that's exactly the cross-device race described above.
-    mutating func shouldDelete(key: String, dateAdded: Date?, now: Date, bypassMissingWindow: Bool) -> Bool {
+    /// import stays protected because that's exactly the cross-device race described above —
+    /// unless `protectsRecentImport` is false: a comic kept on this device has no other device
+    /// or CloudKit delivery to wait for, so its file being gone right after the import (deleted
+    /// from the Files app) is simply a deletion.
+    mutating func shouldDelete(
+        key: String, dateAdded: Date?, now: Date, bypassMissingWindow: Bool, protectsRecentImport: Bool = true
+    ) -> Bool {
         let since = missingSince[key] ?? now
         if missingSince[key] == nil { missingSince[key] = now }
-        if let dateAdded, now.timeIntervalSince(dateAdded) < Self.recentImportWindow {
+        if protectsRecentImport, let dateAdded, now.timeIntervalSince(dateAdded) < Self.recentImportWindow {
             return false
         }
         guard bypassMissingWindow || now.timeIntervalSince(since) >= Self.missingWindow else {

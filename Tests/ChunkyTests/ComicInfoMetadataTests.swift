@@ -62,7 +62,11 @@ struct SeriesNameDerivationTests {
         ("Topolino 3655 {HD}", "Topolino"),
         // Scanned release with a bare (unbracketed) date after the publisher: "(Panini)" is
         // stripped first, leaving a trailing date that isn't inside any bracket.
-        ("Topolino 3661 (Panini) 2026-01-21 [c2c CPPT Edition]", "Topolino")
+        ("Topolino 3661 (Panini) 2026-01-21 [c2c CPPT Edition]", "Topolino"),
+        // Underscores instead of spaces, and a zero-padded number followed by the issue's title.
+        ("Roy_Rogers_And_Trigger_096", "Roy Rogers And Trigger"),
+        ("Four Color Comic 0001 Little Joe", "Four Color Comic"),
+        ("Four Color Comic 0003 Alley Oop", "Four Color Comic")
     ])
     func derivesSeries(title: String, expected: String) {
         #expect(LibraryViewModel.deriveSeriesName(fromFallbackTitle: title) == expected)

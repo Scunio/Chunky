@@ -64,6 +64,21 @@ struct LibraryLocationTests {
         #expect(try LibraryLocationFixtures.comics(in: context).isEmpty)
     }
 
+    @Test("Ricostruisci libreria toglie anche un fumetto del dispositivo importato da poco se il file non c'è più")
+    func manualRebuildRemovesRecentlyAddedMissingDeviceComics() throws {
+        let context = try TestStore.makeContext()
+        try LibraryLocationFixtures.makeComic("LocationAppenaAggiunto", storedOnDevice: true, addedDaysAgo: 0, in: context)
+        // A shared comic added just now stays protected: its file may still be on its way.
+        let viewModel = LibraryViewModel()
+
+        viewModel.performRebuildLibrary(
+            in: context, cloudKnownPaths: [], bypassMissingGrace: true,
+            graceDefaults: LibraryLocationFixtures.freshDefaults(), roots: LibraryLocationFixtures.noICloudRoots()
+        )
+
+        #expect(try LibraryLocationFixtures.comics(in: context).isEmpty)
+    }
+
     @Test("Senza iCloud Drive i fumetti iCloud non raggiungibili sono nascosti, gli altri no")
     func unreachableSharedComicsAreHidden() throws {
         let context = try TestStore.makeContext()

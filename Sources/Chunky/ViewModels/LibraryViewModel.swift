@@ -310,10 +310,19 @@ final class LibraryViewModel: ObservableObject {
     /// "Topolino 3652 (Panini 2025-11-19) [c2c CPPD]" wouldn't end with a number and would be
     /// left without a series.
     static func deriveSeriesName(fromFallbackTitle title: String) -> String? {
-        let title = LibraryGrouping.titleWithoutTrailingDecorations(title)
-        guard let range = title.range(of: #"\s+#?\d+\s*$"#, options: .regularExpression) else { return nil }
-        let series = String(title[..<range.lowerBound]).trimmingCharacters(in: .whitespaces)
-        return series.isEmpty ? nil : series
+        // Underscores stand in for spaces in many scanned file names ("Roy_Rogers_And_Trigger_096"):
+        // without this the number isn't preceded by whitespace and nothing is found.
+        let title = LibraryGrouping.titleWithoutTrailingDecorations(title.replacingOccurrences(of: "_", with: " "))
+        // Trailing issue number, or a zero-padded one followed by the issue's own title
+        // ("Four Color Comic 0001 Little Joe"). Only zero-padded: "Fantastici 4 contro Doom"
+        // has a plain number in the middle of its name.
+        let patterns = [#"\s+#?\d+\s*$"#, #"\s+#?0\d+\s+\S.*$"#]
+        for pattern in patterns {
+            guard let range = title.range(of: pattern, options: .regularExpression) else { continue }
+            let series = String(title[..<range.lowerBound]).trimmingCharacters(in: .whitespaces)
+            if !series.isEmpty { return series }
+        }
+        return nil
     }
 
     private func reportError(_ message: String) {
@@ -675,7 +684,10 @@ final class LibraryViewModel: ObservableObject {
                         continue
                     }
                     let graceKey = comic.id?.uuidString ?? path
-                    if grace.shouldDelete(key: graceKey, dateAdded: comic.dateAdded, now: now, bypassMissingWindow: bypassMissingGrace) {
+                    if grace.shouldDelete(
+                        key: graceKey, dateAdded: comic.dateAdded, now: now, bypassMissingWindow: bypassMissingGrace,
+                        protectsRecentImport: false
+                    ) {
                         let identifier = comic.objectID.uriRepresentation().absoluteString
                         context.delete(comic)
                         removedCount += 1
