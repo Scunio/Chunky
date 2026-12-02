@@ -808,3 +808,6 @@
 "In doppia pagina, la prima pagina resta da sola. È il valore di partenza: ogni fumetto può cambiarlo da Aspetto, nel lettore." = "In two-page view, the first page stays on its own. This is the starting value: any comic can change it from Appearance, in the reader.";
 "Nessun testo leggibile" = "No Readable Text";
 "Mostrati i primi 200 risultati: scrivi altre lettere per restringere la ricerca." = "Showing the first 200 results: type more letters to narrow the search.";
+"Direzione di lettura" = "Reading Direction";
+"Occidentale" = "Western";
+"Manga" = "Manga";

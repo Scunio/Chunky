@@ -63,9 +63,7 @@ extension ReaderContentView {
             }
             .pickerStyle(.inline)
             // As in the iPhone ⋯ menu: on iPad it was reachable only from the Info sheet.
-            Toggle(isOn: mangaReadingBinding) {
-                Label("Lettura manga", systemImage: "arrow.left")
-            }
+            readerDirectionPicker
         } label: {
             Image(systemName: readerMode.wrappedValue.systemImage)
                 .frame(width: 44, height: 44)

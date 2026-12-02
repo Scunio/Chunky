@@ -502,9 +502,7 @@ extension ReaderContentView {
                         // then the comic. Adding a bookmark is the button next to this menu.
                         Section {
                             readerModePicker
-                            Toggle(isOn: mangaReadingBinding) {
-                                Label("Lettura manga", systemImage: "arrow.left")
-                            }
+                            readerDirectionPicker
                             Button(action: openTools) { appearanceButtonLabel }
                         }
                         Section {
@@ -544,11 +542,25 @@ extension ReaderContentView {
     }
 
     /// On for right-to-left: the checkmark in the menu shows the current direction at a glance.
-    var mangaReadingBinding: Binding<Bool> {
+    /// Both directions listed, the current one ticked: a single "Lettura manga" switch left no way
+    /// to tell, at a glance in the menu, which way the comic was reading.
+    var readerDirectionPicker: some View {
+        Picker("Direzione di lettura", selection: readingDirectionBinding) {
+            ForEach(ReadingDirection.allCases) { direction in
+                // Short names: the long ones in Settings ("… (sinistra → destra)") wrap in a menu.
+                (direction == .rightToLeft ? Label("Manga", systemImage: "arrow.left")
+                                           : Label("Occidentale", systemImage: "arrow.right"))
+                    .tag(direction)
+            }
+        }
+        .pickerStyle(.inline)
+    }
+
+    var readingDirectionBinding: Binding<ReadingDirection> {
         Binding(
-            get: { comic.readingDirection == .rightToLeft },
-            set: { isManga in
-                if isManga != (comic.readingDirection == .rightToLeft) { toggleReadingDirection() }
+            get: { comic.readingDirection == .rightToLeft ? .rightToLeft : .leftToRight },
+            set: { newValue in
+                if newValue != (comic.readingDirection == .rightToLeft ? .rightToLeft : .leftToRight) { toggleReadingDirection() }
             }
         )
     }
