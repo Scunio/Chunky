@@ -98,9 +98,9 @@ extension ReaderContentView {
     var macReaderToolbar: some ToolbarContent {
         ToolbarItemGroup(placement: .primaryAction) {
             Button(action: { isPanelSelectionPresented = true }) {
-                Label("Condividi vignetta", systemImage: "ellipsis.bubble")
+                Label("Ritaglia e condividi", systemImage: "crop")
             }
-            .help("Condividi vignetta")
+            .help("Ritaglia e condividi")
             .disabled(provider == nil)
             Button(action: presentFind) {
                 Label("Cerca nel testo", systemImage: "text.magnifyingglass")
@@ -185,7 +185,7 @@ extension ReaderContentView {
             // `expandedTrailingActions`), so the leading side is only the way back.
             #if os(macOS)
             Button(action: { isPanelSelectionPresented = true }) {
-                Image(systemName: "ellipsis.bubble").frame(width: 44, height: 44)
+                Image(systemName: "crop").frame(width: 44, height: 44)
             }
             findButton
             #endif
@@ -469,9 +469,9 @@ extension ReaderContentView {
     /// "share the whole page" button).
     private var panelSelectionButton: some View {
         Button(action: { isPanelSelectionPresented = true }) {
-            Image(systemName: "ellipsis.bubble").frame(width: 44, height: 44)
+            Image(systemName: "crop").frame(width: 44, height: 44)
         }
-        .accessibilityLabel(Text("Condividi vignetta"))
+        .accessibilityLabel(Text("Ritaglia e condividi"))
     }
     #endif
 
@@ -513,7 +513,7 @@ extension ReaderContentView {
                                 Button(action: translateCurrentPage) { translateButtonLabel }
                             }
                             Button(action: { isPanelSelectionPresented = true }) {
-                                Label("Condividi vignetta", systemImage: "ellipsis.bubble")
+                                Label("Ritaglia e condividi", systemImage: "crop")
                             }
                         }
                         Section {
