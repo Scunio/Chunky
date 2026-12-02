@@ -48,7 +48,7 @@
 "%d file ricevuti." = "%d Dateien empfangen.";
 "Chunky — Importa fumetti" = "Chunky — Comics hochladen";
 "Importa fumetti in Chunky" = "Comics zu Chunky hochladen";
-"Scegli uno o più file CBZ, CBR, CBT, PDF o EPUB dal tuo computer." = "Wähle eine oder mehrere CBZ-, CBR-, CBT-, PDF- oder EPUB-Dateien von deinem Computer aus.";
+"Scegli uno o più fumetti (CBZ, CBR, CB7, CBT, PDF) dal tuo computer." = "Wähle einen oder mehrere Comics (CBZ, CBR, CB7, CBT, PDF) von deinem Computer aus.";
 "Carica" = "Hochladen";
 "Caricamento in corso…" = "Wird hochgeladen…";
 "Caricamento…" = "Wird geladen…";
@@ -97,7 +97,7 @@
 "Il tipo non si può cambiare in modifica: per passare a un altro tipo elimina e ricrea l'account." = "Der Kontotyp kann beim Bearbeiten nicht geändert werden. Lösche das Konto und füge es erneut hinzu, um den Typ zu wechseln.";
 "Il tipo non si può cambiare in modifica." = "Der Kontotyp kann beim Bearbeiten nicht geändert werden.";
 "Importa da file" = "Aus Dateien importieren";
-"Importa fumetti in formato CBZ, CBR, CBT, PDF o EPUB per iniziare a leggere." = "Importiere Comics im CBZ-, CBR-, CBT-, PDF- oder EPUB-Format, um mit dem Lesen zu beginnen.";
+"Importa fumetti in formato CBZ, CBR, CB7, CBT o PDF per iniziare a leggere." = "Importiere Comics im CBZ-, CBR-, CB7-, CBT- oder PDF-Format, um mit dem Lesen zu beginnen.";
 "Imposta un codice" = "Code festlegen";
 "Informazioni" = "Info";
 "INIZIATA" = "BEGONNEN";
@@ -608,11 +608,11 @@
 "Inizia" = "Los geht's";
 "Mostra il benvenuto" = "Willkommensbildschirm zeigen";
 "Benvenuto in Chunky" = "Willkommen bei Chunky";
-"Il lettore di fumetti per iPhone, iPad, Mac e Apple TV. Nessun account da creare, nessuna pubblicità, nessun dato raccolto." = "Der Comic-Reader für iPhone, iPad, Mac und Apple TV. Kein Konto nötig, keine Werbung, keine Datenerfassung.";
+"I tuoi fumetti, ovunque li tieni. Per iPhone, iPad, Mac e Apple TV, senza account da creare e senza pubblicità né dati raccolti." = "Deine Comics, wo auch immer du sie aufbewahrst. Für iPhone, iPad, Mac und Apple TV, ohne Konto, Werbung oder Datenerfassung.";
 "Porta la tua collezione" = "Bring deine Sammlung mit";
-"Importa da File e iCloud Drive o dal computer via Wi-Fi. Collega un NAS (SMB, WebDAV), Komga, Jellyfin o un server OPDS, oppure leggi una cartella senza copiarla. Con iCloud la libreria è la stessa su tutti i tuoi dispositivi." = "Importiere aus Dateien und iCloud Drive oder per WLAN vom Computer. Verbinde ein NAS (SMB, WebDAV), Komga, Jellyfin oder einen OPDS-Server, oder lies einen Ordner, ohne ihn zu kopieren. Mit iCloud ist deine Bibliothek auf allen deinen Geräten dieselbe.";
+"Importa dai tuoi file o dal computer, oppure collegati al tuo NAS o a un server di fumetti. Con iCloud la libreria resta la stessa su tutti i dispositivi." = "Importiere aus deinen Dateien oder vom Computer, oder verbinde dich mit deinem NAS oder einem Comic-Server. Mit iCloud bleibt deine Bibliothek auf allen Geräten dieselbe.";
 "Leggi a modo tuo" = "Lies, wie du willst";
-"Manga da destra a sinistra, doppia pagina automatica e zoom che resta tra le pagine. Ritaglia i bordi, rendi le pagine più nitide e scegli le impostazioni per ogni fumetto. Trovi tutto in Impostazioni." = "Manga von rechts nach links, automatische Doppelseiten und Zoom, der beim Umblättern bleibt. Beschneide die Ränder, schärfe die Seiten und wähle Einstellungen für jeden Comic. Alles in den Einstellungen.";
+"Manga da destra a sinistra, doppia pagina automatica, zoom che resta da una pagina all'altra. E ogni fumetto può avere le sue impostazioni." = "Manga von rechts nach links, automatische Doppelseiten, Zoom, der von Seite zu Seite bleibt. Und jeder Comic kann seine eigenen Einstellungen haben.";
 "%d pagina" = "%d Seite";
 "%d pagine" = "%d Seiten";
 "Torna alla libreria" = "Zurück zur Bibliothek";

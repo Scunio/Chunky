@@ -48,7 +48,7 @@
 "%d file ricevuti." = "%d bestanden ontvangen.";
 "Chunky — Importa fumetti" = "Chunky — Strips uploaden";
 "Importa fumetti in Chunky" = "Strips uploaden naar Chunky";
-"Scegli uno o più file CBZ, CBR, CBT, PDF o EPUB dal tuo computer." = "Kies een of meer CBZ-, CBR-, CBT-, PDF- of EPUB-bestanden op je computer.";
+"Scegli uno o più fumetti (CBZ, CBR, CB7, CBT, PDF) dal tuo computer." = "Kies een of meer strips (CBZ, CBR, CB7, CBT, PDF) op je computer.";
 "Carica" = "Uploaden";
 "Caricamento in corso…" = "Uploaden…";
 "Caricamento…" = "Laden…";
@@ -97,7 +97,7 @@
 "Il tipo non si può cambiare in modifica: per passare a un altro tipo elimina e ricrea l'account." = "Je kunt het accounttype niet wijzigen tijdens het bewerken. Verwijder het account en voeg het opnieuw toe om van type te veranderen.";
 "Il tipo non si può cambiare in modifica." = "Het accounttype kan tijdens het bewerken niet worden gewijzigd.";
 "Importa da file" = "Importeren uit Bestanden";
-"Importa fumetti in formato CBZ, CBR, CBT, PDF o EPUB per iniziare a leggere." = "Importeer strips in CBZ-, CBR-, CBT-, PDF- of EPUB-formaat om te beginnen met lezen.";
+"Importa fumetti in formato CBZ, CBR, CB7, CBT o PDF per iniziare a leggere." = "Importeer strips in CBZ-, CBR-, CB7-, CBT- of PDF-formaat om te beginnen met lezen.";
 "Imposta un codice" = "Toegangscode instellen";
 "Informazioni" = "Info";
 "INIZIATA" = "GESTART";
@@ -608,11 +608,11 @@
 "Inizia" = "Begin";
 "Mostra il benvenuto" = "Toon welkomstscherm";
 "Benvenuto in Chunky" = "Welkom bij Chunky";
-"Il lettore di fumetti per iPhone, iPad, Mac e Apple TV. Nessun account da creare, nessuna pubblicità, nessun dato raccolto." = "De striplezer voor iPhone, iPad, Mac en Apple TV. Geen account nodig, geen advertenties, geen gegevens verzameld.";
+"I tuoi fumetti, ovunque li tieni. Per iPhone, iPad, Mac e Apple TV, senza account da creare e senza pubblicità né dati raccolti." = "Je strips, waar je ze ook bewaart. Voor iPhone, iPad, Mac en Apple TV, zonder account, advertenties of verzamelde gegevens.";
 "Porta la tua collezione" = "Neem je collectie mee";
-"Importa da File e iCloud Drive o dal computer via Wi-Fi. Collega un NAS (SMB, WebDAV), Komga, Jellyfin o un server OPDS, oppure leggi una cartella senza copiarla. Con iCloud la libreria è la stessa su tutti i tuoi dispositivi." = "Importeer vanuit Bestanden en iCloud Drive, of via wifi vanaf je computer. Koppel een NAS (SMB, WebDAV), Komga, Jellyfin of een OPDS-server, of lees een map zonder die te kopiëren. Met iCloud is je bibliotheek op al je apparaten hetzelfde.";
+"Importa dai tuoi file o dal computer, oppure collegati al tuo NAS o a un server di fumetti. Con iCloud la libreria resta la stessa su tutti i dispositivi." = "Importeer uit je bestanden of vanaf je computer, of maak verbinding met je NAS of een stripserver. Met iCloud blijft je bibliotheek op al je apparaten hetzelfde.";
 "Leggi a modo tuo" = "Lees zoals jij wilt";
-"Manga da destra a sinistra, doppia pagina automatica e zoom che resta tra le pagine. Ritaglia i bordi, rendi le pagine più nitide e scegli le impostazioni per ogni fumetto. Trovi tutto in Impostazioni." = "Manga van rechts naar links, automatische dubbele pagina's en zoom die blijft tussen pagina's. Snijd de randen bij, maak pagina's scherper en kies instellingen per strip. Alles staat in Instellingen.";
+"Manga da destra a sinistra, doppia pagina automatica, zoom che resta da una pagina all'altra. E ogni fumetto può avere le sue impostazioni." = "Manga van rechts naar links, automatische dubbele pagina's, zoom die van pagina naar pagina blijft. En elke strip kan zijn eigen instellingen hebben.";
 "%d pagina" = "%d pagina";
 "%d pagine" = "%d pagina’s";
 "Torna alla libreria" = "Terug naar bibliotheek";

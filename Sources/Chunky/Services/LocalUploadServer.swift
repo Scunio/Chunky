@@ -255,7 +255,7 @@ final class LocalUploadServer: ObservableObject {
         let languageCode = AppLanguage.current.languageCode
         let title = AppLocalization.localizedString("Chunky — Importa fumetti", comment: "Local upload web page title")
         let heading = AppLocalization.localizedString("Importa fumetti in Chunky", comment: "Local upload web page heading")
-        let instructions = AppLocalization.localizedString("Scegli uno o più file CBZ, CBR, CBT, PDF o EPUB dal tuo computer.", comment: "Local upload web page instructions")
+        let instructions = AppLocalization.localizedString("Scegli uno o più fumetti (CBZ, CBR, CB7, CBT, PDF) dal tuo computer.", comment: "Local upload web page instructions")
         let upload = AppLocalization.localizedString("Carica", comment: "Local upload web page button")
         let uploading = AppLocalization.localizedString("Caricamento in corso…", comment: "Local upload progress")
         let errorPrefix = AppLocalization.localizedString("Errore:", comment: "Local upload web page error prefix")

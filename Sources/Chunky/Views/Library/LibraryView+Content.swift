@@ -162,7 +162,7 @@ extension LibraryView {
             #if os(tvOS)
             Text("Se hai già una libreria su iPhone o Mac con lo stesso Apple ID, comparirà qui automaticamente. Altrimenti apri \"Account\" per caricare fumetti da un browser sulla stessa rete.")
             #else
-            Text("Importa fumetti in formato CBZ, CBR, CBT, PDF o EPUB per iniziare a leggere.")
+            Text("Importa fumetti in formato CBZ, CBR, CB7, CBT o PDF per iniziare a leggere.")
             #endif
         } actions: {
             // No system file picker on tvOS: import there only happens via `accountsLink`
