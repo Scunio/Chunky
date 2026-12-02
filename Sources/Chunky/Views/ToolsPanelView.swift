@@ -17,6 +17,7 @@ struct ToolsPanelView: View {
     @AppStorage("doublePageCoverAlone") private var defaultCoverAlone = true
     @State private var brightness: Double = ToolsPanelView.currentBrightness()
     @AppStorage("pageBackground") private var pageBackgroundRawValue = PageBackground.black.rawValue
+    @AppStorage("singlePageZoomMode") private var singlePageZoomMode = PageZoomMode.fitPage
     @AppStorage(ZoomLock.enabledKey) private var isZoomLockEnabled = false
     @AppStorage(EdgeTapBehavior.sharedActionKey) private var isTapToPanEnabled = false
     @AppStorage(EdgeTapBehavior.goesBackKey) private var tapEdgesGoBack = false
@@ -55,15 +56,25 @@ struct ToolsPanelView: View {
                     Picker("Sfondo", selection: pageBackground) {
                         ForEach(PageBackground.allCases) { Text($0.label).tag($0) }
                     }
-                    #if os(iOS)
+                }
+
+                #if os(iOS)
+                // How the page is fitted: chosen while reading, like the zoom lock next to it.
+                Section("Zoom") {
+                    Picker("Pagine singole", selection: $singlePageZoomMode) {
+                        ForEach(PageZoomMode.allCases) { Text($0.label).tag($0) }
+                    }
                     Toggle("Mantieni lo zoom", isOn: $isZoomLockEnabled)
-                    // Within reach while reading (switching hands, one-handed): the same choice as
-                    // Settings › Controlli.
+                }
+
+                // Within reach while reading (switching hands, one-handed): the same choice as
+                // Settings › Controlli.
+                Section("Navigazione") {
                     Picker("Tocco sui bordi", selection: EdgeTapBehavior.binding(sharedAction: $isTapToPanEnabled, goesBack: $tapEdgesGoBack)) {
                         ForEach(EdgeTapBehavior.allCases) { Text($0.label).tag($0) }
                     }
-                    #endif
                 }
+                #endif
 
                 if let comicID {
                     Section {
