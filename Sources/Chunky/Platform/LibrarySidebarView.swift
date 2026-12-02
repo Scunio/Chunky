@@ -158,11 +158,8 @@ struct LibrarySidebarView: View {
     private var seriesSection: some View {
         Section("Serie") {
             ForEach(sections) { section in
-                // The title is also the selection key (Italian source string): translate only what's shown.
                 Label(
-                    section.title == LibraryGrouping.ungroupedTitle
-                        ? AppLocalization.localizedString("Altri fumetti", comment: "Ungrouped library section")
-                        : section.title,
+                    LibraryGrouping.displayTitle(section.title),
                     systemImage: section.title == LibraryGrouping.ungroupedTitle ? "tray" : "book.closed"
                 )
                     .badge(section.comics.count)

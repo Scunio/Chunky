@@ -63,7 +63,7 @@ struct LibraryGroupStackView: View {
     }
 
     private var displayTitle: String {
-        title.capitalized
+        LibraryGrouping.displayTitle(title).capitalized
     }
 }
 #endif

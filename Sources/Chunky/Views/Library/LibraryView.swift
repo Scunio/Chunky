@@ -159,7 +159,7 @@ struct LibraryView: View {
         case .all: return nil
         case .favorites: return AppLocalization.localizedString("Preferiti", comment: "Favorites tab title")
         case .reading: return AppLocalization.localizedString("In lettura", comment: "Now reading library view")
-        case .group(let title): return title
+        case .group(let title): return LibraryGrouping.displayTitle(title)
         case .source(nil): return "iCloud Drive"
         case .device: return AppLocalization.localizedString("Su questo dispositivo", comment: "Library source: comics kept on this device")
         case .protected: return AppLocalization.localizedString("Protetti", comment: "Library filter: protected comics")

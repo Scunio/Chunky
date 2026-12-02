@@ -59,6 +59,19 @@ enum LibraryGrouping {
         return min == max ? "\(title.uppercased()) \(min)" : "\(title.uppercased()) \(min)-\(max)"
     }
 
+    /// The title as shown on screen. The section keys ("Altri fumetti", "Novità") are Italian
+    /// source strings used for selection and grouping; a plain `Text(String)` would show them
+    /// untranslated, so every place that displays a group title goes through here.
+    static func displayTitle(_ title: String) -> String {
+        if title == ungroupedTitle {
+            return AppLocalization.localizedString("Altri fumetti", comment: "Ungrouped library section")
+        }
+        if title == recentTitle {
+            return AppLocalization.localizedString("Novità", comment: "Recently added library section")
+        }
+        return title
+    }
+
     static func issueNumber(fromTitle title: String) -> Int? {
         let cleaned = titleWithoutTrailingDecorations(title)
         guard let range = cleaned.range(of: #"\d+\s*$"#, options: .regularExpression) else { return nil }
