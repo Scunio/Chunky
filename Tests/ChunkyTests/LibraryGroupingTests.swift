@@ -31,6 +31,19 @@ struct LibraryGroupingTests {
         #expect(sections.first?.comics.count == Self.titles.count)
     }
 
+    @Test("File chiamati \"Titolo 1\", \"Titolo 2\" finiscono nella stessa serie")
+    func plainNumberedNamesGroupTogether() throws {
+        let context = try TestStore.makeContext()
+        for n in 1...3 {
+            let title = "Titolo \(n)"
+            let comic = ComicEntity.create(title: title, relativePath: "\(title).cbz", format: .cbz, in: context)
+            comic.seriesName = LibraryViewModel.deriveSeriesName(fromFallbackTitle: title)
+        }
+        let sections = LibraryGrouping.sections(for: try context.fetch(ComicEntity.fetchRequest()))
+        #expect(sections.map(\.title) == ["Titolo"])
+        #expect(sections.first?.comics.count == 3)
+    }
+
     @Test("L'header mostra l'intervallo anche con i titoli decorati")
     func headerShowsIssueRange() throws {
         let context = try TestStore.makeContext()

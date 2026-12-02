@@ -25,6 +25,8 @@ struct RebuildLibrarySection: View {
     @Environment(\.managedObjectContext) private var context
     @EnvironmentObject private var viewModel: LibraryViewModel
     @ObservedObject private var tracker = ICloudDownloadTracker.shared
+    /// iCloud's state still unknown: the pass can only add, so say it instead of looking idle.
+    @State private var isWaitingForICloud = false
 
     var body: some View {
         Section(
@@ -34,8 +36,17 @@ struct RebuildLibrarySection: View {
             // con gli altri lavori e parte da solo; disabilitarlo lo faceva
             // sembrare morto proprio mentre serviva (es. pre-cache in corso).
             // Il banner di stato conferma il tap anche se parte dopo.
-            Button(action: { viewModel.rebuildLibrary(context: context, cloudKnownPaths: tracker.trustedPathsForRebuild, userInitiated: true) }) {
+            Button(action: {
+                let known = tracker.trustedPathsForRebuild
+                viewModel.rebuildLibrary(context: context, cloudKnownPaths: known, userInitiated: true)
+                isWaitingForICloud = known == nil
+            }) {
                 Label("Ricostruisci libreria", systemImage: "arrow.triangle.2.circlepath")
+            }
+            .alert("iCloud sta ancora sincronizzando", isPresented: $isWaitingForICloud) {
+                Button("OK", role: .cancel) {}
+            } message: {
+                Text("Per sicurezza ora Chunky può solo aggiungere fumetti. Riprova tra qualche istante per rimuovere quelli cancellati.")
             }
         }
     }

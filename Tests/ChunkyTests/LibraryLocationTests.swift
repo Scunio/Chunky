@@ -50,6 +50,20 @@ struct LibraryLocationTests {
         #expect(try LibraryLocationFixtures.comics(in: context).map(\.title) == ["LocationDiUnAltroDispositivo"])
     }
 
+    @Test("Ricostruisci libreria toglie subito i fumetti del dispositivo il cui file non esiste più")
+    func manualRebuildRemovesMissingDeviceComics() throws {
+        let context = try TestStore.makeContext()
+        try LibraryLocationFixtures.makeComic("LocationCancellato", storedOnDevice: true, in: context)
+        let viewModel = LibraryViewModel()
+
+        viewModel.performRebuildLibrary(
+            in: context, cloudKnownPaths: [], bypassMissingGrace: true,
+            graceDefaults: LibraryLocationFixtures.freshDefaults(), roots: LibraryLocationFixtures.noICloudRoots()
+        )
+
+        #expect(try LibraryLocationFixtures.comics(in: context).isEmpty)
+    }
+
     @Test("Senza iCloud Drive i fumetti iCloud non raggiungibili sono nascosti, gli altri no")
     func unreachableSharedComicsAreHidden() throws {
         let context = try TestStore.makeContext()
