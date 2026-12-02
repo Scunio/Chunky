@@ -43,9 +43,7 @@ extension ReaderContentView {
                 // On iPhone/iPad the capsule grows upward into one glass panel when the
                 // thumbnails are open (strip on top, the counter and slider row stays below).
                 VStack(spacing: 0) {
-                #if os(iOS)
                 footerThumbnailStrip
-                #endif
                 HStack(spacing: 4) {
                     // Fixed-width column: the page number's width varies (e.g. "1 / 20" vs
                     // "10–11 / 20") and without pre-allocating the space, the slider next to
@@ -80,8 +78,10 @@ extension ReaderContentView {
                     .frame(width: max(labelWidth, 64), height: 44)
                     #endif
                     .accessibilityHint(Text(isPageThumbnailsEnabled ? "Mostra le miniature delle pagine" : "Vai a pagina"))
-                    #if os(iOS)
-                    // "Vai a pagina" by number: a long press on the counter.
+                    #if os(macOS)
+                    .help(isPageThumbnailsEnabled ? "Mostra le miniature delle pagine" : "Vai a pagina")
+                    #endif
+                    // "Vai a pagina" by number: a long press (right click on the Mac) on the counter.
                     .contextMenu {
                         Button {
                             jumpPageNumber = currentPage + 1
@@ -90,36 +90,44 @@ extension ReaderContentView {
                             Label("Vai a pagina…", systemImage: "number")
                         }
                     }
-                    #endif
                     pageSlider(provider: provider)
-                    #if os(iOS)
                     if isThumbnailStripPresented {
                         Button { isThumbnailGridPresented = true } label: {
                             Image(systemName: "square.grid.2x2")
+                                #if os(macOS)
+                                .frame(width: 32, height: 32)
+                                #else
                                 .frame(width: 44, height: 44)
+                                #endif
                         }
                         .accessibilityLabel(Text("Tutte le pagine"))
+                        #if os(macOS)
+                        .help("Tutte le pagine")
+                        #endif
                         .transition(.opacity)
                     }
-                    #endif
                     if isDoublePageAllowed && !isLayoutButtonInHeader {
                         // Cycles single → double → automatic page.
                         Button(action: cyclePageLayoutMode) {
                             Image(systemName: pageLayoutModeIconName)
                                 .font(.footnote.weight(.semibold))
+                                #if os(macOS)
+                                .frame(width: 32, height: 32)
+                                #else
                                 .frame(width: 44, height: 44)
                                 .overlay(
                                     RoundedRectangle(cornerRadius: 4)
-                                        .stroke(chromeForeground.opacity(0.7), lineWidth: 1)
+                                        .stroke(footerInk.opacity(0.7), lineWidth: 1)
                                         .frame(width: 26, height: 20)
                                 )
+                                #endif
                         }
                         .accessibilityLabel(Text("Layout pagine"))
                         .accessibilityValue(Text(pageLayoutModeAccessibilityValue))
                     }
                 }
                 }
-                .foregroundColor(chromeForeground)
+                .foregroundColor(footerInk)
                 #if os(iOS)
                 // A floating capsule over the page, above the home indicator, like the system
                 // players: no bar across the whole width.
@@ -136,20 +144,14 @@ extension ReaderContentView {
                 .padding(.bottom, max(PlatformSafeArea.bottomInset, 12) + 4)
                 .frame(maxWidth: .infinity)
                 #elseif os(macOS)
-                .padding(.horizontal, 10)
-                // Floating HUD over the page (see `controlsChrome`), not an edge-to-edge bar.
+                .padding(.leading, 14)
+                .padding(.trailing, isDoublePageAllowed || isThumbnailStripPresented ? 4 : 18)
                 .padding(.vertical, 4)
-                .padding(.horizontal, 4)
+                // Floating glass capsule over the page (see `controlsChrome`), like the iOS
+                // reader's: Liquid Glass on macOS 26, a thin material before.
+                .readerFooterGlass(expanded: isThumbnailStripPresented)
+                .animation(.spring(duration: 0.35), value: isThumbnailStripPresented)
                 .frame(maxWidth: 620)
-                .background(
-                    RoundedRectangle(cornerRadius: 12, style: .continuous)
-                        .fill(chromeBackground.opacity(0.94))
-                        .shadow(color: .black.opacity(0.25), radius: 8, y: 2)
-                )
-                .overlay(
-                    RoundedRectangle(cornerRadius: 12, style: .continuous)
-                        .strokeBorder(chromeForeground.opacity(0.12), lineWidth: 1)
-                )
                 .padding(.horizontal, 24)
                 .padding(.bottom, 16)
                 #else
@@ -170,6 +172,17 @@ extension ReaderContentView {
                 #endif
             }
         }
+    }
+
+    /// Ink of the footer's contents. On the Mac they sit on glass that adapts (or is forced dark
+    /// when the thumbnails are open): the system's primary colour follows it, a fixed
+    /// `chromeForeground` (black on a light page) turned black-on-dark in the open panel.
+    var footerInk: Color {
+        #if os(macOS)
+        .primary
+        #else
+        chromeForeground
+        #endif
     }
 
     /// iPad (regular width) has the layout button in the header's capsule with the other
@@ -226,8 +239,8 @@ extension ReaderContentView {
             // `layoutDirection` on this view: with both, manga mirrored it twice and the thumb
             // sat on the left at page 1, on the wrong side of the fill.
             ZStack(alignment: isRTL ? .trailing : .leading) {
-                Capsule().fill(chromeForeground.opacity(0.25))
-                Capsule().fill(chromeForeground).frame(width: width * progress)
+                Capsule().fill(footerInk.opacity(0.25))
+                Capsule().fill(footerInk).frame(width: width * progress)
             }
             .frame(height: 4)
             .frame(maxHeight: .infinity, alignment: .center)

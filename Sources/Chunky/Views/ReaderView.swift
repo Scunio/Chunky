@@ -821,6 +821,8 @@ struct ReaderContentView: View {
         #endif
         #if os(iOS)
         .fullScreenCover(isPresented: $isThumbnailGridPresented) { thumbnailGrid }
+        #elseif os(macOS)
+        .sheet(isPresented: $isThumbnailGridPresented) { thumbnailGrid.sheetSized() }
         #endif
         .modifier(PageTranslationPresenter(
             isPresented: $isTranslationPresented,

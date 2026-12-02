@@ -109,6 +109,7 @@ private struct ReadingSettingsTab: View {
     @AppStorage("defaultReadingDirection") private var defaultReadingDirectionRawValue = ReadingDirection.leftToRight.rawValue
     @AppStorage("doublePageMode") private var isDoublePageEnabled = false
     @AppStorage("doublePageAutoMode") private var isDoublePageAutoMode = true
+    @AppStorage(PageThumbnails.enabledKey) private var isPageThumbnailsEnabled = true
     @AppStorage("doublePageCoverAlone") private var isCoverAlone = true
     @AppStorage("singlePageZoomMode") private var singlePageZoomMode = PageZoomMode.fitPage
     @AppStorage("doublePageZoomMode") private var doublePageZoomMode = PageZoomMode.fitPage
@@ -139,6 +140,7 @@ private struct ReadingSettingsTab: View {
                 Toggle(isOn: $isCoverAlone) {
                     infoLabel("Copertina da sola", subtitle: "In doppia pagina, la prima pagina resta da sola.", info: nil)
                 }
+                Toggle("Miniature delle pagine", isOn: $isPageThumbnailsEnabled)
             }
 
             Section(

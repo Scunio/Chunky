@@ -1,6 +1,6 @@
 import SwiftUI
 
-#if os(iOS)
+#if !os(tvOS)
 /// The reader's controls on iPhone and iPad float over the page in capsules, like the system
 /// apps (Photos, Books): Liquid Glass on iOS 26, a thin material on earlier versions. The
 /// reader isn't in a NavigationStack (it hides the status bar and the safe area by hand, see
@@ -29,7 +29,7 @@ private struct ReaderGlassCapsule: ViewModifier {
         // The glass APIs exist only in the iOS 26 SDK (Swift 6.2): older Xcodes, like the CI's,
         // build the material version.
         #if compiler(>=6.2)
-        if #available(iOS 26, *) {
+        if #available(iOS 26, macOS 26, *) {
             let glass: Glass = tint.map { .regular.tint($0.opacity(0.35)) } ?? .regular
             content.glassEffect(interactive ? glass.interactive() : glass, in: .capsule)
         } else {
@@ -54,23 +54,34 @@ private struct ReaderFooterGlass: ViewModifier {
     @Environment(\.readerTint) private var tint
 
     func body(content: Content) -> some View {
+        #if compiler(>=6.2)
+        if #available(iOS 26, macOS 26, *) {
+            // One glass shape for both states, so the capsule *grows* into the panel instead of
+            // cross-fading (and the content keeps its identity: the slider isn't rebuilt). A
+            // corner radius of 28 clamps to a capsule at the bar's height.
+            let glass: Glass = expanded
+                ? .regular.tint((tint ?? .black).opacity(tint == nil ? 0.35 : 0.45))
+                : (tint.map { .regular.tint($0.opacity(0.35)) } ?? .regular)
+            content
+                .glassEffect(glass, in: .rect(cornerRadius: 28))
+                .transformEnvironment(\.colorScheme) { scheme in
+                    if expanded { scheme = .dark }
+                }
+        } else {
+            materialFooter(content)
+        }
+        #else
+        materialFooter(content)
+        #endif
+    }
+
+    @ViewBuilder
+    private func materialFooter(_ content: Content) -> some View {
         if expanded {
             let shape = RoundedRectangle(cornerRadius: 28, style: .continuous)
-            #if compiler(>=6.2)
-            if #available(iOS 26, *) {
-                content
-                    .glassEffect(.regular.tint((tint ?? .black).opacity(tint == nil ? 0.35 : 0.45)), in: .rect(cornerRadius: 28))
-                    .environment(\.colorScheme, .dark)
-            } else {
-                content.background(.ultraThinMaterial, in: shape)
-                    .background(tint.map { $0.opacity(0.3) } ?? .clear, in: shape)
-                    .environment(\.colorScheme, .dark)
-            }
-            #else
             content.background(.ultraThinMaterial, in: shape)
                 .background(tint.map { $0.opacity(0.3) } ?? .clear, in: shape)
                 .environment(\.colorScheme, .dark)
-            #endif
         } else {
             content.readerGlassCapsule()
         }
@@ -85,7 +96,7 @@ struct ReaderGlassGroup<Content: View>: View {
 
     var body: some View {
         #if compiler(>=6.2)
-        if #available(iOS 26, *) {
+        if #available(iOS 26, macOS 26, *) {
             GlassEffectContainer(spacing: spacing) { content() }
         } else {
             content()

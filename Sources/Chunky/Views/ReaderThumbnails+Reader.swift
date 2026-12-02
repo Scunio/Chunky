@@ -1,6 +1,6 @@
 import SwiftUI
 
-#if os(iOS)
+#if !os(tvOS)
 extension ReaderContentView {
     /// Pages on screen right now: two in a spread.
     var visiblePageRange: ClosedRange<Int> {
@@ -59,11 +59,13 @@ extension ReaderContentView {
             isPageJumpPresented = true
             return
         }
+        #if os(iOS)
         if isVerticalScrollEnabled && !isPanelReadingEnabled {
             isThumbnailGridPresented = true
-        } else {
-            withAnimation(.spring(duration: 0.35)) { isThumbnailStripPresented.toggle() }
+            return
         }
+        #endif
+        withAnimation(.spring(duration: 0.35)) { isThumbnailStripPresented.toggle() }
     }
 }
 #else

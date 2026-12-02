@@ -95,6 +95,11 @@ extension ReaderContentView {
             case .last:
                 macTurnPage(to: spreadStarts(pageCount: provider.pageCount).last ?? 0, style: tapPageTurnStyle)
             case .escape:
+                // Esc first closes the thumbnail panel.
+                if isThumbnailStripPresented {
+                    withAnimation(.spring(duration: 0.35)) { isThumbnailStripPresented = false }
+                    return true
+                }
                 // Esc dismisses the "page N on another device" banner; otherwise it's
                 // left to the system (e.g. leaving full screen).
                 guard pendingRemotePage != nil else { return false }
@@ -115,7 +120,7 @@ extension ReaderContentView {
     /// card, a sheet): the menu items go disabled, and a disabled item doesn't steal its bare
     /// Left/Right/Space key equivalent from the search or page-jump fields.
     private var isReaderKeyboardActive: Bool {
-        !(isFindPresented || isMacAppearancePresented || isPageJumpPresented || isPanelSelectionPresented || isInfoPresented
+        !(isFindPresented || isMacAppearancePresented || isThumbnailGridPresented || isPageJumpPresented || isPanelSelectionPresented || isInfoPresented
           || isToolsPresented || isAccountsPresented
           || isEndCardVisible)
     }
@@ -210,7 +215,7 @@ extension ReaderContentView {
         let idle = macChromeIdle
         let work = DispatchWorkItem {
             idle.hideWorkItem = nil
-            guard isControlsVisible, !isPointerOverMacFooter, isReaderKeyboardActive else { return }
+            guard isControlsVisible, !isPointerOverMacFooter, isReaderKeyboardActive, !isThumbnailStripPresented else { return }
             withAnimation(.easeInOut(duration: 0.3)) { isControlsVisible = false }
         }
         macChromeIdle.hideWorkItem = work

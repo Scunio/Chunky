@@ -125,7 +125,18 @@ struct ThumbnailStrip: View {
     let onSelect: (Int) -> Void
 
     @State private var centered: Int?
+    #if os(macOS)
+    @State private var isHovering = false
+    @State private var wheelMonitor: Any?
+    @State private var wheelRemainder: CGFloat = 0
+    #endif
+    #if os(macOS)
+    private static let width: CGFloat = 64
+    private static let height: CGFloat = 120
+    #else
     private static let width: CGFloat = 48
+    private static let height: CGFloat = 96
+    #endif
 
     var body: some View {
         GeometryReader { proxy in
@@ -140,6 +151,9 @@ struct ThumbnailStrip: View {
                                 .opacity(current ? 1 : 0.6)
                         }
                         .buttonStyle(.plain)
+                        #if os(macOS)
+                        .help("Pagina \(page + 1)")
+                        #endif
                         .id(page)
                     }
                 }
@@ -151,16 +165,53 @@ struct ThumbnailStrip: View {
             .scrollPosition(id: $centered, anchor: .center)
             // Manga: page 1 on the right, like the slider below.
             .environment(\.layoutDirection, rightToLeft ? .rightToLeft : .leftToRight)
-            .onAppear { centered = visiblePages.lowerBound }
+            .onAppear {
+                centered = visiblePages.lowerBound
+                #if os(macOS)
+                installWheelMonitor()
+                #endif
+            }
+            #if os(macOS)
+            .onDisappear {
+                if let wheelMonitor { NSEvent.removeMonitor(wheelMonitor) }
+                wheelMonitor = nil
+            }
+            .onHover { isHovering = $0 }
+            #endif
             .onChange(of: visiblePages.lowerBound) { _, page in
                 withAnimation(.snappy) { centered = page }
             }
         }
-        .frame(height: 96)
+        .frame(height: Self.height)
         .padding(.vertical, 10)
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel(Text("Miniature delle pagine"))
         .accessibilityIdentifier("reader.thumbnailStrip")
     }
 }
+
+#if os(macOS)
+private extension ThumbnailStrip {
+    /// A mouse wheel only scrolls vertically, and the strip is horizontal: while the pointer is
+    /// over it, vertical wheel/trackpad movement steps through the pages (horizontal movement is
+    /// left to the scroll view).
+    func installWheelMonitor() {
+        guard wheelMonitor == nil else { return }
+        wheelMonitor = NSEvent.addLocalMonitorForEvents(matching: .scrollWheel) { event in
+            guard isHovering, abs(event.scrollingDeltaY) > abs(event.scrollingDeltaX) else { return event }
+            wheelRemainder += event.scrollingDeltaY
+            let step = event.hasPreciseScrollingDeltas ? 24 : 1
+            let pages = Int(wheelRemainder / CGFloat(step))
+            guard pages != 0 else { return nil }
+            wheelRemainder -= CGFloat(pages * step)
+            // Wheel down = further on, in reading order (a manga strip runs right to left).
+            let current = centered ?? visiblePages.lowerBound
+            withAnimation(.snappy) { centered = min(max(current - pages, 0), pageCount - 1) }
+            return nil
+        }
+    }
+}
+#endif
 
 /// Every page as a grid, full screen and dark like the reader.
 struct ThumbnailGrid: View {
