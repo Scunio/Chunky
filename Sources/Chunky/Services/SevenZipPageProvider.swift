@@ -13,6 +13,9 @@ final class SevenZipPageProvider: ComicPageProvider {
 
     private static let imageExtensions: Set<String> = ["jpg", "jpeg", "png", "gif", "webp", "bmp"]
 
+    /// Serializes "is the unpacked copy there? otherwise put mine in place" across providers.
+    private static let publishLock = NSLock()
+
     var pageCount: Int { pageURLs.count }
 
     init(fileURL: URL, cacheRoot: URL? = SevenZipPageProvider.defaultCacheRoot) throws {
@@ -29,11 +32,16 @@ final class SevenZipPageProvider: ComicPageProvider {
             defer { try? fileManager.removeItem(at: staging) }
             try Self.unpack(fileURL, into: staging)
             fileManager.createFile(atPath: staging.appendingPathComponent(".complete").path, contents: Data())
+            // Check-then-replace under a lock: without it a provider that finished a moment later
+            // could see no marker, then delete the folder another one had just completed (and
+            // was already reading) before moving its own copy in.
+            Self.publishLock.lock()
             if !fileManager.fileExists(atPath: marker.path) {
-                try? fileManager.removeItem(at: folder)
+                try? fileManager.removeItem(at: folder)   // only ever a leftover without the marker
                 // Lost the race to another provider that just finished: its copy is as good.
                 try? fileManager.moveItem(at: staging, to: folder)
             }
+            Self.publishLock.unlock()
             guard fileManager.fileExists(atPath: marker.path) else { throw ComicReadError.corruptArchive }
         }
         let files = Self.files(in: folder)
