@@ -100,7 +100,7 @@ targetTemplates:
         PRODUCT_BUNDLE_IDENTIFIER: com.scunio.Chunky
         # Versione unica per iOS, macOS e tvOS: tenere identici tutti i MARKETING_VERSION, estensioni widget e Top Shelf comprese (cercali con grep).
         # Le 1.0.8 (iOS) e 1.0.9 (macOS) sono già approvate su App Store Connect: si riparte da 1.0.10.
-        MARKETING_VERSION: "1.0.17"
+        MARKETING_VERSION: "1.0.16"
         CURRENT_PROJECT_VERSION: "6"
         SWIFT_VERSION: "5.0"
         ENABLE_PREVIEWS: true
@@ -230,7 +230,7 @@ targets:
     settings:
       base:
         TARGETED_DEVICE_FAMILY: "1,2"
-        MARKETING_VERSION: "1.0.17"
+        MARKETING_VERSION: "1.0.16"
 
   Chunky_macOS:
     platform: macOS
@@ -327,7 +327,7 @@ targets:
         com.apple.developer.aps-environment: development
     settings:
       base:
-        MARKETING_VERSION: "1.0.17"
+        MARKETING_VERSION: "1.0.16"
 
   Chunky_tvOS:
     platform: tvOS
@@ -488,7 +488,7 @@ targets:
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.scunio.Chunky.Widgets
-        MARKETING_VERSION: "1.0.17"
+        MARKETING_VERSION: "1.0.16"
         CURRENT_PROJECT_VERSION: "6"
         TARGETED_DEVICE_FAMILY: "1,2"
         SWIFT_VERSION: "5.0"
@@ -523,7 +523,7 @@ targets:
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.scunio.Chunky.TopShelf
-        MARKETING_VERSION: "1.0.17"
+        MARKETING_VERSION: "1.0.16"
         CURRENT_PROJECT_VERSION: "6"
         SWIFT_VERSION: "5.0"
 

@@ -1,9 +1,9 @@
 {
-  "en-US": "• Fixed the reader jumping back to the first page of a pair when you return to the app on an iPad in portrait with automatic page layout.",
-  "it": "• Risolto il lettore che tornava alla prima pagina della coppia rientrando nell'app su iPad in verticale con layout pagine automatico.",
-  "es-ES": "• Corregido el lector que volvía a la primera página del par al volver a la app en un iPad en vertical con diseño de páginas automático.",
-  "de-DE": "• Behoben: Der Reader sprang beim Zurückkehren in die App auf dem iPad im Hochformat mit automatischem Seitenlayout auf die erste Seite des Paars zurück.",
-  "fr-FR": "• Correction du lecteur qui revenait à la première page de la paire au retour dans l'app sur iPad en portrait avec mise en page automatique.",
-  "nl-NL": "• De lezer sprong terug naar de eerste pagina van het paar wanneer je op een iPad in staand formaat met automatische pagina-indeling terugkeerde naar de app: opgelost.",
-  "pt-PT": "• Corrigido o leitor que voltava à primeira página do par ao regressar à app num iPad na vertical com disposição de páginas automática."
+  "en-US": "• Fixed the reader jumping back to the first page of a pair when you return to the app on an iPad in portrait with automatic page layout.\n• Series whose names differ only in capitalization or spacing (e.g. \"and\" vs \"And\") now appear together in one section of the library.",
+  "it": "• Risolto il lettore che tornava alla prima pagina della coppia rientrando nell'app su iPad in verticale con layout pagine automatico.\n• Le serie con nomi che differiscono solo per maiuscole o spazi (ad es. \"and\" e \"And\") ora compaiono insieme in un'unica sezione della libreria.",
+  "es-ES": "• Corregido el lector que volvía a la primera página del par al volver a la app en un iPad en vertical con diseño de páginas automático.\n• Las series cuyos nombres solo se diferencian en mayúsculas o espacios (p. ej. \"and\" y \"And\") ahora aparecen juntas en una sola sección de la biblioteca.",
+  "de-DE": "• Behoben: Der Reader sprang beim Zurückkehren in die App auf dem iPad im Hochformat mit automatischem Seitenlayout auf die erste Seite des Paars zurück.\n• Serien, deren Namen sich nur in Groß-/Kleinschreibung oder Leerzeichen unterscheiden (z. B. \"and\" und \"And\"), erscheinen jetzt gemeinsam in einem Abschnitt der Bibliothek.",
+  "fr-FR": "• Correction du lecteur qui revenait à la première page de la paire au retour dans l'app sur iPad en portrait avec mise en page automatique.\n• Les séries dont les noms ne diffèrent que par les majuscules ou les espaces (p. ex. \"and\" et \"And\") apparaissent désormais ensemble dans une seule section de la bibliothèque.",
+  "nl-NL": "• De lezer sprong terug naar de eerste pagina van het paar wanneer je op een iPad in staand formaat met automatische pagina-indeling terugkeerde naar de app: opgelost.\n• Series waarvan de namen alleen verschillen in hoofdletters of spaties (bijv. \"and\" en \"And\") staan nu samen in één sectie van de bibliotheek.",
+  "pt-PT": "• Corrigido o leitor que voltava à primeira página do par ao regressar à app num iPad na vertical com disposição de páginas automática.\n• As séries cujos nomes diferem apenas em maiúsculas ou espaços (p. ex. \"and\" e \"And\") agora aparecem juntas numa única secção da biblioteca."
 }
