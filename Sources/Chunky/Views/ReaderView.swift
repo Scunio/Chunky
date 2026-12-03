@@ -225,6 +225,10 @@ struct ReaderContentView: View {
     @AppStorage("autoTintContrastEnabled") var isAutoTintContrastEnabled = false
     /// Index of the "main" page (the first one, leftmost in LTR) of the current spread.
     @State var currentPage: Int = 0
+    /// The exact page the reader was on before a switch to double page snapped `currentPage` back to the
+    /// spread's first page, with that spread start. Switching back to single page returns to it (an iPad
+    /// in automatic mode flips to double while backgrounded, so the reader would come back one page early).
+    @State var singlePageAnchor: ReaderPagination.SinglePageAnchor?
     /// Page arrived via CloudKit from another device while the reader is open and the
     /// local page hasn't followed it. Shown as a "Vai alla pagina" banner instead of
     /// jumping automatically — see `handleRemotePageChange`.
@@ -439,7 +443,9 @@ struct ReaderContentView: View {
     // TabView's tag finds no match and shows the wrong page.
     private func realignCurrentPageToSpreadStart() {
         guard let provider = provider else { return }
-        setPageWithoutAnimation(pagination(pageCount: provider.pageCount).realigned(currentPage))
+        let result = pagination(pageCount: provider.pageCount).realigned(currentPage, anchor: singlePageAnchor)
+        singlePageAnchor = result.anchor
+        setPageWithoutAnimation(result.page)
     }
 
     /// Moves the current index without animating it and without letting the pager inherit
@@ -735,6 +741,7 @@ struct ReaderContentView: View {
             #if os(tvOS)
             resetTVZoom()
             #endif
+            if let anchor = singlePageAnchor, anchor.spreadStart != newValue, anchor.page != newValue { singlePageAnchor = nil }
             guard let provider = provider, provider.pageCount > 0 else { return }
             #if os(tvOS)
             // `currentPage` is the spread's *first* page: in double page the last spread

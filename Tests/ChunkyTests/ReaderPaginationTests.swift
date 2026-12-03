@@ -261,3 +261,37 @@ struct ReaderPaginationCoverAloneTests {
         #expect(sut.spreadStarts == [0, 1, 3, 5, 7])
     }
 }
+
+@Suite("Ancora della pagina singola")
+struct ReaderPaginationAnchorTests {
+    private let single = ReaderPagination(pageCount: 10, pageStep: 1, isRightToLeft: false)
+    private let double = ReaderPagination(pageCount: 10, pageStep: 2, isRightToLeft: false)
+
+    @Test("Pagina singola → doppia → singola torna alla pagina esatta (iPad in automatico, app in background)")
+    func roundTripKeepsExactPage() {
+        // Pagina 2 (indice 1) di una coppia 0-1: la doppia la porta a 0, il ritorno deve riportarla a 1.
+        let toDouble = double.realigned(1, anchor: nil)
+        #expect(toDouble.page == 0)
+        let back = single.realigned(toDouble.page, anchor: toDouble.anchor)
+        #expect(back.page == 1)
+        #expect(back.anchor == nil)
+    }
+
+    @Test("Senza passaggio dalla doppia non cambia nulla")
+    func noAnchorNoChange() {
+        #expect(single.realigned(3, anchor: nil).page == 3)
+    }
+
+    @Test("Se la pagina è già inizio di coppia non crea ancora")
+    func alignedPageCreatesNoAnchor() {
+        let result = double.realigned(2, anchor: nil)
+        #expect(result.page == 2)
+        #expect(result.anchor == nil)
+    }
+
+    @Test("Un'ancora di un'altra coppia viene ignorata")
+    func staleAnchorIgnored() {
+        let anchor = ReaderPagination.SinglePageAnchor(page: 1, spreadStart: 0)
+        #expect(single.realigned(4, anchor: anchor).page == 4)
+    }
+}

@@ -46,6 +46,26 @@ struct ReaderPagination: Sendable, Equatable {
         spreadStarts.last(where: { $0 <= current }) ?? 0
     }
 
+    /// The exact page the reader was on before a switch to double page snapped it back to the
+    /// spread's first page, with that spread start.
+    struct SinglePageAnchor: Equatable {
+        let page: Int
+        let spreadStart: Int
+    }
+
+    /// `realigned`, remembering the page the reader was really on: an iPad in automatic mode flips
+    /// to double page while backgrounded and back on return, and without the anchor the reader came
+    /// back on the first page of the pair. In single page it returns to the anchored page when the
+    /// reader is still on the spread it came from; the anchor is dropped as soon as it is used.
+    func realigned(_ current: Int, anchor: SinglePageAnchor?) -> (page: Int, anchor: SinglePageAnchor?) {
+        let target = realigned(current)
+        if pageStep == 1 {
+            if let anchor, anchor.spreadStart == current { return (anchor.page, nil) }
+            return (target, nil)
+        }
+        return (target, target != current ? SinglePageAnchor(page: current, spreadStart: target) : anchor)
+    }
+
     /// Index of the spread containing `page`, for the slider and jump-to-page.
     func spreadIndex(containing page: Int) -> Int {
         let starts = spreadStarts
