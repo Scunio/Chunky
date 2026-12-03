@@ -44,6 +44,22 @@ struct LibraryGroupingTests {
         #expect(sections.first?.comics.count == 3)
     }
 
+    @Test("Nomi di serie che differiscono solo per maiuscole/spazi restano nella stessa sezione")
+    func seriesNamesDifferingByCaseShareOneSection() throws {
+        let context = try TestStore.makeContext()
+        let names = ["Roy Rogers And Trigger", "Roy Rogers and Trigger", "Roy Rogers And  Trigger"]
+        for (i, name) in names.enumerated() {
+            let comic = ComicEntity.create(title: "RR \(i)", relativePath: "rr\(i).cbz", format: .cbz, in: context)
+            comic.seriesName = name
+        }
+        let all = try context.fetch(ComicEntity.fetchRequest())
+        let sections = LibraryGrouping.sections(for: all)
+        #expect(sections.count == 1)
+        #expect(sections.first?.comics.count == 3)
+        let selected = LibrarySources.filter(all, selection: .group(sections[0].title), includeRemoteInAll: true)
+        #expect(selected.count == 3)
+    }
+
     @Test("L'header mostra l'intervallo anche con i titoli decorati")
     func headerShowsIssueRange() throws {
         let context = try TestStore.makeContext()

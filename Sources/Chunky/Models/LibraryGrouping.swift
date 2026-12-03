@@ -25,16 +25,40 @@ enum LibraryGrouping {
         !comics.isEmpty && comics.allSatisfy(\.isFinished)
     }
 
+    /// Key that decides whether two series names are the same series: spelling differences in
+    /// case, accents and spacing ("Roy Rogers and Trigger" from a ComicInfo.xml vs "Roy Rogers
+    /// And Trigger" derived from the file names) must not split a series into two sections.
+    static func seriesKey(_ name: String) -> String {
+        name.folding(options: [.caseInsensitive, .diacriticInsensitive, .widthInsensitive], locale: nil)
+            .split(whereSeparator: \.isWhitespace).joined(separator: " ")
+    }
+
     /// Series sorted alphabetically; comics without a series end up in a separate section,
-    /// at the bottom.
+    /// at the bottom. Names that differ only by case/accents/spacing share one section, titled
+    /// with the most common spelling among its comics.
     static func sections(for comics: [ComicEntity]) -> [Section] {
-        let groups = Dictionary(grouping: comics) { $0.seriesName ?? ungroupedTitle }
-        return groups.keys.sorted { lhs, rhs in
-            if lhs == ungroupedTitle { return false }
-            if rhs == ungroupedTitle { return true }
-            return lhs.localizedStandardCompare(rhs) == .orderedAscending
-        }.map { key in
-            Section(title: key, comics: (groups[key] ?? []).sorted { ($0.title ?? "") < ($1.title ?? "") })
+        let groups = Dictionary(grouping: comics) { comic -> String in
+            guard let name = comic.seriesName else { return ungroupedTitle }
+            return seriesKey(name)
+        }
+        let built: [Section] = groups.map { key, members in
+            let title: String
+            if key == ungroupedTitle {
+                title = ungroupedTitle
+            } else {
+                let spellings = Dictionary(grouping: members.compactMap(\.seriesName), by: { $0 })
+                title = spellings.max { lhs, rhs in
+                    lhs.value.count != rhs.value.count
+                        ? lhs.value.count < rhs.value.count
+                        : lhs.key > rhs.key
+                }?.key ?? key
+            }
+            return Section(title: title, comics: members.sorted { ($0.title ?? "") < ($1.title ?? "") })
+        }
+        return built.sorted { lhs, rhs in
+            if lhs.title == ungroupedTitle { return false }
+            if rhs.title == ungroupedTitle { return true }
+            return lhs.title.localizedStandardCompare(rhs.title) == .orderedAscending
         }
     }
 
