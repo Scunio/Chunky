@@ -1,6 +1,6 @@
 # Roadmap
 
-## Ora: release 1.0.15 su App Store, per tutti (la 1.0.14 è in revisione)
+## Ora: release 1.0.16 su App Store, per tutti (la 1.0.15 è uscita su iOS)
 
 Tutto ciò che c'è oggi è gratuito. Prima dell'invio: CI verde sull'ultimo commit, Scripts/check-local.sh
 verde (test UI iPhone e iPad compresi), build caricata e provata su TestFlight, testi e screenshot dello

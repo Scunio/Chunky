@@ -1,0 +1,9 @@
+{
+  "en-US": "• Fixed the reader jumping back to the first page of a pair when you return to the app on an iPad in portrait with automatic page layout.",
+  "it": "• Risolto il lettore che tornava alla prima pagina della coppia rientrando nell'app su iPad in verticale con layout pagine automatico.",
+  "es-ES": "• Corregido el lector que volvía a la primera página del par al volver a la app en un iPad en vertical con diseño de páginas automático.",
+  "de-DE": "• Behoben: Der Reader sprang beim Zurückkehren in die App auf dem iPad im Hochformat mit automatischem Seitenlayout auf die erste Seite des Paars zurück.",
+  "fr-FR": "• Correction du lecteur qui revenait à la première page de la paire au retour dans l'app sur iPad en portrait avec mise en page automatique.",
+  "nl-NL": "• De lezer sprong terug naar de eerste pagina van het paar wanneer je op een iPad in staand formaat met automatische pagina-indeling terugkeerde naar de app: opgelost.",
+  "pt-PT": "• Corrigido o leitor que voltava à primeira página do par ao regressar à app num iPad na vertical com disposição de páginas automática."
+}
