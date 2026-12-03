@@ -431,25 +431,24 @@ extension ReaderContentView {
     private var expandedTrailingActions: some View {
         HStack(spacing: tvOSHeaderIconSpacing) {
             #if os(iOS)
-            // iPad: the reading actions, in one capsule. Novità/Ora in lettura/Account left
-            // the reader: they're library destinations, one tap away behind "Libreria".
-            panelSelectionButton
+            // iPad: only bookmarks and the reading mode stay in the capsule; the rest (crop, page
+            // layout, appearance, search, translation, info) is in the "..." menu, as on iPhone.
+            // Novità/Ora in lettura/Account left the reader: they're library destinations.
             bookmarkMenuButton
             readerModeMenuButton
-            if isDoublePageAllowed {
-                Button(action: cyclePageLayoutMode) {
-                    Image(systemName: pageLayoutModeIconName).frame(width: 44, height: 44)
-                }
-                .accessibilityLabel(Text("Layout pagine"))
-                .accessibilityValue(Text(pageLayoutModeAccessibilityValue))
-            }
-            Button(action: openTools) {
-                Image(systemName: "circle.lefthalf.filled").frame(width: 44, height: 44)
-            }
-            .accessibilityLabel(Text("Aspetto"))
-            // What is used less often: search, translation and the comic's info (also a tap on
-            // the title) — in a menu, so the capsule keeps only the page's own actions.
             Menu {
+                Button(action: { isPanelSelectionPresented = true }) {
+                    Label("Ritaglia e condividi", systemImage: "crop")
+                }
+                if isDoublePageAllowed {
+                    Button(action: cyclePageLayoutMode) {
+                        Label("Layout pagine", systemImage: pageLayoutModeIconName)
+                    }
+                }
+                Button(action: openTools) {
+                    Label("Aspetto", systemImage: "circle.lefthalf.filled")
+                }
+                Divider()
                 Button(action: presentFind) {
                     Label("Cerca nel testo", systemImage: "text.magnifyingglass")
                 }
@@ -492,17 +491,6 @@ extension ReaderContentView {
             #endif
         }
     }
-
-    #if os(iOS)
-    /// Crop: opens the panel selection (an area is always selected, there's no separate
-    /// "share the whole page" button).
-    private var panelSelectionButton: some View {
-        Button(action: { isPanelSelectionPresented = true }) {
-            Image(systemName: "crop").frame(width: 44, height: 44)
-        }
-        .accessibilityLabel(Text("Ritaglia e condividi"))
-    }
-    #endif
 
     /// tvOS-only: icons need more room between them at Infuse-style chip size than the
     /// 2pt iOS/macOS uses for its small unstyled 44pt icons.

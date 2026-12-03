@@ -89,7 +89,9 @@ extension ReaderContentView {
 
 #if os(iOS)
 /// The arrows at the page edges showing which way a tap turns. Shown with the controls, every time
-/// (they fade in and out with them), on a small glass disc so they read on light, dark and sepia pages.
+/// (they fade in and out with them), on a small material disc so they read on light, dark and sepia pages.
+/// Not `glassEffect`: a glass disc here made the reader's root keep the previous orientation's size after
+/// the first rotation (iPad, iOS 26+), leaving it cut off with the library showing through.
 struct EdgeTapHint: View {
     let behavior: EdgeTapBehavior
     let sharedMovesLeft: Bool
@@ -122,7 +124,7 @@ struct EdgeTapHint: View {
             .font(.system(size: 15, weight: .semibold))
             .foregroundStyle(color)
             .frame(width: 34, height: 34)
-            .readerGlassCapsule()                 // a capsule as wide as it is tall = a disc
+            .background(Circle().fill(.ultraThinMaterial))
             .environment(\.colorScheme, isDarkChrome ? .dark : .light)
     }
 }

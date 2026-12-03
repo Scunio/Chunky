@@ -94,6 +94,31 @@ final class ReaderLayoutUITests: XCTestCase {
                        "La pagina non è tornata alla stessa geometria dopo il secondo toggle")
     }
 
+    /// After a single rotation the reader must fill the new window. The regression: the reader's root
+    /// kept the previous orientation's size until a second rotation (a glass disc in the edge arrows
+    /// triggered it), so the page ended up cut off. One rotation only: a round trip hides it.
+    func testPageFillsTheWindowAfterOneRotation() {
+        let device = XCUIDevice.shared
+        device.orientation = .portrait
+        let app = launchReader()
+        XCTAssertEqual(pageFrame(app), app.windows.firstMatch.frame)
+
+        device.orientation = .landscapeLeft
+        defer { device.orientation = .portrait }
+        let deadline = Date().addingTimeInterval(10)
+        var window = app.windows.firstMatch.frame
+        while window.width < window.height && Date() < deadline {
+            Thread.sleep(forTimeInterval: 0.2)
+            window = app.windows.firstMatch.frame
+        }
+        XCTAssertGreaterThan(window.width, window.height, "La finestra non è passata in orizzontale")
+        // Let the rotation settle: the page is re-measured after the transition.
+        Thread.sleep(forTimeInterval: 1.5)
+        let page = pageFrame(app)
+        XCTAssertEqual(page.width, window.width, accuracy: 1, "Dopo la rotazione la pagina non copre la larghezza: \(page) vs \(window)")
+        XCTAssertEqual(page.height, window.height, accuracy: 1, "Dopo la rotazione la pagina non copre l'altezza: \(page) vs \(window)")
+    }
+
     /// The bars have to reach the screen's real edges: the same inset that moved the page also
     /// used to leave a strip of bare background under the footer.
     func testChromeReachesTheWindowEdges() {
