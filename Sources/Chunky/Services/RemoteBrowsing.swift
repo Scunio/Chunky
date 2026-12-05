@@ -7,6 +7,47 @@ struct RemoteEntry: Identifiable, Hashable {
     let title: String
     let isContainer: Bool
     let url: URL
+    /// MIME type declared by the catalog for the download link (OPDS `type`), when it has one.
+    var mimeType: String? = nil
+}
+
+/// Picks a file name that carries a comic extension. Catalog titles ("Absolute Wonder Woman v01")
+/// usually have none, and the importer decides the format from the extension alone, so a
+/// download named after the bare title was rejected as "Unsupported file format: .".
+enum RemoteFileName {
+    private static let mimeExtensions: [String: String] = [
+        "application/x-cbz": "cbz", "application/vnd.comicbook+zip": "cbz", "application/zip": "cbz",
+        "application/x-zip-compressed": "cbz",
+        "application/x-cbr": "cbr", "application/vnd.comicbook-rar": "cbr", "application/x-rar-compressed": "cbr",
+        "application/vnd.rar": "cbr", "application/x-rar": "cbr",
+        "application/x-cb7": "cb7", "application/x-7z-compressed": "cb7",
+        "application/x-cbt": "cbt", "application/x-tar": "cbt",
+        "application/pdf": "pdf", "application/epub+zip": "epub"
+    ]
+
+    static func fileExtension(forMimeType mimeType: String?) -> String? {
+        guard let mime = mimeType?.split(separator: ";").first?
+            .trimmingCharacters(in: .whitespaces).lowercased() else { return nil }
+        return mimeExtensions[mime]
+    }
+
+    private static func supportedExtension(of name: String) -> String? {
+        let ext = (name as NSString).pathExtension.lowercased()
+        return remoteComicExtensions.contains(ext) ? ext : nil
+    }
+
+    /// `name` unchanged when it already ends in a supported extension; otherwise the first
+    /// usable of: the server's own file name (Content-Disposition / URL), the link's MIME type,
+    /// the URL's last component.
+    static func resolve(name: String, mimeType: String?, url: URL?, responseFileName: String?) -> String {
+        let base = (name as NSString).lastPathComponent
+        if supportedExtension(of: base) != nil { return base }
+        let ext = responseFileName.flatMap(supportedExtension(of:))
+            ?? fileExtension(forMimeType: mimeType)
+            ?? url.flatMap { supportedExtension(of: $0.lastPathComponent) }
+        guard let ext else { return base }
+        return base.isEmpty ? "\(UUID().uuidString).\(ext)" : "\(base).\(ext)"
+    }
 }
 
 /// File extensions recognized as comics when browsing a remote account, shared by every
@@ -20,6 +61,8 @@ let remoteComicExtensions: Set<String> = Set(ComicFormat.supportedExtensions)
 /// to invoke at most once — no actual concurrent access even though the type doesn't prove it to the compiler.
 private final class ContinuationHolder: @unchecked Sendable {
     var continuation: CheckedContinuation<URL, Error>?
+    /// File name the server suggested for the download (Content-Disposition, else the URL).
+    var responseFileName: String?
 }
 
 enum RemoteBrowsingError: LocalizedError {
@@ -60,7 +103,7 @@ extension RemoteBrowsing {
     /// Downloads the contents of `url` into a temporary file, propagating the account's credentials.
     /// Uses the completion-handler API (not URLSession's async one, available only from iOS15/macOS12)
     /// to stay compatible with the app's minimum target (iOS14/macOS11).
-    func downloadFile(from url: URL, account: RemoteAccountEntity, suggestedName: String) async throws -> URL {
+    func downloadFile(from url: URL, account: RemoteAccountEntity, suggestedName: String, mimeType: String? = nil) async throws -> URL {
         let request = authenticatedRequest(for: url, account: account)
         let holder = ContinuationHolder()
 
@@ -85,6 +128,7 @@ extension RemoteBrowsing {
                 holder.continuation?.resume(throwing: RemoteBrowsingError.invalidResponse)
                 return
             }
+            holder.responseFileName = http.suggestedFilename
             // The file at `location` is deleted right after the completion handler returns:
             // we move it synchronously before resolving the continuation.
             let destination = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
@@ -114,7 +158,9 @@ extension RemoteBrowsing {
         let outputDirectory = FileManager.default.temporaryDirectory
             .appendingPathComponent("Chunky-Remote-\(UUID().uuidString)", isDirectory: true)
         try FileManager.default.createDirectory(at: outputDirectory, withIntermediateDirectories: true)
-        let fileName = (suggestedName as NSString).lastPathComponent
+        let fileName = RemoteFileName.resolve(
+            name: suggestedName, mimeType: mimeType, url: url, responseFileName: holder.responseFileName
+        )
         let finalDestination = outputDirectory.appendingPathComponent(fileName.isEmpty ? UUID().uuidString : fileName)
         do {
             try FileManager.default.moveItem(at: tempURL, to: finalDestination)

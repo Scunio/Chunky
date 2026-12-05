@@ -112,15 +112,19 @@ final class ReaderLayoutUITests: XCTestCase {
             window = app.windows.firstMatch.frame
         }
         XCTAssertGreaterThan(window.width, window.height, "La finestra non è passata in orizzontale")
-        // Let the rotation settle: the page is re-measured after the transition, and under load
-        // that takes longer than a fixed pause. Poll until it fills the window; the regression
-        // never converges, so it still fails at the deadline.
+        // Let the rotation settle. The window's frame is itself animated during the rotation
+        // (a transient bounding rectangle that is already wider than tall), so the first
+        // landscape reading above can't be the reference: re-measure both on every pass until
+        // the page fills the window. The regression never converges, so it still fails at the
+        // deadline.
         Thread.sleep(forTimeInterval: 1.5)
         var page = pageFrame(app)
+        window = app.windows.firstMatch.frame
         let settleDeadline = Date().addingTimeInterval(8)
         while (abs(page.width - window.width) > 1 || abs(page.height - window.height) > 1) && Date() < settleDeadline {
             Thread.sleep(forTimeInterval: 0.3)
             page = pageFrame(app)
+            window = app.windows.firstMatch.frame
         }
         XCTAssertEqual(page.width, window.width, accuracy: 1, "Dopo la rotazione la pagina non copre la larghezza: \(page) vs \(window)")
         XCTAssertEqual(page.height, window.height, accuracy: 1, "Dopo la rotazione la pagina non copre l'altezza: \(page) vs \(window)")

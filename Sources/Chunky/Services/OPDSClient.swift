@@ -23,7 +23,7 @@ final class OPDSClient: RemoteBrowsing {
     }
 
     func download(_ entry: RemoteEntry, account: RemoteAccountEntity) async throws -> URL {
-        try await downloadFile(from: entry.url, account: account, suggestedName: entry.title)
+        try await downloadFile(from: entry.url, account: account, suggestedName: entry.title, mimeType: entry.mimeType)
     }
 
     private func fetchPage(at url: URL, account: RemoteAccountEntity) async throws -> ([RemoteEntry], URL?) {
@@ -66,6 +66,7 @@ private final class OPDSFeedDelegate: NSObject, XMLParserDelegate {
     private var currentElement = ""
     private var isInEntry = false
     private var acquisitionHref: String?
+    private var acquisitionType: String?
     private var navigationHref: String?
 
     init(baseURL: URL) {
@@ -80,6 +81,7 @@ private final class OPDSFeedDelegate: NSObject, XMLParserDelegate {
             isInEntry = true
             currentTitle = ""
             acquisitionHref = nil
+            acquisitionType = nil
             navigationHref = nil
         }
 
@@ -95,6 +97,7 @@ private final class OPDSFeedDelegate: NSObject, XMLParserDelegate {
             let href = attributeDict["href"]
             if rel.contains("acquisition"), let href = href {
                 acquisitionHref = href
+                acquisitionType = attributeDict["type"]
             } else if rel == "subsection" || rel.isEmpty || rel == "alternate",
                       type.contains("opds-catalog"), let href = href {
                 navigationHref = href
@@ -116,7 +119,12 @@ private final class OPDSFeedDelegate: NSObject, XMLParserDelegate {
         if elementName == "entry" {
             isInEntry = false
             if let href = acquisitionHref, let url = URL(string: href, relativeTo: baseURL) {
-                entries.append(RemoteEntry(title: currentTitle, isContainer: false, url: url.absoluteURL))
+                // Like Komga/Jellyfin/WebDAV, the title carries the file extension: the scanner and
+                // the importer decide the format from it, and catalog titles usually have none.
+                let title = RemoteFileName.resolve(
+                    name: currentTitle, mimeType: acquisitionType, url: url, responseFileName: nil
+                )
+                entries.append(RemoteEntry(title: title, isContainer: false, url: url.absoluteURL, mimeType: acquisitionType))
             } else if let href = navigationHref, let url = URL(string: href, relativeTo: baseURL) {
                 entries.append(RemoteEntry(title: currentTitle, isContainer: true, url: url.absoluteURL))
             }
