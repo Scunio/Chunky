@@ -1,0 +1,9 @@
+{
+  "en-US": "• Fixed downloading comics from OPDS catalogs whose titles have no file extension (\"Unsupported file format\" error).",
+  "it": "• Risolto lo scaricamento dei fumetti da cataloghi OPDS i cui titoli non hanno l'estensione del file (errore \"Formato non supportato\").",
+  "es-ES": "• Corregida la descarga de cómics desde catálogos OPDS cuyos títulos no tienen extensión de archivo (error \"Formato de archivo no admitido\").",
+  "de-DE": "• Behoben: Das Laden von Comics aus OPDS-Katalogen, deren Titel keine Dateiendung haben, schlug mit „Nicht unterstütztes Dateiformat“ fehl.",
+  "fr-FR": "• Correction du téléchargement de bandes dessinées depuis des catalogues OPDS dont les titres n'ont pas d'extension de fichier (erreur « Format de fichier non pris en charge »).",
+  "nl-NL": "• Het downloaden van strips uit OPDS-catalogi waarvan de titels geen bestandsextensie hebben, werkt nu (foutmelding \"Bestandsformaat niet ondersteund\").",
+  "pt-PT": "• Corrigido o download de BDs de catálogos OPDS cujos títulos não têm extensão de ficheiro (erro \"Formato de ficheiro não suportado\")."
+}
