@@ -142,3 +142,61 @@ struct SeriesBackfillTests {
         #expect(section.isFullyRead)
     }
 }
+
+/// File names like "Saga 1 - Chapter One (2012)" and "Title Part 2" (reported by a tester:
+/// each comic ended up in a series of its own).
+@Suite("Serie da numero, trattino e titolo dell'albo")
+struct SeriesDerivationPatternTests {
+    @Test("Numero seguito da trattino e titolo dell'albo", arguments: [
+        ("Saga 1 - Chapter One (2012)", "Saga"),
+        ("Saga 2 - Chapter Two (2013)", "Saga"),
+        ("Saga 03 – The Will", "Saga"),
+        ("Batman #12 - Hush Part 1", "Batman"),
+        ("Star Wars 4: A New Hope", "Star Wars"),
+        ("Title Abc Part 1", "Title Abc"),
+        ("Title Abc part 2", "Title Abc"),
+        ("Asterix Tome 3", "Asterix"),
+        ("Akira Vol. 2", "Akira"),
+        ("Akira, Vol 3", "Akira"),
+        ("Topolino 3651", "Topolino"),
+        ("Roy_Rogers_And_Trigger_096", "Roy Rogers And Trigger")
+    ])
+    func derivesSeries(title: String, series: String) {
+        #expect(LibraryViewModel.deriveSeriesName(fromFallbackTitle: title) == series)
+    }
+
+    @Test("Un numero dentro il nome non fa una serie", arguments: [
+        "Fantastici 4 contro Doom",
+        "Watchmen",
+        "Spider-Man - Blue"
+    ])
+    func leavesNamesWithoutIssueNumberAlone(title: String) {
+        #expect(LibraryViewModel.deriveSeriesName(fromFallbackTitle: title) == nil)
+    }
+
+    @Test("Le serie dedotte dalla versione precedente vengono ricalcolate una volta")
+    func rederivesLegacyAutomaticSeriesOnce() throws {
+        let defaults = try #require(UserDefaults(suiteName: "series-rederive-\(UUID().uuidString)"))
+        let context = try TestStore.makeContext()
+        // What 1.0.17 filed them under: one section per comic.
+        for (title, legacy) in [("Title Abc Part 1", "Title Abc Part"), ("Saga 1 - Chapter Part 2", "Saga 1 - Chapter Part")] {
+            #expect(LibraryViewModel.legacyDerivedSeriesName(fromFallbackTitle: title) == legacy)
+            ComicEntity.create(title: title, seriesName: legacy, relativePath: "\(title).cbz", format: .cbz, in: context)
+        }
+        // Picked by hand: never touched.
+        ComicEntity.create(title: "Title Abc Part 3", seriesName: "Le mie preferite", relativePath: "c.cbz", format: .cbz, in: context)
+        try context.save()
+
+        #expect(LibraryViewModel().backfillSeriesNames(in: context, defaults: defaults) == 2)
+        let byTitle = Dictionary(uniqueKeysWithValues: try context.fetch(ComicEntity.fetchRequest()).map { ($0.title ?? "", $0.seriesName) })
+        #expect(byTitle["Title Abc Part 1"] == "Title Abc")
+        #expect(byTitle["Saga 1 - Chapter Part 2"] == "Saga")
+        #expect(byTitle["Title Abc Part 3"] == "Le mie preferite")
+
+        // Done once: a series set later to the old-style name is the user's choice.
+        let comic = try #require(try context.fetch(ComicEntity.fetchRequest()).first { $0.title == "Title Abc Part 1" })
+        comic.seriesName = "Title Abc Part"
+        try context.save()
+        #expect(LibraryViewModel().backfillSeriesNames(in: context, defaults: defaults) == 0)
+    }
+}

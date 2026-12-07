@@ -8,12 +8,14 @@ import UniformTypeIdentifiers
 struct FolderSourceAddView: View {
     var editing: RemoteAccountEntity?
     var onSaved: (() -> Void)?
+    var onDeleted: (() -> Void)?
     @Environment(\.dismiss) private var dismiss
     @Environment(\.managedObjectContext) private var context
     @State private var name = ""
     @State private var pickedFolder: URL?
     @State private var isPickerPresented = false
     @State private var errorMessage: String?
+    @State private var isConfirmingDelete = false
 
     private var isAvailableHere: Bool {
         guard let id = editing?.id else { return true }
@@ -63,6 +65,12 @@ struct FolderSourceAddView: View {
                 Section("Nome") {
                     TextField("Nome", text: $name)
                 }
+
+                if editing != nil {
+                    Section {
+                        Button("Elimina account", role: .destructive) { isConfirmingDelete = true }
+                    }
+                }
             }
             .navigationTitle(editing == nil ? "Nuova cartella" : "Modifica cartella")
             #if os(iOS)
@@ -90,6 +98,12 @@ struct FolderSourceAddView: View {
                     errorMessage = error.localizedDescription
                 }
             }
+            .alert("Eliminare questo account?", isPresented: $isConfirmingDelete) {
+                Button("Elimina", role: .destructive, action: deleteAccount)
+                Button("Annulla", role: .cancel) {}
+            } message: {
+                Text("I suoi fumetti spariscono dalla libreria. I file nella cartella non vengono toccati.")
+            }
             .onAppear {
                 if let editing { name = editing.name ?? "" }
                 // A new link starts from the picker: it's the only thing to do here.
@@ -97,6 +111,18 @@ struct FolderSourceAddView: View {
             }
         }
         .sheetSized()
+    }
+
+    /// The folder's comics go with it (they were never copied, see `deleteOrphanPlaceholders`);
+    /// the files in the folder itself are never touched.
+    private func deleteAccount() {
+        guard let account = editing else { return }
+        ComicEntity.deleteOrphanPlaceholders(ofAccountID: account.stableID, in: context)
+        if let id = account.id { FolderSource.removeBookmark(accountID: id) }
+        context.delete(account)
+        try? context.save()
+        if let onSaved { onSaved() } else { dismiss() }
+        onDeleted?()
     }
 
     private func save() {

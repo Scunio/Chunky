@@ -70,3 +70,110 @@ struct FolderSourceTests {
         #expect(FolderSource.fileURL(forSource: FolderSource.sourceURL(accountID: id, path: "a.cbz").absoluteString) == nil)
     }
 }
+
+/// A linked folder's comics are only links: they go with the account, and with the files.
+@MainActor
+@Suite("Cartelle collegate: niente link morti", .serialized)
+struct FolderSourceCleanupTests {
+    private func makeFolder(_ names: [String]) throws -> URL {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent("chunky-folder-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+        let sample = try #require(Fixtures.url("sample.cbz"))
+        for name in names { try FileManager.default.copyItem(at: sample, to: root.appendingPathComponent(name)) }
+        return root
+    }
+
+    private func makeAccount(in context: NSManagedObjectContext) throws -> RemoteAccountEntity {
+        let account = RemoteAccountEntity.create(
+            kind: .folder, name: "Drive", serverURLString: "", username: nil, password: nil,
+            preCacheDetailsEnabled: false, preCacheCoversEnabled: false, in: context
+        )
+        let id = try #require(account.id)
+        account.serverURLString = FolderSource.rootSourceURL(accountID: id).absoluteString
+        try context.save()
+        return account
+    }
+
+    @discardableResult
+    private func makeComic(_ name: String, account: RemoteAccountEntity, placeholder: Bool, in context: NSManagedObjectContext) throws -> ComicEntity {
+        let id = try #require(account.id)
+        let comic = ComicEntity.create(
+            title: name, relativePath: name, format: .cbz, isRemotePlaceholder: placeholder,
+            sourceAccountID: id, sourceRelativePath: FolderSource.sourceURL(accountID: id, path: name).absoluteString,
+            in: context
+        )
+        try context.save()
+        return comic
+    }
+
+    private func titles(in context: NSManagedObjectContext) throws -> [String] {
+        try context.fetch(ComicEntity.fetchRequest()).compactMap(\.title).sorted()
+    }
+
+    @Test("Eliminare l'account toglie anche i fumetti già aperti")
+    func deletingAccountRemovesOpenedComicsToo() throws {
+        let context = try TestStore.makeContext()
+        let account = try makeAccount(in: context)
+        try makeComic("Aperto.cbz", account: account, placeholder: false, in: context)
+        try makeComic("MaiAperto.cbz", account: account, placeholder: true, in: context)
+        ComicEntity.create(title: "Locale", relativePath: "Locale.cbz", format: .cbz, in: context)
+        try context.save()
+
+        #expect(ComicEntity.deleteOrphanPlaceholders(ofAccountID: account.stableID, in: context) == 2)
+        try context.save()
+        #expect(try titles(in: context) == ["Locale"])
+    }
+
+    @Test("Ricostruisci toglie i fumetti di una cartella il cui account non c'è più")
+    func rebuildRemovesFolderComicsOfMissingAccount() throws {
+        let context = try TestStore.makeContext()
+        let account = try makeAccount(in: context)
+        try makeComic("Orfano.cbz", account: account, placeholder: false, in: context)
+        context.delete(account)
+        try context.save()
+
+        #expect(ComicEntity.deletePlaceholdersWithMissingAccount(in: context) == 1)
+        try context.save()
+        #expect(try titles(in: context).isEmpty)
+    }
+
+    @Test("Cambiare cartella toglie i fumetti della vecchia")
+    func scanAfterFolderChangeRemovesVanishedComics() async throws {
+        let oldRoot = try makeFolder(["Vecchio.cbz", "Comune.cbz"])
+        let newRoot = try makeFolder(["Comune.cbz", "Nuovo.cbz"])
+        defer {
+            try? FileManager.default.removeItem(at: oldRoot)
+            try? FileManager.default.removeItem(at: newRoot)
+        }
+        let context = try TestStore.makeContext()
+        let account = try makeAccount(in: context)
+        let id = try #require(account.id)
+        defer { FolderSource.removeBookmark(accountID: id) }
+
+        try FolderSource.saveBookmark(for: oldRoot, accountID: id)
+        await RemoteAccountScanner.scan(account: account, context: context)
+        #expect(try titles(in: context) == ["Comune", "Vecchio"])
+
+        try FolderSource.saveBookmark(for: newRoot, accountID: id)
+        await RemoteAccountScanner.scan(account: account, context: context)
+        #expect(try titles(in: context) == ["Comune", "Nuovo"])
+    }
+
+    @Test("Una cartella non raggiungibile non perde niente")
+    func unreachableFolderKeepsItsComics() async throws {
+        let root = try makeFolder(["Uno.cbz"])
+        let context = try TestStore.makeContext()
+        let account = try makeAccount(in: context)
+        let id = try #require(account.id)
+        defer { FolderSource.removeBookmark(accountID: id) }
+
+        try FolderSource.saveBookmark(for: root, accountID: id)
+        await RemoteAccountScanner.scan(account: account, context: context)
+        #expect(try titles(in: context) == ["Uno"])
+
+        // Unplugged.
+        try FileManager.default.removeItem(at: root)
+        await RemoteAccountScanner.scan(account: account, context: context)
+        #expect(try titles(in: context) == ["Uno"])
+    }
+}

@@ -121,7 +121,7 @@ struct AddAccountView: View {
         mainBody
         #else
         if kind == .folder {
-            FolderSourceAddView(editing: editingAccount, onSaved: onSaved)
+            FolderSourceAddView(editing: editingAccount, onSaved: onSaved, onDeleted: onDeleted)
         } else {
             mainBody
         }

@@ -313,11 +313,35 @@ final class LibraryViewModel: ObservableObject {
         // Underscores stand in for spaces in many scanned file names ("Roy_Rogers_And_Trigger_096"):
         // without this the number isn't preceded by whitespace and nothing is found.
         let title = LibraryGrouping.titleWithoutTrailingDecorations(title.replacingOccurrences(of: "_", with: " "))
-        // Trailing issue number, or a zero-padded one followed by the issue's own title
-        // ("Four Color Comic 0001 Little Joe"). Only zero-padded: "Fantastici 4 contro Doom"
-        // has a plain number in the middle of its name.
-        let patterns = [#"\s+#?\d+\s*$"#, #"\s+#?0\d+\s+\S.*$"#]
+        // In order:
+        // - an issue number, then a dash and the issue's own title ("Saga 1 - Chapter One (2012)":
+        //   the decorations are gone already). The dash is what tells it from a name with a
+        //   number inside ("Fantastici 4 contro Doom"); the leftmost match wins, so a "Part 2"
+        //   at the end of the issue title doesn't count.
+        // - a trailing number, with the word that introduces it ("Title Part 2", "Tome 3"):
+        //   without the word the series would be "Title Part".
+        // - a trailing issue number, or a zero-padded one followed by the issue's own title
+        //   ("Four Color Comic 0001 Little Joe"). Only zero-padded: "Fantastici 4 contro Doom"
+        //   has a plain number in the middle of its name.
+        let patterns = [
+            #"\s+#?\d+\s*[-–—:]\s+\S.*$"#,
+            #"(?i)[\s,.\-]+(?:part|pt\.?|vol\.?|volume|tome|tomo|parte|deel|livre)\s*#?\d+\s*$"#,
+            #"\s+#?\d+\s*$"#,
+            #"\s+#?0\d+\s+\S.*$"#
+        ]
         for pattern in patterns {
+            guard let range = title.range(of: pattern, options: .regularExpression) else { continue }
+            let series = String(title[..<range.lowerBound]).trimmingCharacters(in: .whitespaces)
+            if !series.isEmpty { return series }
+        }
+        return nil
+    }
+
+    /// The series 1.0.17 and earlier derived from a title: what a comic grouped automatically
+    /// then carries as `seriesName`, so it can be told apart from a name the user picked.
+    static func legacyDerivedSeriesName(fromFallbackTitle title: String) -> String? {
+        let title = LibraryGrouping.titleWithoutTrailingDecorations(title.replacingOccurrences(of: "_", with: " "))
+        for pattern in [#"\s+#?\d+\s*$"#, #"\s+#?0\d+\s+\S.*$"#] {
             guard let range = title.range(of: pattern, options: .regularExpression) else { continue }
             let series = String(title[..<range.lowerBound]).trimmingCharacters(in: .whitespaces)
             if !series.isEmpty { return series }

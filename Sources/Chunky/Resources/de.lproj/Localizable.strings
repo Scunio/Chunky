@@ -816,3 +816,6 @@
 "Azzerare le statistiche di questo dispositivo?" = "Statistiken dieses Geräts zurücksetzen?";
 "Le statistiche degli altri dispositivi non cambiano. I fumetti e i segni di lettura restano come sono." = "Die Statistiken der anderen Geräte bleiben unverändert. Comics und Lesezeichen bleiben, wie sie sind.";
 "Cambia layout pagine" = "Seitenlayout wechseln";
+
+/* Folder source delete confirmation */
+"I suoi fumetti spariscono dalla libreria. I file nella cartella non vengono toccati." = "Die Comics werden aus deiner Bibliothek entfernt. Die Dateien im Ordner bleiben unverändert.";

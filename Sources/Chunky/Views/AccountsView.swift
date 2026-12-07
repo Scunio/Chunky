@@ -280,7 +280,12 @@ struct AccountsView: View {
                             accountRow(for: account)
                         }
                         #if !os(tvOS)
+                        // Custom trailing actions replace the system delete swipe of `.onDelete`:
+                        // without "Elimina" here an account could only be edited, never removed.
                         .swipeActions(edge: .trailing, allowsFullSwipe: false) {
+                            Button("Elimina", role: .destructive) {
+                                accountsToDelete = [account]
+                            }
                             Button("Modifica") {
                                 activeSheet = .edit(account)
                             }
@@ -290,6 +295,9 @@ struct AccountsView: View {
                         .contextMenu {
                             Button("Modifica") {
                                 activeSheet = .edit(account)
+                            }
+                            Button("Elimina", role: .destructive) {
+                                accountsToDelete = [account]
                             }
                         }
                     }

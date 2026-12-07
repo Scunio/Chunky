@@ -52,11 +52,42 @@ enum RemoteAccountScanner {
         // La scansione non fallisce mai verso l'esterno (gira ogni 3 minuti in
         // foreground): il primo errore incontrato resta visibile sull'account
         // (`lastScanError`) invece di perdersi in un `try?` silenzioso.
-        let firstError = await walk(browser: browser, account: account, url: rootURL, existingPaths: existingPaths, depth: 0, context: context)
+        let tally = WalkTally()
+        let firstError = await walk(browser: browser, account: account, url: rootURL, existingPaths: existingPaths, depth: 0, tally: tally, context: context)
+
+        // A linked folder's comics are read in place: one whose file is no longer in the folder
+        // (deleted, moved, or the account now points to another folder) is a dead link. Only
+        // after a complete walk — an unplugged drive or an unreadable subfolder says nothing
+        // about what's gone, and those comics must come back when the drive does.
+        if account.kind == .folder, firstError == nil, !tally.hitDepthLimit, !account.isDeleted {
+            pruneVanishedComics(existingComics, seen: tally.seenPaths, context: context)
+        }
 
         account.lastScanError = firstError?.chunkyFriendlyDescription
         account.lastScanDate = Date()
         try? context.save()
+    }
+
+    /// What a walk saw: every comic file's source path, and whether it stopped at `maxDepth`
+    /// (then the files below weren't listed, so they can't be told apart from vanished ones).
+    private final class WalkTally {
+        var seenPaths = Set<String>()
+        var hitDepthLimit = false
+    }
+
+    /// Removes the comics of `existing` whose source wasn't seen by a complete walk.
+    @discardableResult
+    static func pruneVanishedComics(_ existing: [ComicEntity], seen: Set<String>, context: NSManagedObjectContext) -> Int {
+        var removed = 0
+        for comic in existing where !comic.isDeleted {
+            guard let source = comic.sourceRelativePath, FolderSource.isFolderSource(source), !seen.contains(source) else { continue }
+            context.delete(comic)
+            removed += 1
+        }
+        if removed > 0 {
+            DiagnosticLog.log("Cartella collegata: rimossi \(removed) fumetti non più presenti nella cartella")
+        }
+        return removed
     }
 
     /// Il primo errore incontrato (root o sottocartelle), `nil` se tutto ok.
@@ -66,9 +97,13 @@ enum RemoteAccountScanner {
         url: URL,
         existingPaths: Set<String>,
         depth: Int,
+        tally: WalkTally,
         context: NSManagedObjectContext
     ) async -> Error? {
-        guard depth < maxDepth else { return nil }
+        guard depth < maxDepth else {
+            tally.hitDepthLimit = true
+            return nil
+        }
         let entries: [RemoteEntry]
         do {
             entries = try await browser.listEntries(at: url, account: account)
@@ -79,10 +114,11 @@ enum RemoteAccountScanner {
         var firstError: Error?
         for entry in entries {
             if entry.isContainer {
-                let nested = await walk(browser: browser, account: account, url: entry.url, existingPaths: existingPaths, depth: depth + 1, context: context)
+                let nested = await walk(browser: browser, account: account, url: entry.url, existingPaths: existingPaths, depth: depth + 1, tally: tally, context: context)
                 if firstError == nil { firstError = nested }
             } else {
                 let sourcePath = entry.url.absoluteString
+                tally.seenPaths.insert(sourcePath)
                 guard !existingPaths.contains(sourcePath) else { continue }
                 await registerPlaceholder(entry: entry, account: account, context: context)
             }

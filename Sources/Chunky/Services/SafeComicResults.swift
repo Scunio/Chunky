@@ -57,7 +57,12 @@ final class SafeManagedObjectResults<Object: NSManagedObject>: ObservableObject 
                 forName: .NSManagedObjectContextObjectsDidChange,
                 object: context,
                 queue: .main
-            ) { [weak self] notification in
+            ) { [weak self, entityName = request.entityName] notification in
+                // Only changes to rows of this kind can change these results: an account
+                // stamping its scan date every few minutes, or anything else saved in the
+                // context, otherwise republished the whole library and re-rendered every view
+                // on it — rebuilding an open menu under the user's finger (flicker, lost taps).
+                guard Self.touchesEntity(notification, named: entityName) else { return }
                 #if os(macOS)
                 // Evaluated here, synchronously on the main queue (where the view context
                 // posts it): `changedValuesForCurrentEvent()` is only meaningful during the
@@ -138,6 +143,18 @@ final class SafeManagedObjectResults<Object: NSManagedObject>: ObservableObject 
         }
     }
     #endif
+
+    /// Whether a context change involves objects of `entityName` (or invalidates everything).
+    nonisolated static func touchesEntity(_ notification: Notification, named entityName: String?) -> Bool {
+        guard let entityName else { return true }
+        let info = notification.userInfo ?? [:]
+        if info[NSInvalidatedAllObjectsKey] != nil { return true }
+        for key in [NSInsertedObjectsKey, NSUpdatedObjectsKey, NSDeletedObjectsKey, NSRefreshedObjectsKey, NSInvalidatedObjectsKey] {
+            guard let objects = info[key] as? Set<NSManagedObject> else { continue }
+            if objects.contains(where: { $0.entity.name == entityName }) { return true }
+        }
+        return false
+    }
 
     private func scheduleRefresh() {
         #if os(macOS)

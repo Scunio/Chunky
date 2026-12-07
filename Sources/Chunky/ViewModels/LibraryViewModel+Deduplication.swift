@@ -99,6 +99,10 @@ extension LibraryViewModel {
         }
     }
 
+    static let seriesDerivationVersionKey = "seriesDerivationVersion"
+    /// Bumped when `deriveSeriesName` learns new patterns (2: "N - Title", "Part N").
+    static let seriesDerivationVersion = 2
+
     /// Recomputes the series for comics that still lack one. `seriesName` is written only once,
     /// at import time: without this pass, improving series-name inference wouldn't change
     /// anything for comics already in the library, which would remain in "Other comics".
@@ -106,16 +110,33 @@ extension LibraryViewModel {
     /// Only touches records with an empty series: anyone who picked a group by hand (see
     /// `applyGroup` in `LibraryView`) has a populated `seriesName` and must not be overwritten —
     /// whereas anyone who left it "automatic" has exactly `nil`, and that's what gets recomputed here.
+    ///
+    /// Once per improvement of the inference (`seriesDerivationVersion`), comics whose series is
+    /// exactly what the previous inference produced are recomputed too: "Saga 1 - Chapter One"
+    /// was filed under "Saga 1 - Chapter One" and would stay alone there. A name the user picked
+    /// doesn't match that by construction (or did they pick the same, in which case it's what
+    /// the inference gave them).
     @discardableResult
-    func backfillSeriesNames(in context: NSManagedObjectContext) -> Int {
+    func backfillSeriesNames(in context: NSManagedObjectContext, defaults: UserDefaults = .standard) -> Int {
         var filled = 0
+        let rederive = defaults.integer(forKey: Self.seriesDerivationVersionKey) < Self.seriesDerivationVersion
         context.performAndWait {
             let request = ComicEntity.fetchRequest()
-            request.predicate = NSPredicate(format: "seriesName == nil OR seriesName == %@", "")
+            if !rederive {
+                request.predicate = NSPredicate(format: "seriesName == nil OR seriesName == %@", "")
+            }
             guard let comics = try? context.fetch(request), !comics.isEmpty else { return }
 
             for comic in comics {
                 let fallback = comic.title ?? ((comic.relativePath ?? "") as NSString).deletingPathExtension
+                if let current = comic.seriesName, !current.isEmpty {
+                    guard current == Self.legacyDerivedSeriesName(fromFallbackTitle: fallback),
+                          let series = Self.deriveSeriesName(fromFallbackTitle: fallback),
+                          series != current else { continue }
+                    comic.seriesName = series
+                    filled += 1
+                    continue
+                }
                 guard let series = Self.deriveSeriesName(fromFallbackTitle: fallback) else { continue }
                 comic.seriesName = series
                 filled += 1
@@ -123,6 +144,7 @@ extension LibraryViewModel {
 
             if filled > 0 { try? context.save() }
         }
+        if rederive { defaults.set(Self.seriesDerivationVersion, forKey: Self.seriesDerivationVersionKey) }
         if filled > 0 {
             DiagnosticLog.log("Serie dedotta per \(filled) fumetti che ne erano privi")
         }

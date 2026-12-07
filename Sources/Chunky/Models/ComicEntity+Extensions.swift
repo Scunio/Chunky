@@ -241,10 +241,16 @@ extension ComicEntity {
     /// Rimuove i segnaposto mai scaricati di un account eliminato: senza più
     /// l'account non potrebbero mai scaricarsi. I fumetti già scaricati restano
     /// in libreria. Ritorna quanti ne ha rimossi, per il log.
+    ///
+    /// A linked folder's comics go too, opened or not: they're read in place, never copied, so
+    /// without the account they're only dead links (see `FolderSource`).
     @discardableResult
     static func deleteOrphanPlaceholders(ofAccountID accountID: UUID, in context: NSManagedObjectContext) -> Int {
         let request = ComicEntity.fetchRequest()
-        request.predicate = NSPredicate(format: "sourceAccountID == %@ AND isRemotePlaceholder == YES", accountID as CVarArg)
+        request.predicate = NSPredicate(
+            format: "sourceAccountID == %@ AND (isRemotePlaceholder == YES OR sourceRelativePath BEGINSWITH %@)",
+            accountID as CVarArg, FolderSource.scheme + "://"
+        )
         guard let orphans = try? context.fetch(request), !orphans.isEmpty else { return 0 }
         for orphan in orphans { context.delete(orphan) }
         AppLog.log("Pulizia orfani: rimossi \(orphans.count) segnaposto mai scaricati")
@@ -257,7 +263,11 @@ extension ComicEntity {
     @discardableResult
     static func deletePlaceholdersWithMissingAccount(in context: NSManagedObjectContext) -> Int {
         let request = ComicEntity.fetchRequest()
-        request.predicate = NSPredicate(format: "isRemotePlaceholder == YES AND sourceAccountID != nil")
+        // Linked-folder comics as well, opened or not: nothing of theirs is in the library.
+        request.predicate = NSPredicate(
+            format: "sourceAccountID != nil AND (isRemotePlaceholder == YES OR sourceRelativePath BEGINSWITH %@)",
+            FolderSource.scheme + "://"
+        )
         guard let placeholders = try? context.fetch(request), !placeholders.isEmpty else { return 0 }
         let accountRequest = RemoteAccountEntity.fetchRequest()
         let existingIDs = Set((try? context.fetch(accountRequest))?.compactMap(\RemoteAccountEntity.id) ?? [])

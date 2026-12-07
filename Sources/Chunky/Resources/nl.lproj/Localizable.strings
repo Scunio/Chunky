@@ -816,3 +816,6 @@
 "Azzerare le statistiche di questo dispositivo?" = "Statistieken van dit apparaat resetten?";
 "Le statistiche degli altri dispositivi non cambiano. I fumetti e i segni di lettura restano come sono." = "De statistieken van andere apparaten veranderen niet. Je strips en leesmarkeringen blijven zoals ze zijn.";
 "Cambia layout pagine" = "Paginaweergave wisselen";
+
+/* Folder source delete confirmation */
+"I suoi fumetti spariscono dalla libreria. I file nella cartella non vengono toccati." = "De strips verdwijnen uit je bibliotheek. De bestanden in de map blijven onaangeroerd.";
