@@ -318,14 +318,14 @@ final class LibraryViewModel: ObservableObject {
         //   the decorations are gone already). The dash is what tells it from a name with a
         //   number inside ("Fantastici 4 contro Doom"); the leftmost match wins, so a "Part 2"
         //   at the end of the issue title doesn't count.
-        // - a trailing number, with the word that introduces it ("Title Part 2", "Tome 3"):
+        // - a trailing number, with the word that introduces it ("Title Part 2", "Tome 3", "Title v02"):
         //   without the word the series would be "Title Part".
         // - a trailing issue number, or a zero-padded one followed by the issue's own title
         //   ("Four Color Comic 0001 Little Joe"). Only zero-padded: "Fantastici 4 contro Doom"
         //   has a plain number in the middle of its name.
         let patterns = [
             #"\s+#?\d+\s*[-–—:]\s+\S.*$"#,
-            #"(?i)[\s,.\-]+(?:part|pt\.?|vol\.?|volume|tome|tomo|parte|deel|livre)\s*#?\d+\s*$"#,
+            #"(?i)[\s,.\-]+(?:part|pt\.?|vol\.?|volume|v|tome|tomo|parte|deel|livre)\s*#?\d+\s*$"#,
             #"\s+#?\d+\s*$"#,
             #"\s+#?0\d+\s+\S.*$"#
         ]

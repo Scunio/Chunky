@@ -157,6 +157,9 @@ struct SeriesDerivationPatternTests {
         ("Title Abc part 2", "Title Abc"),
         ("Asterix Tome 3", "Asterix"),
         ("Akira Vol. 2", "Akira"),
+        ("Awesome Isekai Stories v01 (2022)", "Awesome Isekai Stories"),
+        ("Awesome Isekai Stories v02 (2023)", "Awesome Isekai Stories"),
+        ("Awesome Isekai Stories v10", "Awesome Isekai Stories"),
         ("Akira, Vol 3", "Akira"),
         ("Topolino 3651", "Topolino"),
         ("Roy_Rogers_And_Trigger_096", "Roy Rogers And Trigger")
