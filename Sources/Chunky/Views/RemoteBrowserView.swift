@@ -5,6 +5,9 @@ struct RemoteBrowserView: View {
     let account: RemoteAccountEntity
     var startURL: URL?
     var title: String?
+    /// Folders still to open to get back to where the user last was (see `RemoteBrowserMemory`):
+    /// this view opens the first and hands the rest down.
+    var pendingRestore: [URL] = []
 
     @Environment(\.managedObjectContext) private var context
     @EnvironmentObject private var viewModel: LibraryViewModel
@@ -23,6 +26,11 @@ struct RemoteBrowserView: View {
     /// Solo root (`startURL == nil`): le sottocartelle non offrono modifica per non
     /// duplicare l'entry point in ogni livello di navigazione.
     @State private var isShowingEdit = false
+    #if !os(tvOS)
+    @State private var restoreQueue: [URL] = []
+    @State private var restoreTarget: URL?
+    #endif
+    @State private var didRestore = false
     #if os(tvOS)
     /// Download/import failure shown right here: on tvOS the shared `importError` alert lives at
     /// the tab-bar root, and the user is on the Account tab looking at this list when it fails.
@@ -115,6 +123,9 @@ struct RemoteBrowserView: View {
             .sheet(isPresented: $isShowingEdit) {
                 AddAccountView(editing: account, onDeleted: { dismiss() })
             }
+            .navigationDestination(item: $restoreTarget) { target in
+                RemoteBrowserView(account: account, startURL: target, title: target.lastPathComponent, pendingRestore: Array(restoreQueue.dropFirst()))
+            }
             #if os(iOS)
             .fullScreenCover(item: $readerComic) { comic in
                 ReaderView(comic: comic)
@@ -131,8 +142,32 @@ struct RemoteBrowserView: View {
                     isShowingEdit = false
                 }
             }
-            .onAppear { startPreflightIfNeeded(); load() }
+            .onAppear { restoreLastLocationOnce(); rememberLocation(); startPreflightIfNeeded(); load() }
             .onDisappear { localNetwork.stop() }
+        #endif
+    }
+
+    /// Only SMB accounts, which are the ones with a deep folder tree to get lost in.
+    private func rememberLocation() {
+        guard account.kind == .smb, let id = account.id else { return }
+        RemoteBrowserMemory.setLastURL(url, forAccountID: id)
+    }
+
+    /// First time this screen appears: re-open the chain of folders the user left off in. Not
+    /// on later appearances — coming back from a folder to this one must stay here.
+    private func restoreLastLocationOnce() {
+        #if !os(tvOS)
+        guard !didRestore else { return }
+        didRestore = true
+        guard account.kind == .smb else { return }
+        if startURL == nil {
+            guard let id = account.id, let root = account.serverURL,
+                  let last = RemoteBrowserMemory.lastURL(forAccountID: id) else { return }
+            restoreQueue = RemoteBrowserMemory.chain(from: root, to: last)
+        } else {
+            restoreQueue = pendingRestore
+        }
+        restoreTarget = restoreQueue.first
         #endif
     }
 
@@ -329,7 +364,9 @@ struct RemoteBrowserView: View {
         do {
             let loaded = try await browser.listEntries(at: url, account: account)
             await MainActor.run {
-                entries = loaded
+                entries = account.kind == .opds || account.kind == .komga || account.kind == .jellyfin
+                    ? loaded
+                    : RemoteEntry.sortedForBrowsing(loaded)
                 isLoading = false
                 refreshLocalSourcePaths()
             }

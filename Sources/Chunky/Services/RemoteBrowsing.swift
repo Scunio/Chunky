@@ -11,6 +11,76 @@ struct RemoteEntry: Identifiable, Hashable {
     var mimeType: String? = nil
 }
 
+extension RemoteEntry {
+    /// Folders first, then comics, each group by name the way Finder does ("Vol 2" before
+    /// "Vol 10"). SMB and WebDAV list in whatever order the server returns, which on a NAS is
+    /// often not alphabetical; OPDS-style catalogs keep their own order, which means something.
+    static func sortedForBrowsing(_ entries: [RemoteEntry]) -> [RemoteEntry] {
+        entries.sorted { lhs, rhs in
+            if lhs.isContainer != rhs.isContainer { return lhs.isContainer }
+            return lhs.title.localizedStandardCompare(rhs.title) == .orderedAscending
+        }
+    }
+}
+
+/// The folder inside an SMB share where an account starts browsing and scanning.
+enum SMBStartFolder {
+    /// "/Manga\\English/" → "Manga/English"; empty for the share's root.
+    static func normalized(_ raw: String) -> String {
+        raw.replacingOccurrences(of: "\\", with: "/")
+            .split(separator: "/", omittingEmptySubsequences: true)
+            .map { $0.trimmingCharacters(in: .whitespaces) }
+            .filter { !$0.isEmpty }
+            .joined(separator: "/")
+    }
+
+    /// The account's root URL: `smb://host`, plus the start folder when there is one.
+    static func rootURL(host: String, folder: String) -> URL? {
+        var components = URLComponents()
+        components.scheme = "smb"
+        components.host = host
+        let path = normalized(folder)
+        if !path.isEmpty { components.path = "/" + path }
+        return components.url
+    }
+
+    /// The start folder stored in an account's root URL.
+    static func folder(inRootURL url: URL?) -> String {
+        normalized(url?.path ?? "")
+    }
+}
+
+/// Where the user last was inside an SMB account, so tapping the account again lands there
+/// rather than at the top of the share. Kept per device (a NAS folder open on the iPad says
+/// nothing about where the iPhone's user is).
+enum RemoteBrowserMemory {
+    private static func key(_ accountID: UUID) -> String { "remoteBrowserLastURL.\(accountID.uuidString)" }
+
+    static func lastURL(forAccountID id: UUID, defaults: UserDefaults = .standard) -> URL? {
+        defaults.string(forKey: key(id)).flatMap(URL.init(string:))
+    }
+
+    static func setLastURL(_ url: URL, forAccountID id: UUID, defaults: UserDefaults = .standard) {
+        defaults.set(url.absoluteString, forKey: key(id))
+    }
+
+    /// The folders to open, in order, to get from `root` to `target` — empty when `target` is
+    /// the root itself or isn't below it (the account's start folder changed, another host).
+    static func chain(from root: URL, to target: URL) -> [URL] {
+        guard root.scheme == target.scheme, root.host == target.host else { return [] }
+        let base = root.pathComponents.filter { $0 != "/" }
+        let full = target.pathComponents.filter { $0 != "/" }
+        guard full.count > base.count, Array(full.prefix(base.count)) == base else { return [] }
+        var result: [URL] = []
+        var current = root
+        for component in full.dropFirst(base.count) {
+            current = current.appendingPathComponent(component)
+            result.append(current)
+        }
+        return result
+    }
+}
+
 /// Picks a file name that carries a comic extension. Catalog titles ("Absolute Wonder Woman v01")
 /// usually have none, and the importer decides the format from the extension alone, so a
 /// download named after the bare title was rejected as "Unsupported file format: .".

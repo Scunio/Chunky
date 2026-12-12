@@ -819,3 +819,10 @@
 
 /* Folder source delete confirmation */
 "I suoi fumetti spariscono dalla libreria. I file nella cartella non vengono toccati." = "Sus cómics desaparecen de la biblioteca. Los archivos de la carpeta no se tocan.";
+"Cartella iniziale (facoltativa)" = "Carpeta inicial (opcional)";
+"Cartella iniziale" = "Carpeta inicial";
+"Sfoglia cartelle" = "Explorar carpetas";
+"Cartella superiore" = "Carpeta superior";
+"Usa questa cartella" = "Usar esta carpeta";
+"Nessuna sottocartella." = "Sin subcarpetas.";
+"Scegli" = "Elegir";

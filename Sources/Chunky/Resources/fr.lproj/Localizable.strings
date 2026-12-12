@@ -819,3 +819,10 @@
 
 /* Folder source delete confirmation */
 "I suoi fumetti spariscono dalla libreria. I file nella cartella non vengono toccati." = "Ses BD disparaissent de la bibliothèque. Les fichiers du dossier ne sont pas modifiés.";
+"Cartella iniziale (facoltativa)" = "Dossier de départ (facultatif)";
+"Cartella iniziale" = "Dossier de départ";
+"Sfoglia cartelle" = "Parcourir les dossiers";
+"Cartella superiore" = "Dossier parent";
+"Usa questa cartella" = "Utiliser ce dossier";
+"Nessuna sottocartella." = "Aucun sous-dossier.";
+"Scegli" = "Choisir";

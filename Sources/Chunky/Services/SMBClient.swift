@@ -72,6 +72,20 @@ final class SMBClient: RemoteBrowsing {
         }
     }
 
+    /// Names of the subfolders of `path` (empty = the share's root), sorted like Finder. Used by
+    /// the account form to pick a start folder from the real tree instead of typing it.
+    func listFolders(in connection: SMBConnectionInfo, path: String) async throws -> [String] {
+        try await withConnectedShare(connection) { manager in
+            let contents = try await manager.contentsOfDirectory(atPath: path, recursive: false)
+            return contents.compactMap { attributes -> String? in
+                guard let name = attributes[.nameKey] as? String, name != ".", name != "..",
+                      (attributes[.isDirectoryKey] as? NSNumber)?.boolValue == true else { return nil }
+                return name
+            }
+            .sorted { $0.localizedStandardCompare($1) == .orderedAscending }
+        }
+    }
+
     func download(_ entry: RemoteEntry, account: RemoteAccountEntity) async throws -> URL {
         guard let connection = SMBConnectionInfo(account: account) else { throw RemoteBrowsingError.invalidResponse }
         return try await download(entry, connection: connection)

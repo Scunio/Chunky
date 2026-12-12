@@ -819,3 +819,10 @@
 
 /* Folder source delete confirmation */
 "I suoi fumetti spariscono dalla libreria. I file nella cartella non vengono toccati." = "De strips verdwijnen uit je bibliotheek. De bestanden in de map blijven onaangeroerd.";
+"Cartella iniziale (facoltativa)" = "Beginmap (optioneel)";
+"Cartella iniziale" = "Beginmap";
+"Sfoglia cartelle" = "Mappen bekijken";
+"Cartella superiore" = "Bovenliggende map";
+"Usa questa cartella" = "Deze map gebruiken";
+"Nessuna sottocartella." = "Geen submappen.";
+"Scegli" = "Kiezen";

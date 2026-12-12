@@ -819,3 +819,10 @@
 
 /* Folder source delete confirmation */
 "I suoi fumetti spariscono dalla libreria. I file nella cartella non vengono toccati." = "Die Comics werden aus deiner Bibliothek entfernt. Die Dateien im Ordner bleiben unverändert.";
+"Cartella iniziale (facoltativa)" = "Startordner (optional)";
+"Cartella iniziale" = "Startordner";
+"Sfoglia cartelle" = "Ordner durchsuchen";
+"Cartella superiore" = "Übergeordneter Ordner";
+"Usa questa cartella" = "Diesen Ordner verwenden";
+"Nessuna sottocartella." = "Keine Unterordner.";
+"Scegli" = "Wählen";

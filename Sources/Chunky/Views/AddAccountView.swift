@@ -22,6 +22,8 @@ struct AddAccountView: View {
     @State private var smbHost = ""
     @State private var smbPort = "445"
     @State private var smbShare = ""
+    @State private var smbStartFolder = ""
+    @State private var isPickingStartFolder = false
     @State private var smbWorkgroup = ""
     @State private var smbResolvedAddressOverride = ""
     @StateObject private var discovery = SMBDiscoveryService()
@@ -87,6 +89,7 @@ struct AddAccountView: View {
             _smbHost = State(initialValue: account.serverURL?.host ?? "")
             _smbPort = State(initialValue: account.portNumber > 0 ? String(account.portNumber) : "445")
             _smbShare = State(initialValue: account.shareName ?? "")
+            _smbStartFolder = State(initialValue: SMBStartFolder.folder(inRootURL: account.serverURL))
             _smbWorkgroup = State(initialValue: account.domainOrWorkgroup ?? "")
             _smbResolvedAddressOverride = State(initialValue: account.resolvedAddressOverride ?? "")
         } else {
@@ -165,11 +168,29 @@ struct AddAccountView: View {
                 }
         }
         .sheetSized()
+        .sheet(isPresented: $isPickingStartFolder) {
+            SMBFolderPickerView(connection: formSMBConnection, initialPath: smbStartFolder) { smbStartFolder = $0 }
+        }
         .onChange(of: kind) { _, newKind in updateDiscovery(newKind) }
         .onChange(of: scenePhase) { _, newPhase in recheckOnForeground(newPhase) }
         .onAppear { updateDiscovery(kind) }
         .onDisappear { discovery.stop(); localNetwork.stop() }
         #endif
+    }
+
+    /// The connection described by the form as it is now, for probing the NAS before saving.
+    private var formSMBConnection: SMBConnectionInfo {
+        let host = smbHost.trimmingCharacters(in: .whitespacesAndNewlines)
+        let override = smbResolvedAddressOverride.trimmingCharacters(in: .whitespacesAndNewlines)
+        let workgroup = smbWorkgroup.trimmingCharacters(in: .whitespacesAndNewlines)
+        return SMBConnectionInfo(
+            host: override.isEmpty ? host : override,
+            port: Int32(smbPort.trimmingCharacters(in: .whitespacesAndNewlines)) ?? 445,
+            share: smbShare.trimmingCharacters(in: .whitespacesAndNewlines),
+            domain: workgroup.isEmpty ? nil : workgroup,
+            username: username.isEmpty ? nil : username,
+            password: password.isEmpty ? nil : password
+        )
     }
 
     /// Descriptor built from the live form fields (not the saved account): the sync-key
@@ -384,6 +405,16 @@ struct AddAccountView: View {
                         .autocapitalization(.none)
                         #endif
                         .disableAutocorrection(true)
+                    TextField("Cartella iniziale (facoltativa)", text: $smbStartFolder)
+                        #if os(iOS)
+                        .autocapitalization(.none)
+                        #endif
+                        .disableAutocorrection(true)
+                    Button { isPickingStartFolder = true } label: {
+                        Label("Sfoglia cartelle", systemImage: "folder")
+                    }
+                    .disabled(smbHost.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+                        || smbShare.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
                     Button(action: browseShares) {
                         Label(isBrowsingShares ? "Ricerca in corso..." : "Sfoglia condivisioni", systemImage: "magnifyingglass")
                     }
@@ -570,6 +601,15 @@ struct AddAccountView: View {
 
                 TVFormFieldRow(label: "1. Indirizzo") { TextField("es. 192.168.1.10", text: $smbHost).disableAutocorrection(true) }
                 TVFormFieldRow(label: "2. Condivisione") { TextField("es. Video", text: $smbShare).disableAutocorrection(true) }
+                TVFormFieldRow(label: "Cartella iniziale") { TextField("es. Manga/Italiano", text: $smbStartFolder).disableAutocorrection(true) }
+                Button { isPickingStartFolder = true } label: {
+                    Text("Sfoglia cartelle")
+                        .padding(.horizontal, 24)
+                        .padding(.vertical, 14)
+                }
+                .buttonStyle(.card)
+                .disabled(smbHost.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+                    || smbShare.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
                 Text("Seleziona il NAS in \"Trovati in rete\" se compare, altrimenti scrivi l'indirizzo a mano. Poi premi \"Sfoglia condivisioni\" e scegli dall'elenco reale del NAS.")
                     .font(.callout)
                     .foregroundColor(.secondary)
@@ -711,6 +751,9 @@ struct AddAccountView: View {
             Button("Annulla", role: .cancel) {}
         } message: {
             Text("Viene rimossa solo la connessione con le sue credenziali: i fumetti già scaricati restano in libreria, quelli mai scaricati spariscono dall'elenco.")
+        }
+        .fullScreenCover(isPresented: $isPickingStartFolder) {
+            SMBFolderPickerView(connection: formSMBConnection, initialPath: smbStartFolder) { smbStartFolder = $0 }
         }
         .navigationTitle("")
         // Same missing-affordance fix as `DownloadsView`: the nav bar stays visible (empty
@@ -922,10 +965,7 @@ struct AddAccountView: View {
             return
         }
 
-        var components = URLComponents()
-        components.scheme = "smb"
-        components.host = trimmedHost
-        guard let url = components.url else {
+        guard let url = SMBStartFolder.rootURL(host: trimmedHost, folder: smbStartFolder) else {
             validationError = AppLocalization.localizedString("Inserisci un indirizzo valido.", comment: "Invalid server address")
             return
         }
