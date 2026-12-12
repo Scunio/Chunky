@@ -307,9 +307,39 @@ struct PageCollectionPager<Content: View>: UIViewRepresentable {
             // Only when the offset will really move: `setContentOffset(_:animated: true)` to
             // the current offset never calls `scrollViewDidEndScrollingAnimation`, so the flag
             // stayed latched and the next finger swipe was treated as programmatic.
-            isRunningProgrammaticScroll = animated && abs(collectionView.contentOffset.x - target.x) > 0.5
-            collectionView.setContentOffset(target, animated: animated)
+            let willMove = abs(collectionView.contentOffset.x - target.x) > 0.5
+            programmaticScrollToken += 1
+            guard animated, willMove else {
+                // A jump closes any slide still in flight: the offset is already at its
+                // destination in the model, so removing the animation lands exactly there.
+                if isRunningProgrammaticScroll { collectionView.layer.removeAllAnimations() }
+                isRunningProgrammaticScroll = false
+                collectionView.setContentOffset(target, animated: false)
+                return
+            }
+            isRunningProgrammaticScroll = true
+            let token = programmaticScrollToken
+            // Our own animation, not `setContentOffset(_:animated: true)`: the system one lasts
+            // about 0.33 s (measured), noticeably slower than the 0.2 s every other page turn in
+            // the app uses, and read as a delay next to "Immediate".
+            UIView.animate(
+                withDuration: slideDuration, delay: 0,
+                options: [.curveEaseOut, .allowUserInteraction, .beginFromCurrentState]
+            ) {
+                collectionView.contentOffset = target
+            } completion: { [weak self] _ in
+                // A newer scroll took over (rapid taps, a jump, a finger): its own
+                // completion is the one that closes the flag.
+                guard let self, self.programmaticScrollToken == token else { return }
+                self.isRunningProgrammaticScroll = false
+                self.settleOnVisiblePage()
+            }
         }
+
+        /// Length of the tap/keyboard page slide.
+        private var slideDuration: TimeInterval { 0.2 }
+        /// Bumped by every positioning, so the completion of a superseded slide does nothing.
+        private var programmaticScrollToken = 0
 
         /// After a rotation (or any size change) the same offset in points no longer
         /// corresponds to the same page: without this you'd end up stuck halfway between two.
@@ -339,7 +369,7 @@ struct PageCollectionPager<Content: View>: UIViewRepresentable {
         /// two pages further along: measured, a swipe backward from page 6 ended up on page 4.
         func scrollViewWillBeginDragging(_ scrollView: UIScrollView) {
             guard isRunningProgrammaticScroll else { return }
-            isRunningProgrammaticScroll = false
+            // `scroll` also closes the flag and the slide in flight.
             scroll(toStart: currentIndex, animated: false)
         }
 
