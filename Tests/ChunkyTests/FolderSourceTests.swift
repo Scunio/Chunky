@@ -30,7 +30,7 @@ struct FolderSourceTests {
     @Test func listsFoldersThenComicsAndReadsInPlace() async throws {
         let root = try makeFolder()
         defer { try? FileManager.default.removeItem(at: root) }
-        let context = try TestStore.makeContext()
+        let context = try TestStore.makeMainQueueContext()
         let account = RemoteAccountEntity.create(kind: .folder, name: "Chiavetta", serverURLString: "", username: nil, password: nil, in: context)
         let id = try #require(account.id)
         account.serverURLString = FolderSource.rootSourceURL(accountID: id).absoluteString
@@ -112,7 +112,7 @@ struct FolderSourceCleanupTests {
 
     @Test("Eliminare l'account toglie anche i fumetti già aperti")
     func deletingAccountRemovesOpenedComicsToo() throws {
-        let context = try TestStore.makeContext()
+        let context = try TestStore.makeMainQueueContext()
         let account = try makeAccount(in: context)
         try makeComic("Aperto.cbz", account: account, placeholder: false, in: context)
         try makeComic("MaiAperto.cbz", account: account, placeholder: true, in: context)
@@ -126,7 +126,7 @@ struct FolderSourceCleanupTests {
 
     @Test("Ricostruisci toglie i fumetti di una cartella il cui account non c'è più")
     func rebuildRemovesFolderComicsOfMissingAccount() throws {
-        let context = try TestStore.makeContext()
+        let context = try TestStore.makeMainQueueContext()
         let account = try makeAccount(in: context)
         try makeComic("Orfano.cbz", account: account, placeholder: false, in: context)
         context.delete(account)
@@ -145,7 +145,7 @@ struct FolderSourceCleanupTests {
             try? FileManager.default.removeItem(at: oldRoot)
             try? FileManager.default.removeItem(at: newRoot)
         }
-        let context = try TestStore.makeContext()
+        let context = try TestStore.makeMainQueueContext()
         let account = try makeAccount(in: context)
         let id = try #require(account.id)
         defer { FolderSource.removeBookmark(accountID: id) }
@@ -162,7 +162,7 @@ struct FolderSourceCleanupTests {
     @Test("Una cartella non raggiungibile non perde niente")
     func unreachableFolderKeepsItsComics() async throws {
         let root = try makeFolder(["Uno.cbz"])
-        let context = try TestStore.makeContext()
+        let context = try TestStore.makeMainQueueContext()
         let account = try makeAccount(in: context)
         let id = try #require(account.id)
         defer { FolderSource.removeBookmark(accountID: id) }
