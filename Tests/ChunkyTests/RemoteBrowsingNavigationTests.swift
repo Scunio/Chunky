@@ -7,7 +7,7 @@ import Testing
 @Suite("Navigazione account remoti")
 struct RemoteBrowsingNavigationTests {
     private func entry(_ title: String, folder: Bool) -> RemoteEntry {
-        RemoteEntry(title: title, isContainer: folder, url: URL(string: "smb://nas/\(title)")!)
+        RemoteEntry(title: title, isContainer: folder, url: URL(fileURLWithPath: "/nas/\(title)"))
     }
 
     @Test("Cartelle prima dei fumetti, ciascun gruppo in ordine naturale")
@@ -62,7 +62,10 @@ struct RemoteBrowsingNavigationTests {
 
     @Test("L'ultima posizione si ricorda per account")
     func remembersPerAccount() {
-        let defaults = UserDefaults(suiteName: "RemoteBrowserMemoryTests-\(UUID().uuidString)")!
+        guard let defaults = UserDefaults(suiteName: "RemoteBrowserMemoryTests-\(UUID().uuidString)") else {
+            Issue.record("UserDefaults di prova non creato")
+            return
+        }
         let a = UUID(), b = UUID()
         let url = URL(string: "smb://nas/Manga")!
         RemoteBrowserMemory.setLastURL(url, forAccountID: a, defaults: defaults)
