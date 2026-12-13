@@ -298,3 +298,14 @@ extension ComicEntity {
         return stores.first { ($0.configurationName == PersistenceController.localOnlyConfigurationName) == isLocalOnly }
     }
 }
+
+extension ComicEntity {
+    /// Title order the way a person counts: "Chapter 4", "Chapter 5", … "Chapter 40". A plain
+    /// sort on the string put 40 right after 4, and the reader opened it as the next comic.
+    static var naturalTitleOrder: NSSortDescriptor {
+        NSSortDescriptor(
+            key: #keyPath(ComicEntity.title), ascending: true,
+            selector: #selector(NSString.localizedStandardCompare(_:))
+        )
+    }
+}

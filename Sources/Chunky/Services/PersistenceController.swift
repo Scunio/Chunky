@@ -259,7 +259,7 @@ struct PersistenceController {
     static func libraryFetchRequest() -> NSFetchRequest<NSFetchRequestResult> {
         let request = NSFetchRequest<NSFetchRequestResult>(entityName: "ComicEntity")
         request.resultType = .managedObjectResultType
-        request.sortDescriptors = [NSSortDescriptor(keyPath: \ComicEntity.title, ascending: true)]
+        request.sortDescriptors = [ComicEntity.naturalTitleOrder]
         return request
     }
 

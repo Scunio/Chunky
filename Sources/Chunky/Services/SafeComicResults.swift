@@ -204,14 +204,14 @@ typealias SafeComicResults = SafeManagedObjectResults<ComicEntity>
 extension SafeManagedObjectResults where Object == ComicEntity {
     convenience init() {
         let request = NSFetchRequest<NSFetchRequestResult>(entityName: "ComicEntity")
-        request.sortDescriptors = [NSSortDescriptor(keyPath: \ComicEntity.title, ascending: true)]
+        request.sortDescriptors = [ComicEntity.naturalTitleOrder]
         self.init(request: request)
     }
 
     #if os(macOS)
     convenience init(progressChangePolicy: ProgressChangePolicy) {
         let request = NSFetchRequest<NSFetchRequestResult>(entityName: "ComicEntity")
-        request.sortDescriptors = [NSSortDescriptor(keyPath: \ComicEntity.title, ascending: true)]
+        request.sortDescriptors = [ComicEntity.naturalTitleOrder]
         self.init(request: request, progressChangePolicy: progressChangePolicy)
     }
     #endif

@@ -61,12 +61,18 @@ extension LibraryView {
         #elseif os(tvOS)
         detailComic = comic
         #else
-        reader.libraryComics = filteredComics
+        reader.libraryComics = readingOrder
         selectedComic = comic
         #endif
     }
 
     #if os(iOS)
+    /// What the reader's "next comic" follows: the order on screen. With "By Series" the flat
+    /// title order would jump between series whose issues are just "Chapter 1", "Chapter 2".
+    private var readingOrder: [ComicEntity] {
+        LibraryGrouping.readingOrder(of: filteredComics, groupedBySeries: displayMode == .grouped)
+    }
+
     /// Reopens the comic that was open when iOS ended the app in the background (see
     /// `OpenReaderMemory`). Not over the lock screen, and not in UI tests that don't ask for it:
     /// a comic left open by another test would cover the library.
@@ -79,7 +85,7 @@ extension LibraryView {
             OpenReaderMemory.forget()
             return
         }
-        reader.libraryComics = filteredComics
+        reader.libraryComics = readingOrder
         selectedComic = comic
     }
     #endif

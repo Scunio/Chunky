@@ -53,13 +53,18 @@ enum LibraryGrouping {
                         : lhs.key > rhs.key
                 }?.key ?? key
             }
-            return Section(title: title, comics: members.sorted { ($0.title ?? "") < ($1.title ?? "") })
+            return Section(title: title, comics: members.sorted { ($0.title ?? "").localizedStandardCompare($1.title ?? "") == .orderedAscending })
         }
         return built.sorted { lhs, rhs in
             if lhs.title == ungroupedTitle { return false }
             if rhs.title == ungroupedTitle { return true }
             return lhs.title.localizedStandardCompare(rhs.title) == .orderedAscending
         }
+    }
+
+    /// The comics in the order the library shows them: series by series when grouped.
+    static func readingOrder(of comics: [ComicEntity], groupedBySeries: Bool) -> [ComicEntity] {
+        groupedBySeries ? sections(for: comics).flatMap(\.comics) : comics
     }
 
     /// Pseudo-section for "recently added" (tvOS's Novità section in the library grid): its

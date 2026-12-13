@@ -29,7 +29,8 @@ struct ReaderWindowContainer: View {
                 ParentalLockGateView()
                     .lockScreenBackground()
             } else if let comic {
-                ReaderView(comic: comic, libraryComics: comicResults.comics)
+                // Series by series, like the library's default view.
+                ReaderView(comic: comic, libraryComics: LibraryGrouping.readingOrder(of: comicResults.comics, groupedBySeries: true))
             } else if didResolve {
                 ContentUnavailableView(
                     "Fumetto non più disponibile",
