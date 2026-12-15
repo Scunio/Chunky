@@ -176,6 +176,11 @@ struct ContentView: View {
                 adoptFilesDroppedInDocuments()
                 viewModel.deduplicateLibrary(context: context)
                 viewModel.backfillPlaceholderMetadata(context: context)
+                // Pages read while there was no network go out first, then the other devices' progress
+                // comes in (an unsent local page is newer than the server's, so order is harmless,
+                // but this way the server is current as early as possible).
+                RemoteProgressSync.flushPush()
+                RemoteProgressSync.pushRecentProgress(in: context)
                 // Progress made on other devices while away (throttled internally).
                 RemoteProgressSync.fetchAndApply(in: context)
             }

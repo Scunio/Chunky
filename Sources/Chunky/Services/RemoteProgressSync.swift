@@ -264,6 +264,20 @@ enum RemoteProgressSync {
         requestPush([comic])
     }
 
+    /// Sends again the progress of the comics read in the last two days: the pushes made with no
+    /// network are only in memory, and the server hands back only records that changed, so a stale
+    /// one would never be noticed. Each push compares timestamps with the server's record and
+    /// leaves it alone when it is current, so this costs one small fetch per comic.
+    @MainActor
+    static func pushRecentProgress(in context: NSManagedObjectContext) {
+        let request = ComicEntity.fetchRequest()
+        request.predicate = NSPredicate(format: "dateLastOpened > %@ AND lastReadPage > 0", Date().addingTimeInterval(-2 * 86_400) as NSDate)
+        request.sortDescriptors = [NSSortDescriptor(key: "dateLastOpened", ascending: false)]
+        request.fetchLimit = 10
+        guard let comics = try? context.fetch(request), !comics.isEmpty else { return }
+        requestPush(comics)
+    }
+
     /// Pushes anything debounced immediately (best-effort, async). Called on exit and
     /// backgrounding so the last pages are never left only in memory.
     static func flushPush(completion: (() -> Void)? = nil) {
@@ -398,6 +412,9 @@ enum RemoteProgressSync {
         nonisolated(unsafe) private static var latest: [String: RemoteProgressSync.Snapshot] = [:]
         nonisolated(unsafe) private static var scheduled: [String: DispatchWorkItem] = [:]
         nonisolated(unsafe) private static var lastPush: [String: Date] = [:]
+        /// A retry of the pushes that found no network is already scheduled (see `deferPush`).
+        nonisolated(unsafe) private static var retryScheduled = false
+        private static let deferredRetryDelay: TimeInterval = 45
         nonisolated(unsafe) private static var lastFetch = Date.distantPast
         private static let pushDebounce: TimeInterval = 10
         private static let fetchThrottle: TimeInterval = 60
@@ -518,6 +535,29 @@ enum RemoteProgressSync {
             }
         }
 
+        /// Puts a snapshot that found no network back in the queue and retries after a while: the
+        /// pages read offline must reach the other devices as soon as the network is back, not
+        /// only when the next page turn pushes again (which, after the last page, never comes).
+        /// A newer snapshot for the same record (the user kept reading) is not replaced.
+        private static func deferPush(_ snapshot: RemoteProgressSync.Snapshot) {
+            lock.lock()
+            if let queued = latest[snapshot.recordName], queued.updatedAt >= snapshot.updatedAt {
+                // A newer one is already waiting.
+            } else {
+                latest[snapshot.recordName] = snapshot
+            }
+            let shouldSchedule = !retryScheduled
+            retryScheduled = true
+            lock.unlock()
+            guard shouldSchedule else { return }
+            queue.asyncAfter(deadline: .now() + deferredRetryDelay) {
+                lock.lock()
+                retryScheduled = false
+                lock.unlock()
+                flush()
+            }
+        }
+
         /// Pops the latest snapshot for one record and pushes it (no-op if a flush
         /// already consumed it).
         private static func pushLatest(_ recordName: String) {
@@ -536,7 +576,7 @@ enum RemoteProgressSync {
                 switch result {
                 case .success(let existing):
                     guard let existing else {
-                        saveRecord(newRecord(id: recordID, from: snapshot), done: done) { push(snapshot, done: done) }
+                        saveRecord(newRecord(id: recordID, from: snapshot), done: done, deferred: { deferPush(snapshot) }) { push(snapshot, done: done) }
                         return
                     }
                     guard snapshot.updatedAt > (existing["updatedAt"] as? Date ?? .distantPast) else {
@@ -544,9 +584,9 @@ enum RemoteProgressSync {
                         return // Remote is newer (or our own echo): nothing to do.
                     }
                     fill(record: existing, from: snapshot)
-                    saveRecord(existing, done: done) { push(snapshot, done: done) }
+                    saveRecord(existing, done: done, deferred: { deferPush(snapshot) }) { push(snapshot, done: done) }
                 case .failure(let error):
-                    handlePushError(error, done: done) { push(snapshot, done: done) }
+                    handlePushError(error, done: done, deferred: { deferPush(snapshot) }) { push(snapshot, done: done) }
                 }
             }
         }
@@ -605,7 +645,7 @@ enum RemoteProgressSync {
         /// Same exactly-once routing for saves: `.serverRecordChanged` surfaces per
         /// record (not just overall), which is precisely the conflict signal the
         /// `.ifServerRecordUnchanged` policy below is chosen to produce.
-        private static func saveRecord(_ record: CKRecord, done: @escaping () -> Void, retryZoneNotFound retry: @escaping () -> Void) {
+        private static func saveRecord(_ record: CKRecord, done: @escaping () -> Void, deferred: @escaping () -> Void = {}, retryZoneNotFound retry: @escaping () -> Void) {
             let operation = CKModifyRecordsOperation(recordsToSave: [record], recordIDsToDelete: nil)
             operation.qualityOfService = progressQoS
             // Explicit conflict detection (not blind last-write): concurrent pushes from
@@ -619,7 +659,7 @@ enum RemoteProgressSync {
                 guard !completed else { return }
                 completed = true
                 if case .failure(let error) = result {
-                    handleSaveError(error, record: record, done: done, retryZoneNotFound: retry)
+                    handleSaveError(error, record: record, done: done, deferred: deferred, retryZoneNotFound: retry)
                 } else {
                     done()
                 }
@@ -639,7 +679,7 @@ enum RemoteProgressSync {
             database.add(operation)
         }
 
-        private static func handleSaveError(_ error: Error, record: CKRecord, done: @escaping () -> Void, retryZoneNotFound retry: @escaping () -> Void) {
+        private static func handleSaveError(_ error: Error, record: CKRecord, done: @escaping () -> Void, deferred: @escaping () -> Void, retryZoneNotFound retry: @escaping () -> Void) {
             guard let ckError = error as? CKError else {
                 DiagnosticLog.log("RemoteProgress push fallito: \(error.localizedDescription)")
                 done()
@@ -667,6 +707,7 @@ enum RemoteProgressSync {
                 createZone(onFailure: done, completion: retry)
             case .notAuthenticated, .networkFailure, .networkUnavailable, .quotaExceeded:
                 DiagnosticLog.log("RemoteProgress push rinviato (\(ckError.code.rawValue))")
+                deferred()
                 done()
             default:
                 DiagnosticLog.log("RemoteProgress push fallito: \(ckError.localizedDescription)")
@@ -688,7 +729,7 @@ enum RemoteProgressSync {
             database.add(operation)
         }
 
-        private static func handlePushError(_ error: Error, done: @escaping () -> Void, retryZoneNotFound retry: @escaping () -> Void) {
+        private static func handlePushError(_ error: Error, done: @escaping () -> Void, deferred: @escaping () -> Void, retryZoneNotFound retry: @escaping () -> Void) {
             guard let ckError = error as? CKError else {
                 DiagnosticLog.log("RemoteProgress push fallito: \(error.localizedDescription)")
                 done()
@@ -699,6 +740,7 @@ enum RemoteProgressSync {
                 createZone(onFailure: done, completion: retry)
             case .notAuthenticated, .networkFailure, .networkUnavailable, .quotaExceeded:
                 DiagnosticLog.log("RemoteProgress push rinviato (\(ckError.code.rawValue))")
+                deferred()
                 done()
             default:
                 DiagnosticLog.log("RemoteProgress push fallito: \(ckError.localizedDescription)")
@@ -1055,7 +1097,12 @@ enum RemoteProgressSync {
         /// fresh `dateLastOpened` on records about to be collapsed, and touching a loser the other
         /// device just deleted re-exports it via the mirror, resurrecting the duplicate.
         /// Returns the number of comics updated. Runs on the context's queue.
-        private enum LocalApplyOutcome { case applied, olderThanLocal, noMatchingComic }
+        /// `newerThanRemote`: the local progress is strictly newer than the server's record (made
+        /// offline, or never sent because the app was closed first): those comics must be pushed.
+        private enum LocalApplyOutcome: Equatable {
+            case applied, olderThanLocal, noMatchingComic
+            case newerThanRemote([NSManagedObjectID])
+        }
 
         private static func applyLocalRecord(
             recordPath: String, remotePage: Int, remoteUpdatedAt: Date,
@@ -1099,7 +1146,9 @@ enum RemoteProgressSync {
                 comic.dateLastOpened = remoteUpdatedAt
                 appliedAny = true
             }
-            return appliedAny ? .applied : .olderThanLocal
+            if appliedAny { return .applied }
+            let stale = targets.filter { ($0.dateLastOpened ?? .distantPast) > remoteUpdatedAt }.map(\.objectID)
+            return stale.isEmpty ? .olderThanLocal : .newerThanRemote(stale)
         }
 
         /// Matches fetched records to local comics and applies last-writer-wins.
@@ -1125,6 +1174,7 @@ enum RemoteProgressSync {
             }
             var comicsByAccount: [UUID: [ComicEntity]] = [:]
             var applied = 0
+            var toResend: [NSManagedObjectID] = []
             for record in records {
                 guard let recordKey = record["accountSyncKey"] as? String,
                       let recordPath = record["serverPath"] as? String
@@ -1134,11 +1184,13 @@ enum RemoteProgressSync {
                 if recordKey == RemoteProgressSync.localLibrarySyncKey {
                     // Records not newer than local are the normal case (our own pushes come back
                     // too); an unmatched one logs its path inside `applyLocalRecord`.
-                    if applyLocalRecord(
+                    switch applyLocalRecord(
                         recordPath: recordPath, remotePage: remotePage,
                         remoteUpdatedAt: remoteUpdatedAt, in: context
-                    ) == .applied {
-                        applied += 1
+                    ) {
+                    case .applied: applied += 1
+                    case .newerThanRemote(let ids): toResend.append(contentsOf: ids)
+                    case .olderThanLocal, .noMatchingComic: break
                     }
                     continue
                 }
@@ -1178,7 +1230,22 @@ enum RemoteProgressSync {
                     return nil
                 }
             }
+            resend(toResend)
             return applied
+        }
+
+        /// Pushes again the comics whose local progress the server lacks: pages read with no network
+        /// whose push was lost (the app was closed before the retry). The push itself re-checks the
+        /// timestamps against the server, so a record that is not stale is left alone.
+        private static func resend(_ ids: [NSManagedObjectID]) {
+            guard !ids.isEmpty else { return }
+            Task { @MainActor in
+                let viewContext = PersistenceController.shared.container.viewContext
+                let comics = ids.compactMap { try? viewContext.existingObject(with: $0) as? ComicEntity }
+                guard !comics.isEmpty else { return }
+                DiagnosticLog.log("RemoteProgress: \(comics.count) progressi locali più recenti del server, li rimando")
+                RemoteProgressSync.requestPush(comics)
+            }
         }
     }
 }
