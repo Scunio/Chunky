@@ -167,7 +167,13 @@ extension LibraryView {
         } actions: {
             // No system file picker on tvOS: import there only happens via `accountsLink`
             // (LocalUploadServer / iCloud), already in the tvOS toolbar.
-            #if !os(tvOS)
+            #if os(tvOS)
+            // Apple TV has no file picker, so a library that is still empty is a dead end for
+            // anyone without a NAS or an iPhone library to hand: offer sample comics to try.
+            Button(action: importDemoComics) {
+                Label("Prova con fumetti di esempio", systemImage: "book.fill")
+            }
+            #else
             Button(action: { isShowingFileImporter = true }) {
                 Label("Importa fumetti", systemImage: "plus.circle.fill")
             }
@@ -197,4 +203,15 @@ extension LibraryView {
             )
         }
     }
+
+    #if os(tvOS)
+    private func importDemoComics() {
+        DispatchQueue.global(qos: .userInitiated).async {
+            guard let demo = DemoComics.makeFiles() else { return }
+            DispatchQueue.main.async {
+                viewModel.importFiles(demo.files, into: context, cleaningTemporaryDirectories: [demo.directory])
+            }
+        }
+    }
+    #endif
 }
