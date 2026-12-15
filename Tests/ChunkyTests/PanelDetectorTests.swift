@@ -78,4 +78,51 @@ struct PanelDetectorTests {
                              panels: layout + [CGRect(x: 290, y: 880, width: 10, height: 8)], ink: 0.2)
         #expect(PanelDetector.panels(in: image).count == 3)
     }
+
+    /// A white balloon with a black outline, drawn over the page (top-left coordinates).
+    private func addBalloon(_ context: CGContext, _ rect: CGRect, pageHeight: CGFloat) {
+        let flipped = CGRect(x: rect.minX, y: pageHeight - rect.maxY, width: rect.width, height: rect.height)
+        context.setFillColor(gray: 1, alpha: 1)
+        context.fillEllipse(in: flipped)
+        context.setStrokeColor(gray: 0, alpha: 1)
+        context.setLineWidth(4)
+        context.strokeEllipse(in: flipped)
+    }
+
+    /// Balloons straddling the gutters leave no clear line across the page: the panels must still
+    /// come out one by one, not as one block.
+    @Test func balloonsCrossingTheGuttersDoNotMergePanels() throws {
+        let size = CGSize(width: 600, height: 900)
+        let context = try #require(CGContext(
+            data: nil, width: 600, height: 900, bitsPerComponent: 8, bytesPerRow: 0,
+            space: CGColorSpaceCreateDeviceGray(), bitmapInfo: CGImageAlphaInfo.none.rawValue
+        ))
+        context.setFillColor(gray: 1, alpha: 1)
+        context.fill(CGRect(origin: .zero, size: size))
+        context.setFillColor(gray: 0.25, alpha: 1)
+        for panel in layout {
+            context.fill(CGRect(x: panel.minX, y: size.height - panel.maxY, width: panel.width, height: panel.height))
+        }
+        addBalloon(context, CGRect(x: 240, y: 385, width: 140, height: 90), pageHeight: size.height)   // across the tiers
+        addBalloon(context, CGRect(x: 220, y: 600, width: 160, height: 100), pageHeight: size.height)  // across the columns
+        let image = try #require(context.makeImage())
+        let panels = PanelDetector.panels(in: image)
+        #expect(panels.count == 3)
+        guard panels.count == 3 else { return }
+        #expect(panels[0].minY < panels[1].minY)
+        #expect(panels[1].minX < panels[2].minX)
+    }
+
+    @Test func readingOrderPutsTiersFirstThenColumns() {
+        let rects = [
+            CGRect(x: 0.5, y: 0.5, width: 0.4, height: 0.4),
+            CGRect(x: 0.1, y: 0.05, width: 0.8, height: 0.4),
+            CGRect(x: 0.1, y: 0.5, width: 0.4, height: 0.4)
+        ]
+        let ltr = PanelDetector.readingOrder(rects, rightToLeft: false)
+        #expect(ltr.map(\.minY) == [0.05, 0.5, 0.5])
+        #expect(ltr[1].minX < ltr[2].minX)
+        let rtl = PanelDetector.readingOrder(rects, rightToLeft: true)
+        #expect(rtl[1].minX > rtl[2].minX)
+    }
 }

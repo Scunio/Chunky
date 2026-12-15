@@ -14,7 +14,7 @@ import Foundation
 /// panels: the reader then shows the whole page, which is the right fallback.
 enum PanelDetector {
     /// Working width: plenty to find gutters, fast enough to run on every page turn.
-    static let analysisWidth = 300
+    static let analysisWidth = 600
     /// A pixel this close to the background color is gutter.
     static let tolerance = 40
     /// A row/column is a gutter when at least this share of it is background (scans, noise
@@ -25,6 +25,10 @@ enum PanelDetector {
 
     /// Panels in reading order, as rects normalized to the page (origin top-left, 0…1).
     static func panels(in image: CGImage, rightToLeft: Bool = false) -> [CGRect] {
+        // Panels bordering the gutter on their sides first (balloons crossing the gutters don't
+        // matter); pages that give fewer than two that way fall back to cutting along clear lines.
+        let framed = PanelFrameDetector.panels(in: image, rightToLeft: rightToLeft)
+        if framed.count >= 2 { return framed }
         // Light pages: a pixel is gutter only if its *darkest* channel is light too, so a pale
         // yellow sky isn't mistaken for white paper. Dark pages: the lightest channel instead.
         guard var bitmap = GrayBitmap(image: image, width: analysisWidth, channel: .darkest) else { return [] }
@@ -46,6 +50,19 @@ enum PanelDetector {
         // One "panel" covering (almost) the whole page means no layout was found.
         if panels.count == 1, panels[0].width * panels[0].height > 0.8 { return [] }
         return panels
+    }
+
+    /// Tiers (rows of panels sharing vertical extent) top to bottom, each left to right (right to
+    /// left for a manga).
+    static func readingOrder(_ rects: [CGRect], rightToLeft: Bool) -> [CGRect] {
+        var tiers: [[CGRect]] = []
+        for rect in rects.sorted(by: { $0.minY < $1.minY }) {
+            let sharesTier: ([CGRect]) -> Bool = { tier in
+                tier.contains { min($0.maxY, rect.maxY) - max($0.minY, rect.minY) > 0.4 * min($0.height, rect.height) }
+            }
+            if let index = tiers.firstIndex(where: sharesTier) { tiers[index].append(rect) } else { tiers.append([rect]) }
+        }
+        return tiers.flatMap { $0.sorted { rightToLeft ? $0.minX > $1.minX : $0.minX < $1.minX } }
     }
 
     struct PixelRect: Equatable {
@@ -76,6 +93,8 @@ enum PanelDetector {
         let width: Int
         let height: Int
         let pixels: [UInt8]
+        /// Set by `floodGutter`: the background connected to the page edge.
+        private(set) var gutterMask: [Bool]?
 
         init?(image: CGImage, width targetWidth: Int, channel: Channel) {
             guard image.width > 0, image.height > 0 else { return nil }
@@ -110,6 +129,29 @@ enum PanelDetector {
         }
 
         func value(_ x: Int, _ y: Int) -> Int { Int(pixels[y * width + x]) }
+
+        func isGutter(_ x: Int, _ y: Int) -> Bool { gutterMask?[y * width + x] ?? false }
+
+        /// Marks the gutter: background pixels reachable from the page edge. The white inside a
+        /// balloon or a sky is background-colored too, but enclosed, so it is not gutter.
+        mutating func floodGutter(background: Int) {
+            var mask = [Bool](repeating: false, count: width * height)
+            var stack: [Int] = []
+            func isBackground(_ index: Int) -> Bool { abs(Int(pixels[index]) - background) <= PanelDetector.tolerance }
+            func seed(_ index: Int) {
+                if !mask[index], isBackground(index) { mask[index] = true; stack.append(index) }
+            }
+            for x in 0..<width { seed(x); seed((height - 1) * width + x) }
+            for y in 0..<height { seed(y * width); seed(y * width + width - 1) }
+            while let index = stack.popLast() {
+                let x = index % width, y = index / width
+                if x > 0 { seed(index - 1) }
+                if x < width - 1 { seed(index + 1) }
+                if y > 0 { seed(index - width) }
+                if y < height - 1 { seed(index + width) }
+            }
+            gutterMask = mask
+        }
 
         /// The most common tone along the page's outer edge: the gutter color.
         func borderColor() -> Int {
@@ -161,12 +203,12 @@ enum PanelDetector {
         }
 
         /// Splits along full-length gutters: into tiers (`horizontally`, cuts between rows) or
-        /// into side-by-side panels. A gutter must be at least 1% of the page thick, so a
+        /// into side-by-side panels. A gutter must be at least 0.4% of the page thick, so a
         /// single light row inside the art doesn't count.
         func split(_ rect: PixelRect, background: Int, horizontally: Bool) -> [PixelRect] {
             let start = horizontally ? rect.y : rect.x
             let end = start + (horizontally ? rect.height : rect.width)
-            let minimumGutter = max(2, (horizontally ? height : width) / 100)
+            let minimumGutter = max(2, (horizontally ? height : width) * 4 / 1000)
             var parts: [PixelRect] = []
             var segmentStart: Int?
             var gutterRun = 0
