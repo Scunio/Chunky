@@ -44,24 +44,26 @@ extension ReaderContentView {
 
     /// A submenu in the ⋯ menu, an icon menu in the iPad header.
     var readerModePicker: some View {
-        Picker(selection: readerMode) {
-            ForEach(ReaderMode.allCases) { mode in
-                Label(mode.label, systemImage: mode.systemImage).tag(mode)
-            }
+        Menu {
+            readerModeButtons
         } label: {
             Label("Modalità", systemImage: readerMode.wrappedValue.systemImage)
         }
-        .pickerStyle(.menu)
+    }
+
+    private var readerModeButtons: some View {
+        ReaderModeMenuButtons(
+            panelReading: panelReading,
+            overrides: readerOverrides,
+            current: { readerMode.wrappedValue },
+            select: { readerMode.wrappedValue = $0 }
+        )
     }
 
     var readerModeMenuButton: some View {
         Menu {
-            Picker("Modalità", selection: readerMode) {
-                ForEach(ReaderMode.allCases) { mode in
-                    Label(mode.label, systemImage: mode.systemImage).tag(mode)
-                }
-            }
-            .pickerStyle(.inline)
+            readerModeButtons
+            Divider()
             // As in the iPhone ⋯ menu: on iPad it was reachable only from the Info sheet.
             readerDirectionButton
         } label: {
@@ -126,6 +128,36 @@ struct EdgeTapHint: View {
             .frame(width: 34, height: 34)
             .background(Circle().fill(.ultraThinMaterial))
             .environment(\.colorScheme, isDarkChrome ? .dark : .light)
+    }
+}
+#endif
+
+/// Panel reading is for this reading session only. An object rather than `@State` so the mode menu
+/// can observe it (see `ReaderModeMenuButtons`).
+final class PanelReadingState: ObservableObject {
+    @Published var isEnabled = false
+}
+
+#if os(iOS)
+/// The mode entries of the reader's menus, the current one ticked. A menu keeps the items it was
+/// built with, so a `Picker` bound by the parent kept ticking "Pagine" after choosing "Vignette":
+/// choosing "Pagine" then did nothing and the reader stayed in panel mode, where there is no
+/// zoom. This view observes the state itself, so its entries (and the tick) follow it.
+struct ReaderModeMenuButtons: View {
+    @ObservedObject var panelReading: PanelReadingState
+    @ObservedObject var overrides: ComicReaderOverrides
+    let current: () -> ReaderMode
+    let select: (ReaderMode) -> Void
+
+    var body: some View {
+        let mode = current()
+        ForEach(ReaderMode.allCases) { entry in
+            Button {
+                select(entry)
+            } label: {
+                Label(entry.label, systemImage: mode == entry ? "checkmark" : entry.systemImage)
+            }
+        }
     }
 }
 #endif

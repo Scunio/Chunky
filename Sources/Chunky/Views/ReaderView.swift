@@ -337,7 +337,11 @@ struct ReaderContentView: View {
     @State var translationText = ""
     @State var isTranslationPresented = false
     /// "Lettura per vignette" (see `ReaderPanelView`): for this reading session only.
-    @State var isPanelReadingEnabled = false
+    @StateObject var panelReading = PanelReadingState()
+    var isPanelReadingEnabled: Bool {
+        get { panelReading.isEnabled }
+        nonmutating set { panelReading.isEnabled = newValue }
+    }
     /// The page under the finger while dragging the slider: shown in a bubble above it.
     @State var scrubPage: Int?
     /// Page thumbnails (see `ReaderThumbnails.swift`): the strip above the bottom bar, the grid.
