@@ -260,6 +260,7 @@ struct PersistenceController {
         let request = NSFetchRequest<NSFetchRequestResult>(entityName: "ComicEntity")
         request.resultType = .managedObjectResultType
         request.sortDescriptors = [ComicEntity.naturalTitleOrder]
+        request.fetchBatchSize = ComicEntity.libraryFetchBatchSize
         return request
     }
 

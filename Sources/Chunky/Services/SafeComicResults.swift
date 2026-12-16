@@ -15,7 +15,6 @@ final class SafeManagedObjectResults<Object: NSManagedObject>: ObservableObject 
     private var visibilityToken: NSObjectProtocol?
     private var refreshTask: Task<Void, Never>?
     private let request: NSFetchRequest<NSFetchRequestResult>
-    #if os(macOS)
     /// See `ProgressChangePolicy`.
     private let progressChangePolicy: ProgressChangePolicy
     private var progressRefreshWorkItem: DispatchWorkItem?
@@ -42,12 +41,6 @@ final class SafeManagedObjectResults<Object: NSManagedObject>: ObservableObject 
         self.progressChangePolicy = progressChangePolicy
         request.resultType = .managedObjectResultType
     }
-    #else
-    init(request: NSFetchRequest<NSFetchRequestResult>) {
-        self.request = request
-        request.resultType = .managedObjectResultType
-    }
-    #endif
 
     func start(in context: NSManagedObjectContext) {
         if self.context !== context {
@@ -63,7 +56,6 @@ final class SafeManagedObjectResults<Object: NSManagedObject>: ObservableObject 
                 // context, otherwise republished the whole library and re-rendered every view
                 // on it — rebuilding an open menu under the user's finger (flicker, lost taps).
                 guard Self.touchesEntity(notification, named: entityName) else { return }
-                #if os(macOS)
                 // Evaluated here, synchronously on the main queue (where the view context
                 // posts it): `changedValuesForCurrentEvent()` is only meaningful during the
                 // notification itself.
@@ -75,9 +67,6 @@ final class SafeManagedObjectResults<Object: NSManagedObject>: ObservableObject 
                         self?.scheduleRefresh()
                     }
                 }
-                #else
-                Task { @MainActor in self?.scheduleRefresh() }
-                #endif
             }
             // iCloud Drive appeared or went away: shared comics become (un)reachable here.
             visibilityToken = NotificationCenter.default.addObserver(
@@ -94,10 +83,8 @@ final class SafeManagedObjectResults<Object: NSManagedObject>: ObservableObject 
     func stop() {
         refreshTask?.cancel()
         refreshTask = nil
-        #if os(macOS)
         progressRefreshWorkItem?.cancel()
         progressRefreshWorkItem = nil
-        #endif
         if let notificationToken {
             NotificationCenter.default.removeObserver(notificationToken)
             self.notificationToken = nil
@@ -113,7 +100,6 @@ final class SafeManagedObjectResults<Object: NSManagedObject>: ObservableObject 
         refresh()
     }
 
-    #if os(macOS)
     private nonisolated static func isProgressOnlyChange(_ notification: Notification) -> Bool {
         let info = notification.userInfo ?? [:]
         for key in [NSInsertedObjectsKey, NSDeletedObjectsKey, NSRefreshedObjectsKey, NSInvalidatedObjectsKey] {
@@ -142,7 +128,6 @@ final class SafeManagedObjectResults<Object: NSManagedObject>: ObservableObject 
             DispatchQueue.main.asyncAfter(deadline: .now() + Self.progressRefreshDelay, execute: work)
         }
     }
-    #endif
 
     /// Whether a context change involves objects of `entityName` (or invalidates everything).
     nonisolated static func touchesEntity(_ notification: Notification, named entityName: String?) -> Bool {
@@ -157,10 +142,8 @@ final class SafeManagedObjectResults<Object: NSManagedObject>: ObservableObject 
     }
 
     private func scheduleRefresh() {
-        #if os(macOS)
         progressRefreshWorkItem?.cancel()
         progressRefreshWorkItem = nil
-        #endif
         refreshTask?.cancel()
         refreshTask = Task { @MainActor [weak self] in
             await Task.yield()
@@ -205,16 +188,16 @@ extension SafeManagedObjectResults where Object == ComicEntity {
     convenience init() {
         let request = NSFetchRequest<NSFetchRequestResult>(entityName: "ComicEntity")
         request.sortDescriptors = [ComicEntity.naturalTitleOrder]
+        request.fetchBatchSize = ComicEntity.libraryFetchBatchSize
         self.init(request: request)
     }
 
-    #if os(macOS)
     convenience init(progressChangePolicy: ProgressChangePolicy) {
         let request = NSFetchRequest<NSFetchRequestResult>(entityName: "ComicEntity")
         request.sortDescriptors = [ComicEntity.naturalTitleOrder]
+        request.fetchBatchSize = ComicEntity.libraryFetchBatchSize
         self.init(request: request, progressChangePolicy: progressChangePolicy)
     }
-    #endif
 
     var comics: [ComicEntity] { items }
 }

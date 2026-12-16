@@ -300,6 +300,12 @@ extension ComicEntity {
 }
 
 extension ComicEntity {
+    /// Rows the library fetch loads at a time. Without it, ordering by title makes SQLite carry
+    /// every whole row — including the inline cover, tens of KB each — through a temporary file:
+    /// measured, 300 comics wrote ~15 MB to disk on every fetch, which on iOS ran for every page
+    /// turn. With batches the rows are only read.
+    static let libraryFetchBatchSize = 50
+
     /// Title order the way a person counts: "Chapter 4", "Chapter 5", … "Chapter 40". A plain
     /// sort on the string put 40 right after 4, and the reader opened it as the next comic.
     static var naturalTitleOrder: NSSortDescriptor {
