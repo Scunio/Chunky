@@ -18,6 +18,7 @@ struct LibraryHeaderCard: View {
     /// Whether the card has anything to show: a comic in progress, or the streak.
     static func isVisible(for comics: [ComicEntity], styleRaw: String) -> Bool {
         let style = LibraryHeaderCardStyle(rawValue: styleRaw) ?? .classic
+        guard style != .hidden else { return false }
         return style.worksWithoutComicInProgress || ContinueReadingCard.featured(in: comics) != nil
     }
 
@@ -57,6 +58,8 @@ struct LibraryHeaderCard: View {
             if let featured { CompactReadingCard(comic: featured) { onOpen(featured) } }
         case .classic:
             if let featured { classic(featured) }
+        case .hidden:
+            EmptyView()
         }
     }
 

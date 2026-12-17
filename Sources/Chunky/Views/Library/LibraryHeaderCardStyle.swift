@@ -13,6 +13,8 @@ enum LibraryHeaderCardStyle: String, CaseIterable, Identifiable {
     case streak
     /// One line: title, progress, play.
     case compact
+    /// No card: the grid starts right at the top.
+    case hidden
 
     static let storageKey = "libraryHeaderCardStyle"
 
@@ -25,6 +27,7 @@ enum LibraryHeaderCardStyle: String, CaseIterable, Identifiable {
         case .inProgress: "In corso"
         case .streak: "Serie di giorni"
         case .compact: "Compatta"
+        case .hidden: "Nessuna"
         }
     }
 
@@ -35,6 +38,7 @@ enum LibraryHeaderCardStyle: String, CaseIterable, Identifiable {
         case .inProgress: "rectangle.stack"
         case .streak: "flame"
         case .compact: "minus.rectangle"
+        case .hidden: "eye.slash"
         }
     }
 
