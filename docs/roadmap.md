@@ -1,6 +1,6 @@
 # Roadmap
 
-## Ora: release 1.0.22 su App Store, per tutti (la 1.0.21 è in revisione)
+## Ora: release iOS 1.0.23 su App Store, per tutti (la 1.0.22 iOS è in vendita)
 
 Tutto ciò che c'è oggi è gratuito. Prima dell'invio: CI verde sull'ultimo commit, Scripts/check-local.sh
 verde (test UI iPhone e iPad compresi), build caricata e provata su TestFlight, testi e screenshot dello
