@@ -22,7 +22,10 @@ struct ComicGridItemView: View {
             if showsTitle {
                 Text(comic.title ?? AppLocalization.localizedString("Senza titolo", comment: "Untitled comic fallback"))
                     .font(.caption.bold())
-                    .lineLimit(2)
+                    // Two lines reserved for every title: a title that wraps (a date in
+                    // brackets, say) used to take space from its own cover, which came out
+                    // smaller than its neighbours' — same fix as the tvOS cell's ghost text.
+                    .lineLimit(2, reservesSpace: true)
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
         }
