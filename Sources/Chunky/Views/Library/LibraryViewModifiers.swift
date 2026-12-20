@@ -60,3 +60,19 @@ struct OpenReaderRestoration: ViewModifier {
     }
 }
 #endif
+
+#if os(iOS)
+/// What the library's animations need from above: the namespace the covers zoom into the
+/// reader through, and the haptic on delete. A modifier of its own to keep `body`'s chain
+/// short enough for the compiler to type-check.
+struct LibraryIOSAnimationSupport: ViewModifier {
+    let zoomNamespace: Namespace.ID
+    let deleteFeedbackTick: Int
+
+    func body(content: Content) -> some View {
+        content
+            .environment(\.readerZoomNamespace, zoomNamespace)
+            .sensoryFeedback(.success, trigger: deleteFeedbackTick)
+    }
+}
+#endif

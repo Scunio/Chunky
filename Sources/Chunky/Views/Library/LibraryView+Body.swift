@@ -12,7 +12,10 @@ extension LibraryView {
         let filtered = filteredComics
         return titledContent(filtered: filtered)
             #if os(iOS)
-            .environment(\.readerZoomNamespace, rootReaderZoom ?? localReaderZoom)
+            .modifier(LibraryIOSAnimationSupport(
+                zoomNamespace: rootReaderZoom ?? localReaderZoom,
+                deleteFeedbackTick: deleteFeedbackTick
+            ))
             #endif
             .onAppear {
                 safeComicResults.start(in: context)
@@ -22,9 +25,6 @@ extension LibraryView {
                 safeComicResults.stop()
                 accountResults.stop()
             }
-            #if os(iOS)
-            .sensoryFeedback(.success, trigger: deleteFeedbackTick)
-            #endif
             #if os(tvOS)
             .navigationTitle("")
             .toolbar(.hidden, for: .navigationBar)
