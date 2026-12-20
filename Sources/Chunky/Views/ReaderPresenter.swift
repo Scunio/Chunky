@@ -13,6 +13,11 @@ final class ReaderPresenter {
     var comic: ComicEntity?
     /// What "Continuare con:" walks through: the library as shown when the comic was opened.
     var libraryComics: [ComicEntity] = []
+    /// True only when the comic was opened by tapping its own cover in the grid: that is the
+    /// only case where the cover is on screen to zoom out of. Reopening the last comic at
+    /// launch, or opening from a card, has no such cover (or not yet in place): the zoom would
+    /// start from the middle of the screen and slide to the cover.
+    var zoomsFromCover = false
 }
 
 private struct RootReaderPresenterKey: EnvironmentKey {
@@ -72,7 +77,7 @@ struct ReaderPresentation: ViewModifier {
             .environment(\.readerZoomNamespace, readerZoom)
             .fullScreenCover(item: $presenter.comic) { comic in
                 ReaderView(comic: comic, libraryComics: presenter.libraryComics)
-                    .readerZoomDestination(id: comic.objectID, in: readerZoom)
+                    .readerZoomDestination(id: comic.objectID, in: presenter.zoomsFromCover ? readerZoom : nil)
             }
     }
 }

@@ -102,7 +102,7 @@ extension LibraryView {
         let targets = filtered.filter { selectedIDs.contains($0.objectID) }
         guard !targets.isEmpty else { return false }
         // One reader window per comic: cap it so Return after ⌘A can't open dozens at once.
-        targets.prefix(5).forEach(openComic)
+        targets.prefix(5).forEach { openComic($0) }
         return true
     }
 

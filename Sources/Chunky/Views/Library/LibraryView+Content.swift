@@ -38,7 +38,7 @@ extension LibraryView {
             } else if isReadingList {
                 // A reading list, not a grid: next issues, by last read, left halfway.
                 #if !os(tvOS)
-                ReadingListView(comics: Array(comics), open: openComic)
+                ReadingListView(comics: Array(comics), open: { openComic($0) })
                 #endif
             } else {
                 #if os(macOS)
@@ -46,7 +46,7 @@ extension LibraryView {
                     LibraryTableView(
                         comics: filtered,
                         pendingRelativePaths: downloadTracker.pendingRelativePaths,
-                        onSelect: openComic,
+                        onSelect: { openComic($0) },
                         onDelete: { comicToDelete = $0 },
                         onShowInfo: { infoComic = $0 },
                         onToggleProtection: { requestProtectionToggle(for: $0) },
@@ -106,7 +106,6 @@ extension LibraryView {
                 }
             }
         }
-        .animation(Self.layoutAnimation, value: filtered.isEmpty)
         .environment(\.libraryShowsTitles, coverSize.showsTitles)
     }
 
