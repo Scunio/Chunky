@@ -25,6 +25,10 @@ extension LibraryView {
                     description: Text("Scrivi un titolo o il nome di una serie.")
                 )
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
+            } else if !safeComicResults.hasLoaded && safeComicResults.error == nil {
+                // First fetch still running: not "empty" yet, so no flash of the empty state.
+                Color.clear
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
             } else if comics.isEmpty && !viewModel.isImporting {
                 emptyState
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -89,7 +93,8 @@ extension LibraryView {
             }
         }
         // Empty state, no results and the grid cross-fade instead of swapping in one frame.
-        .animation(Self.layoutAnimation, value: comics.isEmpty)
+        .animation(SafeComicResults.firstLoadAnimation, value: safeComicResults.hasLoaded)
+        .animation(SafeComicResults.firstLoadAnimation, value: comics.isEmpty)
         .animation(Self.layoutAnimation, value: filtered.isEmpty)
         .environment(\.libraryShowsTitles, coverSize.showsTitles)
     }
