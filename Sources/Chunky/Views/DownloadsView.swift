@@ -53,10 +53,13 @@ struct DownloadsView: View {
                     description: Text("I fumetti che scarichi da un account remoto compaiono qui.")
                 )
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .transition(.opacity)
             } else {
                 activeList
+                    .transition(.opacity)
             }
         }
+        .animation(SafeComicResults.changeAnimation, value: downloadManager.activeDownloads.isEmpty)
     }
 
     @ViewBuilder
@@ -81,6 +84,8 @@ struct DownloadsView: View {
         }
         .listStyle(.plain)
         .tvOSListFocusFix()
+        // A download finishing or being cancelled slides its row out instead of snapping.
+        .animation(SafeComicResults.changeAnimation, value: downloadManager.activeDownloads.map(\.id))
 
         Button(action: { downloadManager.stopAll() }) {
             Text("Interrompi tutti i download")

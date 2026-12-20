@@ -61,10 +61,13 @@ struct ComicCoverView: View {
             // Solo opacità, niente `.saturation`: desaturare costa un passaggio offscreen
             // per cella a ogni frame su macOS, l'opacità da sola comunica già "finito".
             .opacity(comic.isFinished ? 0.55 : 1)
-            .overlay(progressBar, alignment: .bottom)
-            .overlay(finishedBadge, alignment: .topTrailing)
-            .overlay(favoriteBadge, alignment: .topLeading)
-            .overlay(pendingDownloadBadge, alignment: .bottomTrailing)
+            // The badges spring in and out (star, checkmark) and the reading bar grows to its
+            // new value, instead of the cover changing between one frame and the next.
+            .overlay(progressBar.animation(Self.badgeAnimation, value: comic.readingProgress), alignment: .bottom)
+            .overlay(finishedBadge.animation(Self.badgeAnimation, value: comic.isFinished), alignment: .topTrailing)
+            .overlay(favoriteBadge.animation(Self.badgeAnimation, value: comic.isFavorite), alignment: .topLeading)
+            .overlay(pendingDownloadBadge.animation(Self.badgeAnimation, value: isPendingDownload), alignment: .bottomTrailing)
+            .animation(Self.badgeAnimation, value: comic.isFinished)
     }
 
     @ViewBuilder
@@ -95,6 +98,11 @@ struct ComicCoverView: View {
         }
     }
 
+    /// Springy, but quiet with "Reduce Motion".
+    private static var badgeAnimation: Animation? {
+        SafeComicResults.isReduceMotionOn ? .easeInOut(duration: 0.2) : .spring(response: 0.35, dampingFraction: 0.6)
+    }
+
     private func badge(systemImage: String, foreground: Color, background: Color) -> some View {
         Image(systemName: systemImage)
             .foregroundColor(foreground)
@@ -102,6 +110,7 @@ struct ComicCoverView: View {
             .background(background)
             .clipShape(Circle())
             .padding(6)
+            .transition(.scale(scale: 0.3).combined(with: .opacity))
     }
 
     @ViewBuilder

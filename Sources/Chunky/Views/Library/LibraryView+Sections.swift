@@ -169,6 +169,17 @@ extension LibraryView {
                 #endif
             }
         )
+        .transition(Self.cellTransition)
+    }
+
+    /// A cover leaving or arriving: shrinks and fades. tvOS only fades — a scale there fights
+    /// the focus engine's own scaling of the focused card.
+    static var cellTransition: AnyTransition {
+        #if os(tvOS)
+        .opacity
+        #else
+        .scale(scale: 0.8).combined(with: .opacity)
+        #endif
     }
 
     // MARK: - Group style

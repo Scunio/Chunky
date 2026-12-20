@@ -6,9 +6,15 @@ import SwiftUI
 struct RemoteDownloadControl: View {
     @ObservedObject var comic: ComicEntity
     @ObservedObject private var downloads = DownloadManager.shared
+    /// Briefly true when the download that was running here has just finished.
+    @State private var showsDoneTick = false
 
     var body: some View {
         Group {
+            if showsDoneTick {
+                downloadBadge(image: "checkmark.circle.fill")
+                    .transition(.scale(scale: 0.3).combined(with: .opacity))
+            }
             if comic.isRemotePlaceholder, let key = comic.sourceRelativePath {
                 if let item = downloads.item(forKey: key) {
                     LiveDownloadProgress(item: item)
@@ -32,6 +38,27 @@ struct RemoteDownloadControl: View {
                     .accessibilityLabel("Scarica da iCloud senza aprire")
                 }
             }
+        }
+        .animation(SafeComicResults.changeAnimation, value: comic.isRemotePlaceholder)
+        .animation(SafeComicResults.changeAnimation, value: isDownloading)
+        .animation(SafeComicResults.changeAnimation, value: showsDoneTick)
+        // Remote comic: the placeholder turns into the real file once the download is over.
+        .onChange(of: comic.isRemotePlaceholder) { wasPlaceholder, isPlaceholder in
+            if wasPlaceholder, !isPlaceholder { flashDoneTick() }
+        }
+    }
+
+    private var isDownloading: Bool {
+        if let key = comic.sourceRelativePath, downloads.item(forKey: key) != nil { return true }
+        if let url = cloudURL, downloads.item(forKey: url.path) != nil { return true }
+        return false
+    }
+
+    private func flashDoneTick() {
+        showsDoneTick = true
+        Task { @MainActor in
+            try? await Task.sleep(nanoseconds: 1_200_000_000)
+            showsDoneTick = false
         }
     }
 
@@ -77,6 +104,8 @@ struct LiveDownloadProgress: View {
         .background(Color.black.opacity(0.6))
         .clipShape(Circle())
         .padding(6)
+        .animation(.linear(duration: 0.25), value: item.fractionCompleted)
+        .transition(.scale(scale: 0.3).combined(with: .opacity))
         .accessibilityLabel("Download in corso")
     }
 }

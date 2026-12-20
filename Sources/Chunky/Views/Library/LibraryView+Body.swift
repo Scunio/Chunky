@@ -11,6 +11,9 @@ extension LibraryView {
         // `existingGroupNames`) li ricalcolava da sé a ogni accesso.
         let filtered = filteredComics
         return titledContent(filtered: filtered)
+            #if os(iOS)
+            .environment(\.readerZoomNamespace, rootReaderZoom ?? localReaderZoom)
+            #endif
             .onAppear {
                 safeComicResults.start(in: context)
                 accountResults.start(in: context)
@@ -19,6 +22,9 @@ extension LibraryView {
                 safeComicResults.stop()
                 accountResults.stop()
             }
+            #if os(iOS)
+            .sensoryFeedback(.success, trigger: deleteFeedbackTick)
+            #endif
             #if os(tvOS)
             .navigationTitle("")
             .toolbar(.hidden, for: .navigationBar)
@@ -137,6 +143,7 @@ extension LibraryView {
             .fullScreenCover(item: Binding(get: { rootReader == nil ? localReader.comic : nil },
                                            set: { localReader.comic = $0 })) { comic in
                 ReaderView(comic: comic, libraryComics: localReader.libraryComics)
+                    .readerZoomDestination(id: comic.objectID, in: rootReaderZoom ?? localReaderZoom)
             }
             #elseif os(tvOS)
             .navigationDestination(item: $detailComic) { comic in

@@ -26,15 +26,53 @@ extension EnvironmentValues {
     }
 }
 
+private struct ReaderZoomNamespaceKey: EnvironmentKey {
+    static let defaultValue: Namespace.ID? = nil
+}
+
+extension EnvironmentValues {
+    /// Shared by the covers (source) and the reader (destination) so the cover grows into the
+    /// reader and shrinks back into its place on close.
+    var readerZoomNamespace: Namespace.ID? {
+        get { self[ReaderZoomNamespaceKey.self] }
+        set { self[ReaderZoomNamespaceKey.self] = newValue }
+    }
+}
+
+extension View {
+    /// Marks a cover as where the reader opens from. iOS 18 and later; earlier it's a plain cover.
+    @ViewBuilder
+    func readerZoomSource<ID: Hashable>(id: ID, in namespace: Namespace.ID?) -> some View {
+        if #available(iOS 18.0, *), let namespace {
+            matchedTransitionSource(id: id, in: namespace)
+        } else {
+            self
+        }
+    }
+
+    /// The reader grows out of the cover marked with the same id (iOS 18 and later).
+    @ViewBuilder
+    func readerZoomDestination<ID: Hashable>(id: ID, in namespace: Namespace.ID?) -> some View {
+        if #available(iOS 18.0, *), let namespace {
+            navigationTransition(.zoom(sourceID: id, in: namespace))
+        } else {
+            self
+        }
+    }
+}
+
 /// Presents the reader of a `ReaderPresenter` full screen.
 struct ReaderPresentation: ViewModifier {
     @Bindable var presenter: ReaderPresenter
+    @Namespace private var readerZoom
 
     func body(content: Content) -> some View {
         content
             .environment(\.rootReaderPresenter, presenter)
+            .environment(\.readerZoomNamespace, readerZoom)
             .fullScreenCover(item: $presenter.comic) { comic in
                 ReaderView(comic: comic, libraryComics: presenter.libraryComics)
+                    .readerZoomDestination(id: comic.objectID, in: readerZoom)
             }
     }
 }

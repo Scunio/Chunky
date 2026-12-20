@@ -17,7 +17,28 @@ extension LibraryView {
         #endif
     }
 
+    /// Everything that swaps the whole set of covers at once (source, filter, view mode):
+    /// the grid is replaced with a cross-fade instead of a hard cut. A new identity also
+    /// brings the new grid back to the top.
+    var gridIdentityKey: String {
+        "\(effectiveSelection)|\(String(describing: statusFilter))|\(isDownloadedOnly)|\(displayMode)|\(groupStyleRaw)"
+    }
+
     func libraryGrid(filtered: [ComicEntity]) -> some View {
+        ZStack {
+            libraryGridContent(filtered: filtered)
+                .id(gridIdentityKey)
+                .transition(.opacity)
+        }
+        .animation(Self.layoutAnimation, value: gridIdentityKey)
+    }
+
+    @ViewBuilder
+    private func libraryGridContent(filtered: [ComicEntity]) -> some View {
+        libraryGridBody(filtered: filtered)
+    }
+
+    private func libraryGridBody(filtered: [ComicEntity]) -> some View {
         // Raggruppamento e nomi dei gruppi una sola volta per valutazione: prima erano
         // computed ricalcolati a ogni accesso, e ogni cella pagava l'ordinamento
         // dell'intera libreria alla propria creazione (anche quelle materializzate
@@ -61,6 +82,7 @@ extension LibraryView {
                         onShowAll: { iOSSourceSelection = .reading }
                     )
                     .padding(.horizontal, gridHorizontalPadding)
+                    .transition(Self.bannerTransition)
                 }
                 // What came in during the last week, in its own row (it used to be a "Novità"
                 // popover behind an envelope icon). Not when it would just repeat the whole
@@ -68,6 +90,7 @@ extension LibraryView {
                 if effectiveSelection == .all, searchText.isEmpty, !isEditing,
                    !recentComics.isEmpty, recentComics.count < filtered.count {
                     recentRow(names: names)
+                        .transition(Self.bannerTransition)
                 }
                 #endif
                 switch displayMode {
@@ -92,6 +115,12 @@ extension LibraryView {
                 }
             }
             .padding(.vertical)
+            // Edit mode, the top card going away (or changing) and "Nascondi" on the recent row
+            // all add or remove a block above the grid: animated, the covers slide to their
+            // new place instead of jumping.
+            .animation(Self.layoutAnimation, value: isEditing)
+            .animation(Self.layoutAnimation, value: headerCardStyleRaw)
+            .animation(Self.layoutAnimation, value: newTrayClearedAtTimestamp)
             #if os(tvOS)
             // Extra top/bottom padding on the scroll container so `.card`'s focus-scale
             // doesn't get clipped at the very top/bottom of the grid — same idiom Apple's own
@@ -112,6 +141,14 @@ extension LibraryView {
         #endif
         #endif
     }
+
+    /// A block (top card, recent row) appearing above the grid.
+    static var bannerTransition: AnyTransition {
+        .opacity.combined(with: .scale(scale: 0.96, anchor: .top))
+    }
+
+    /// For layout changes that are not a comic coming or going.
+    static var layoutAnimation: Animation? { SafeComicResults.changeAnimation }
 
     #if os(macOS)
     /// Griglia macOS come unico `LazyVGrid` con `Section` (gli header occupano tutta la
@@ -157,6 +194,7 @@ extension LibraryView {
             }
             .padding(.horizontal, gridHorizontalPadding)
             .padding(.vertical)
+            .animation(Self.layoutAnimation, value: isEditing)
         }
         // Click on empty space (between or below the covers): deselect, like the Finder.
         // A background, so the covers' own gestures win wherever there is one.

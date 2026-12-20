@@ -18,6 +18,9 @@ private extension View {
 
 struct ComicCell: View {
     let comic: ComicEntity
+    #if os(iOS)
+    @Environment(\.readerZoomNamespace) private var zoomNamespace
+    #endif
     let isEditing: Bool
     let isSelected: Bool
     let existingGroupNames: [String]
@@ -107,6 +110,9 @@ struct ComicCell: View {
         #else
         Button(action: onSelect) {
             ComicGridItemView(comic: comic, showsPendingDownloadBadge: false, isPendingDownload: isPendingDownload)
+                #if os(iOS)
+                .readerZoomSource(id: comic.objectID, in: zoomNamespace)
+                #endif
                 .overlay(selectionBadge, alignment: .topLeading)
                 .contentShape(Rectangle())
                 .contextMenu { cellMenu }
@@ -293,6 +299,8 @@ struct ComicCell: View {
                 .foregroundColor(isSelected ? .accentColor : .white)
                 .background(Circle().fill(isSelected ? Color.white : Color.black.opacity(0.4)))
                 .padding(6)
+                .transition(.scale(scale: 0.5).combined(with: .opacity))
+                .animation(.snappy(duration: 0.2), value: isSelected)
         }
     }
 }

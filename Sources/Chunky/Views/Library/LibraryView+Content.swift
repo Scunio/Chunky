@@ -88,6 +88,9 @@ extension LibraryView {
                 #endif
             }
         }
+        // Empty state, no results and the grid cross-fade instead of swapping in one frame.
+        .animation(Self.layoutAnimation, value: comics.isEmpty)
+        .animation(Self.layoutAnimation, value: filtered.isEmpty)
         .environment(\.libraryShowsTitles, coverSize.showsTitles)
     }
 
@@ -157,7 +160,14 @@ extension LibraryView {
 
     var emptyState: some View {
         ContentUnavailableView {
-            Label("La tua libreria è vuota", systemImage: "books.vertical")
+            Label {
+                Text("La tua libreria è vuota")
+            } icon: {
+                // A little hop when the screen appears: it's the first thing a new user sees.
+                Image(systemName: "books.vertical")
+                    .symbolEffect(.bounce, options: .nonRepeating, value: emptyStateBounce)
+            }
+            .onAppear { emptyStateBounce += 1 }
         } description: {
             #if os(tvOS)
             Text("Se hai già una libreria su iPhone o Mac con lo stesso Apple ID, comparirà qui automaticamente. Altrimenti apri \"Account\" per caricare fumetti da un browser sulla stessa rete.")

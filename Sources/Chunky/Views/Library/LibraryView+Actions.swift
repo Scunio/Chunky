@@ -122,6 +122,7 @@ extension LibraryView {
         if let comicToDelete {
             selectedIDs.remove(comicToDelete.objectID)
             viewModel.delete(comicToDelete, from: context)
+            deleteFeedbackTick += 1
         }
         cancelDeleteComic()
     }
@@ -136,10 +137,15 @@ extension LibraryView {
     }
 
     func performDeleteSelected() {
-        for comic in filteredComics where selectedIDs.contains(comic.objectID) {
-            viewModel.delete(comic, from: context)
+        // One animation for the whole batch: the covers leave together and the grid closes
+        // up once, not once per comic.
+        withAnimation(SafeComicResults.changeAnimation) {
+            for comic in filteredComics where selectedIDs.contains(comic.objectID) {
+                viewModel.delete(comic, from: context)
+            }
+            selectedIDs.removeAll()
+            isEditing = false
         }
-        selectedIDs.removeAll()
-        isEditing = false
+        deleteFeedbackTick += 1
     }
 }

@@ -44,6 +44,8 @@ struct LibraryView: View {
     /// layout change; a library with no root presenter (inside a sheet) presents its own.
     @Environment(\.rootReaderPresenter) var rootReader
     @State var localReader = ReaderPresenter()
+    @Namespace var localReaderZoom
+    @Environment(\.readerZoomNamespace) var rootReaderZoom
     var reader: ReaderPresenter { rootReader ?? localReader }
     var selectedComic: ComicEntity? {
         get { reader.comic }
@@ -104,6 +106,10 @@ struct LibraryView: View {
     /// toolbar, pointing at nothing, whichever cover had been long-pressed.
     @State var isDeleteAnchoredToCell = false
     @State var isConfirmingBulkDelete = false
+    /// Bumped on every delete: drives the haptic.
+    @State var deleteFeedbackTick = 0
+    /// Bumped when the empty state appears: the icon hops once.
+    @State var emptyStateBounce = 0
     /// Groups the user toggled: collapsed in the grid style, *expanded* in the stack style
     /// (see `isGroupCollapsed`).
     @State var collapsedGroups: Set<String> = []

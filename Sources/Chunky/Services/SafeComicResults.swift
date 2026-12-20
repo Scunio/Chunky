@@ -1,6 +1,12 @@
 import CoreData
 import Combine
 import Foundation
+import SwiftUI
+#if canImport(UIKit)
+import UIKit
+#elseif canImport(AppKit)
+import AppKit
+#endif
 
 /// Live main-context results fetched inside an Objective-C exception boundary.
 /// SwiftUI's `@FetchRequest` uses an `NSFetchedResultsController` that cannot catch
@@ -175,10 +181,45 @@ final class SafeManagedObjectResults<Object: NSManagedObject>: ObservableObject 
         error = nil
         // Every comic list goes through here: shared iCloud comics that can't be opened on this
         // device (no iCloud Drive) are left out of all of them alike (see `LibraryVisibility`).
-        items = objects.filter { object in
+        let visible = objects.filter { object in
             guard let comic = object as? ComicEntity else { return true }
             return LibraryVisibility.isVisible(comic)
         }
+        // A handful of rows leaving or arriving (a delete, one import, a sync) is animated:
+        // the cover shrinks away and the grid closes the gap instead of jumping. Not the first
+        // load, a bulk import or a rebuild — animating hundreds of cells would only stutter.
+        if Self.shouldAnimateChange(from: items, to: visible) {
+            withAnimation(Self.changeAnimation) { items = visible }
+        } else {
+            items = visible
+        }
+    }
+
+    /// Most rows that may come or go in one refresh and still be animated.
+    nonisolated static var animatedChangeLimit: Int { 40 }
+
+    /// `nil` (no animation) when the user asked for reduced motion: the transition then
+    /// degrades to an instant change.
+    static var changeAnimation: Animation? {
+        isReduceMotionEnabled ? .easeInOut(duration: 0.2) : .snappy(duration: 0.35)
+    }
+
+    nonisolated static func shouldAnimateChange(from old: [Object], to new: [Object]) -> Bool {
+        guard !old.isEmpty, old.count != new.count || old.map(\.objectID) != new.map(\.objectID) else { return false }
+        let oldIDs = Set(old.map(\.objectID))
+        let newIDs = Set(new.map(\.objectID))
+        let changed = oldIDs.symmetricDifference(newIDs).count
+        return changed > 0 && changed <= animatedChangeLimit
+    }
+
+    static var isReduceMotionOn: Bool { isReduceMotionEnabled }
+
+    private static var isReduceMotionEnabled: Bool {
+        #if canImport(UIKit)
+        UIAccessibility.isReduceMotionEnabled
+        #else
+        NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
+        #endif
     }
 }
 
