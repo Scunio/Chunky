@@ -93,8 +93,19 @@ extension LibraryView {
             }
         }
         // Empty state, no results and the grid cross-fade instead of swapping in one frame.
-        .animation(SafeComicResults.firstLoadAnimation, value: safeComicResults.hasLoaded)
-        .animation(SafeComicResults.firstLoadAnimation, value: comics.isEmpty)
+        // At launch the content is laid out while still invisible and only then faded in, in
+        // a transaction of its own that changes nothing but this opacity: animating the layout
+        // itself made the covers slide sideways and settle.
+        .opacity(isContentVisible ? 1 : 0)
+        .onAppear { isContentVisible = safeComicResults.hasLoaded }
+        .onChange(of: safeComicResults.hasLoaded) { _, loaded in
+            guard loaded else { return }
+            DispatchQueue.main.async {
+                withAnimation(.easeInOut(duration: SafeComicResults.isReduceMotionOn ? 0.15 : 0.45)) {
+                    isContentVisible = true
+                }
+            }
+        }
         .animation(Self.layoutAnimation, value: filtered.isEmpty)
         .environment(\.libraryShowsTitles, coverSize.showsTitles)
     }

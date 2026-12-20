@@ -110,6 +110,8 @@ struct LibraryView: View {
     @State var deleteFeedbackTick = 0
     /// Bumped when the empty state appears: the icon hops once.
     @State var emptyStateBounce = 0
+    /// False until the first fetch is done and laid out; the content then fades in.
+    @State var isContentVisible = false
     /// Groups the user toggled: collapsed in the grid style, *expanded* in the stack style
     /// (see `isGroupCollapsed`).
     @State var collapsedGroups: Set<String> = []

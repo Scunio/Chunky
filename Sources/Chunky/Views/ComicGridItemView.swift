@@ -53,9 +53,13 @@ struct ComicCoverView: View {
         // LazyVGrid a ZStack sometimes fails to correctly resize/position children
         // added via "if" (observed empirically — the same progress bar
         // showed up in the horizontal "New" tray but not in the grid below it).
-        coverImage
-            .aspectRatio(2/3, contentMode: .fill)
+        // A fixed 2:3 box with the image filling it from an overlay: the size no longer depends
+        // on the image's own proportions (or on the title below), so the cell is laid out
+        // once, identically, whether the cover has loaded yet or not.
+        Color.clear
+            .aspectRatio(2/3, contentMode: .fit)
             .frame(maxWidth: .infinity)
+            .overlay { coverImage.scaledToFill() }
             // Un solo clip invece di `.clipped()` + `.cornerRadius`: due ritagli
             // sovrapposti costano due passaggi per cella a ogni frame di scroll su macOS.
             .clipShape(RoundedRectangle(cornerRadius: 8))

@@ -190,25 +190,28 @@ final class SafeManagedObjectResults<Object: NSManagedObject>: ObservableObject 
         // A handful of rows leaving or arriving (a delete, one import, a sync) is animated:
         // the cover shrinks away and the grid closes the gap instead of jumping. Not the first
         // load, a bulk import or a rebuild — animating hundreds of cells would only stutter.
-        if items.isEmpty, !visible.isEmpty {
-            // The library filling in when the app opens: one slow fade of the whole grid,
-            // not the covers popping in all at once.
-            withAnimation(Self.firstLoadAnimation) {
-                items = visible
-                hasLoaded = true
-            }
-        } else if Self.shouldAnimateChange(from: items, to: visible) {
+        // Never in the first moments after launch: the library fills in batches (iCloud, the
+        // rebuild scan) and animating each batch made the covers slide sideways and settle.
+        // What the user sees at launch is a single fade of the whole content (see `LibraryView`).
+        if hasSettled, Self.shouldAnimateChange(from: items, to: visible) {
             withAnimation(Self.changeAnimation) { items = visible }
-            hasLoaded = true
         } else {
             items = visible
+        }
+        if !hasLoaded {
             hasLoaded = true
+            loadedAt = Date()
         }
     }
 
-    /// The grid appearing for the first time.
-    static var firstLoadAnimation: Animation {
-        isReduceMotionEnabled ? .easeInOut(duration: 0.2) : .easeInOut(duration: 0.6)
+    private var loadedAt: Date?
+
+    /// How long after the first fetch changes stop being treated as part of the launch.
+    private nonisolated static var settleDelay: TimeInterval { 6 }
+
+    private var hasSettled: Bool {
+        guard let loadedAt else { return false }
+        return Date().timeIntervalSince(loadedAt) > Self.settleDelay
     }
 
     /// Most rows that may come or go in one refresh and still be animated.
