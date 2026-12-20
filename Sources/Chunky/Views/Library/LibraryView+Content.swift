@@ -151,26 +151,7 @@ extension LibraryView {
     /// theme with dark text, the spinner and label ended up black on black and all that was left
     /// was an empty rectangle with nothing written inside it.
     var importingOverlay: some View {
-        Group {
-            if viewModel.isImporting {
-                HStack(spacing: 12) {
-                    ProgressView()
-                        .progressViewStyle(.circular)
-                        .tint(.white)
-                    Text(viewModel.importStatus ?? "Importazione…")
-                        .font(.callout)
-                        .foregroundColor(.white)
-                }
-                .padding(.horizontal, 20)
-                .padding(.vertical, 14)
-                .background(Color(white: 0.15).opacity(0.92))
-                .cornerRadius(12)
-                .shadow(radius: 8)
-                .accessibilityElement(children: .combine)
-            } else {
-                EmptyView()
-            }
-        }
+        ImportBanner(viewModel: viewModel)
     }
 
     var emptyState: some View {
