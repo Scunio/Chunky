@@ -31,6 +31,10 @@ protocol ComicPageProvider {
     var pageCount: Int { get }
     func image(atPage index: Int) throws -> PlatformImage
 
+    /// The page as a cover source, for formats without `rawData`: they may render it directly at
+    /// about `maxDimension` pixels instead of at reading size.
+    func coverImage(atPage index: Int, maxDimension: CGFloat) throws -> PlatformImage
+
     /// Raw bytes of the page (e.g. the JPEG/PNG inside the archive), when available.
     /// Lets thumbnails be generated without having to re-encode an already-decoded image.
     func rawData(atPage index: Int) throws -> Data?
@@ -45,6 +49,9 @@ protocol ComicPageProvider {
 }
 
 extension ComicPageProvider {
+    func coverImage(atPage index: Int, maxDimension: CGFloat) throws -> PlatformImage {
+        try image(atPage: index)
+    }
     func rawData(atPage index: Int) throws -> Data? { nil }
     var comicInfoXML: Data? { nil }
     func textLines(atPage index: Int) throws -> [RecognizedTextLine]? { nil }

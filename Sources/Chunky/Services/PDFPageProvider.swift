@@ -48,11 +48,20 @@ final class PDFPageProvider: ComicPageProvider {
     }
 
     func image(atPage index: Int) throws -> PlatformImage {
+        try render(atPage: index) { _ in 2.0 }
+    }
+
+    /// A scanned page rendered at reading size is a ~90 MB bitmap: far too much to make a cover.
+    func coverImage(atPage index: Int, maxDimension: CGFloat) throws -> PlatformImage {
+        try render(atPage: index) { bounds in min(2.0, maxDimension / max(bounds.width, bounds.height, 1)) }
+    }
+
+    private func render(atPage index: Int, scale scaleFor: (CGRect) -> CGFloat) throws -> PlatformImage {
         guard let page = document.page(at: index) else {
             throw ComicReadError.pageOutOfRange
         }
         let bounds = page.bounds(for: .mediaBox)
-        let scale: CGFloat = 2.0
+        let scale = scaleFor(bounds)
         let width = Int((bounds.width * scale).rounded())
         let height = Int((bounds.height * scale).rounded())
         guard width > 0, height > 0 else { throw ComicReadError.corruptArchive }

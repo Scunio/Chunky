@@ -58,6 +58,16 @@ final class LibraryViewModel: ObservableObject {
     /// occasion to retry, and the file may have been re-synced in the meantime.
     private var pathsWithUnreadableArchive: Set<String> = []
 
+    /// How many comics a batch pass processes between two saves: often enough that closing the
+    /// app halfway keeps the work done, rarely enough not to flood the main thread with refetches
+    /// (see `registerComic`).
+    static let batchSaveInterval = 25
+
+    private func saveIfBatchIsFull(at index: Int, in context: NSManagedObjectContext) {
+        guard index > 0, index % Self.batchSaveInterval == 0 else { return }
+        context.performAndWait { try? context.save() }
+    }
+
     // MARK: - Explicit import
 
     /// `completion` (optional, on the main queue) receives the library-relative paths of the
@@ -84,6 +94,7 @@ final class LibraryViewModel: ObservableObject {
             defer { self.endStatus(token: statusToken) }
             var importedPaths: [String] = []
             for (index, url) in urls.enumerated() {
+                self.saveIfBatchIsFull(at: index, in: backgroundContext)
                 if urls.count > 1 {
                     self.updateStatus(self.localizedProgress("Importazione di %@ di %@…", index + 1, urls.count), token: statusToken)
                 }
@@ -181,22 +192,27 @@ final class LibraryViewModel: ObservableObject {
     /// Expensive: fully decompresses page 0. Must never be called on a file that's still
     /// an iCloud placeholder — see `registerComic`.
     static func analyzeComic(at url: URL, format: ComicFormat) -> ComicAnalysis? {
-        guard let provider = try? ComicPageProviderFactory.makeProvider(for: url, format: format) else {
-            return nil
-        }
-
-        var coverData: Data?
-        if provider.pageCount > 0 {
-            let rawCoverData = (try? provider.rawData(atPage: 0)).flatMap { $0 }
-            if let rawCoverData = rawCoverData {
-                coverData = ThumbnailGenerator.makeThumbnailData(fromSourceData: rawCoverData)
-            } else if let coverImage = try? provider.image(atPage: 0) {
-                coverData = ThumbnailGenerator.makeThumbnailData(from: coverImage)
+        // Drained per comic: the callers loop over hundreds of files inside a single block, and
+        // without this every decoded page (~90 MB for a scanned PDF) stayed in memory until the
+        // whole batch ended, freezing the iPad.
+        autoreleasepool {
+            guard let provider = try? ComicPageProviderFactory.makeProvider(for: url, format: format) else {
+                return nil
             }
-        }
 
-        let metadata = provider.comicInfoXML.flatMap { ComicInfoMetadata.parse(from: $0) }
-        return ComicAnalysis(pageCount: provider.pageCount, coverData: coverData, metadata: metadata)
+            var coverData: Data?
+            if provider.pageCount > 0 {
+                let rawCoverData = (try? provider.rawData(atPage: 0)).flatMap { $0 }
+                if let rawCoverData = rawCoverData {
+                    coverData = ThumbnailGenerator.makeThumbnailData(fromSourceData: rawCoverData)
+                } else if let coverImage = try? provider.coverImage(atPage: 0, maxDimension: ThumbnailGenerator.maxDimension) {
+                    coverData = ThumbnailGenerator.makeThumbnailData(from: coverImage)
+                }
+            }
+
+            let metadata = provider.comicInfoXML.flatMap { ComicInfoMetadata.parse(from: $0) }
+            return ComicAnalysis(pageCount: provider.pageCount, coverData: coverData, metadata: metadata)
+        }
     }
 
     /// Title to display: the one from ComicInfo if present, otherwise series + number,
@@ -216,11 +232,12 @@ final class LibraryViewModel: ObservableObject {
     /// Does nothing if that `relativePath` is already in the library: a file is a single comic,
     /// and the check comes before opening the archive because that's also what prevents
     /// regenerating the thumbnails of half the library on every pass.
-    /// `saveImmediately` is `false` when the caller is registering a whole batch: saving after
+    /// `saveImmediately` is `false` when the caller is registering a whole batch (which saves every
+    /// `batchSaveInterval` comics): saving after
     /// every single comic serializes the main thread behind one Core Data change-notification
     /// (and, on a `@FetchRequest`-backed list, one re-fetch) per item — with a hundred comics
     /// that pegs the main thread for seconds, freezing the progress overlay's spinner and label
-    /// until the batch finishes instead of counting up. Batch callers save once after the loop.
+    /// until the batch finishes instead of counting up.
     /// `storedOnDevice`: the file is in this device's folder (`LibraryStorage.deviceRootURL`), and
     /// the record goes to the never-mirrored store; otherwise it's in the shared library root.
     func registerComic(
@@ -562,6 +579,7 @@ final class LibraryViewModel: ObservableObject {
         defer { endStatus(token: statusToken) }
         let startedAt = Date()
         for (index, relativePath) in newPaths.enumerated() {
+            saveIfBatchIsFull(at: index, in: context)
             if newPaths.count > 1 {
                 updateStatus(localizedProgress("Aggiungo %@ di %@…", index + 1, newPaths.count), token: statusToken)
             }
@@ -811,6 +829,7 @@ final class LibraryViewModel: ObservableObject {
 
         let startedAt = Date()
         for (index, file) in unknownFiles.enumerated() {
+            saveIfBatchIsFull(at: index, in: context)
             if let statusToken = statusToken, unknownFiles.count > 1 {
                 updateStatus(localizedProgress("Aggiungo %@ di %@…", index + 1, unknownFiles.count), token: statusToken)
             }
@@ -1000,7 +1019,9 @@ final class LibraryViewModel: ObservableObject {
             }
             apply(analysis, toComicWith: candidate.objectID, relativePath: candidate.relativePath, in: context)
             completed += 1
+            saveIfBatchIsFull(at: completed, in: context)
         }
+        context.performAndWait { if context.hasChanges { try? context.save() } }
 
         if completed > 0 {
             let elapsed = Self.formatted(duration: Date().timeIntervalSince(startedAt))
@@ -1030,7 +1051,6 @@ final class LibraryViewModel: ObservableObject {
             if let series = analysis.metadata?.series {
                 comic.seriesName = series
             }
-            try? context.save()
         }
     }
 

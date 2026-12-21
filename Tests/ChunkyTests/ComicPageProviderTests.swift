@@ -74,6 +74,14 @@ struct PDFPageProviderTests {
         #expect(try provider().pageCount == 2)
     }
 
+    @Test("La copertina è disegnata alla misura richiesta, non a quella di lettura")
+    func coverIsRenderedSmall() throws {
+        let cover = try provider().coverImage(atPage: 0, maxDimension: 100)
+        let cgImage = try #require(cover.cgImageRepresentation)
+
+        #expect(max(cgImage.width, cgImage.height) == 100)
+    }
+
     /// The fixture has the colored quadrant in the TOP LEFT, with the rest white.
     /// A vertically flipped rendering would put the color at the bottom: that's why
     /// the fixture is asymmetric.
