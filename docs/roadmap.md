@@ -1,6 +1,6 @@
 # Roadmap
 
-## Ora: release iOS 1.0.24 su App Store, per tutti (la 1.0.23 iOS è l'ultima caricata)
+## Ora: release iOS 1.0.25 su App Store, per tutti (la 1.0.24 iOS è in vendita)
 
 Tutto ciò che c'è oggi è gratuito. Prima dell'invio: CI verde sull'ultimo commit, Scripts/check-local.sh
 verde (test UI iPhone e iPad compresi), build caricata e provata su TestFlight, testi e screenshot dello
