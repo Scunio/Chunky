@@ -149,13 +149,26 @@ final class SafeManagedObjectResults<Object: NSManagedObject>: ObservableObject 
         return false
     }
 
+    /// Shortest time between two refetches caused by library changes.
+    private nonisolated static var minimumRefreshInterval: TimeInterval { 0.4 }
+    private var lastScheduledRefresh: Date?
+
+    /// The first change is picked up at once; the ones that follow closely (an import, a scan, a
+    /// sync) share one refetch, instead of one for each of hundreds of comics.
     private func scheduleRefresh() {
         progressRefreshWorkItem?.cancel()
         progressRefreshWorkItem = nil
-        refreshTask?.cancel()
+        guard refreshTask == nil else { return }
+        let wait = lastScheduledRefresh.map { Self.minimumRefreshInterval - Date().timeIntervalSince($0) } ?? 0
         refreshTask = Task { @MainActor [weak self] in
-            await Task.yield()
+            if wait > 0 {
+                try? await Task.sleep(nanoseconds: UInt64(wait * 1_000_000_000))
+            } else {
+                await Task.yield()
+            }
             guard !Task.isCancelled else { return }
+            self?.refreshTask = nil
+            self?.lastScheduledRefresh = Date()
             self?.refresh()
         }
     }

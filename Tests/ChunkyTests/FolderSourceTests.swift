@@ -176,4 +176,32 @@ struct FolderSourceCleanupTests {
         await RemoteAccountScanner.scan(account: account, context: context)
         #expect(try titles(in: context) == ["Uno"])
     }
+
+    @Test("La scansione elenca tutto e poi legge copertine e pagine, riprendendo quelle rimaste indietro")
+    func scanAnalyzesAfterListingAndResumes() async throws {
+        let root = try makeFolder(["Uno.cbz", "Due.cbz"])
+        let nested = root.appendingPathComponent("Altra", isDirectory: true)
+        try FileManager.default.createDirectory(at: nested, withIntermediateDirectories: true)
+        try FileManager.default.copyItem(at: root.appendingPathComponent("Uno.cbz"), to: nested.appendingPathComponent("Uno.cbz"))
+        defer { try? FileManager.default.removeItem(at: root) }
+        let context = try TestStore.makeMainQueueContext()
+        let account = try makeAccount(in: context)
+        let id = try #require(account.id)
+        defer { FolderSource.removeBookmark(accountID: id) }
+        try FolderSource.saveBookmark(for: root, accountID: id)
+
+        // Listed with pre-cache off: the same state a scan interrupted before analyzing leaves.
+        await RemoteAccountScanner.scan(account: account, context: context)
+        var comics = try context.fetch(ComicEntity.fetchRequest())
+        #expect(comics.count == 3)
+        #expect(comics.allSatisfy { $0.isRemotePlaceholder })
+        #expect(Set(comics.compactMap(\.relativePath)).count == 3)
+
+        account.preCacheCoversEnabled = true
+        await RemoteAccountScanner.scan(account: account, context: context)
+        comics = try context.fetch(ComicEntity.fetchRequest())
+        #expect(comics.count == 3)
+        #expect(comics.allSatisfy { !$0.isRemotePlaceholder && $0.pageCount > 0 && $0.coverImageDataInline != nil })
+        #expect(!context.hasChanges)
+    }
 }

@@ -33,12 +33,19 @@ enum RemoteAccountScanner {
         }
     }
 
+    /// Accounts being scanned right now. The periodic rescan comes every 3 minutes, and the first
+    /// scan of a big linked folder takes longer: without this the passes stack up, each one
+    /// analyzing the same files.
+    private static var scanningAccounts = Set<UUID>()
+
     static func scan(account: RemoteAccountEntity, context: NSManagedObjectContext) async {
         guard let rootURL = account.serverURL, let accountID = account.id else { return }
         // Synced from another device without its password (see `needsPasswordOnThisDevice`):
         // the scan could only fail, and recording that failure would overwrite the mirrored
         // status of the device where the account does work. The Accounts list shows why.
         guard !account.needsPasswordOnThisDevice else { return }
+        guard scanningAccounts.insert(accountID).inserted else { return }
+        defer { scanningAccounts.remove(accountID) }
         let browser = RemoteBrowsingFactory.makeBrowser(for: account.kind)
 
         let request = ComicEntity.fetchRequest()
@@ -66,6 +73,50 @@ enum RemoteAccountScanner {
         account.lastScanError = firstError?.chunkyFriendlyDescription
         account.lastScanDate = Date()
         try? context.save()
+
+        // A linked folder's comics are listed first and analyzed afterwards, so the whole
+        // library shows up at once even when reading every file takes minutes.
+        if account.kind == .folder, account.preCacheDetailsEnabled || account.preCacheCoversEnabled {
+            await analyzeFolderPlaceholders(accountID: accountID, context: context)
+        }
+    }
+
+    /// Reads cover, page count and `ComicInfo.xml` of every comic of this folder that is still a
+    /// placeholder — the ones just listed, and any left over by a scan the app didn't finish.
+    private static func analyzeFolderPlaceholders(accountID: UUID, context: NSManagedObjectContext) async {
+        let request = ComicEntity.fetchRequest()
+        request.predicate = NSPredicate(format: "sourceAccountID == %@ AND isRemotePlaceholder == YES", accountID as CVarArg)
+        request.sortDescriptors = [ComicEntity.naturalTitleOrder]
+        let pending = (try? context.fetch(request)) ?? []
+
+        // Analyzed comics are written to the library a few at a time: every write makes the
+        // library fetch and redraw itself, and one per file slowed the scan down as it grew.
+        var analyzed: [(ComicEntity, LibraryViewModel.ComicAnalysis?)] = []
+        var lastSave = Date()
+        func saveAnalyzed() {
+            for (comic, analysis) in analyzed where !comic.isDeleted && comic.managedObjectContext != nil && comic.isRemotePlaceholder {
+                ComicDownloadService.apply(analysis, to: comic)
+            }
+            analyzed.removeAll()
+            lastSave = Date()
+            if context.hasChanges { try? context.save() }
+        }
+
+        for comic in pending {
+            guard !comic.isDeleted, comic.managedObjectContext != nil, comic.isRemotePlaceholder,
+                  let source = comic.sourceRelativePath,
+                  let url = FolderSource.fileURL(forSource: source),
+                  let format = ComicFormat(fileExtension: url.pathExtension) else { continue }
+            let analysis = await Task.detached(priority: .userInitiated) {
+                LibraryViewModel.analyzeComic(at: url, format: format)
+            }.value
+            analyzed.append((comic, analysis))
+            // Slow files (large archives on a slow drive) still show up every couple of seconds.
+            if analyzed.count >= LibraryViewModel.batchSaveInterval || Date().timeIntervalSince(lastSave) > 2 {
+                saveAnalyzed()
+            }
+        }
+        saveAnalyzed()
     }
 
     /// What a walk saw: every comic file's source path, and whether it stopped at `maxDepth`
@@ -112,6 +163,7 @@ enum RemoteAccountScanner {
         }
 
         var firstError: Error?
+        var unsaved = 0
         for entry in entries {
             if entry.isContainer {
                 let nested = await walk(browser: browser, account: account, url: entry.url, existingPaths: existingPaths, depth: depth + 1, tally: tally, context: context)
@@ -120,18 +172,31 @@ enum RemoteAccountScanner {
                 let sourcePath = entry.url.absoluteString
                 tally.seenPaths.insert(sourcePath)
                 guard !existingPaths.contains(sourcePath) else { continue }
-                await registerPlaceholder(entry: entry, account: account, context: context)
+                if account.kind == .folder {
+                    // Listed here, analyzed after the walk (see `analyzeFolderPlaceholders`).
+                    guard findOrCreatePlaceholder(entry: entry, account: account, context: context, save: false) != nil else { continue }
+                    unsaved += 1
+                    if unsaved >= LibraryViewModel.batchSaveInterval {
+                        unsaved = 0
+                        try? context.save()
+                        await Task.yield()
+                    }
+                } else {
+                    await registerPlaceholder(entry: entry, account: account, context: context)
+                }
             }
         }
+        if unsaved > 0 { try? context.save() }
         return firstError
     }
 
-    /// Returns the comic already registered for this remote file, or creates (and saves) a
-    /// placeholder for it. Shared by the scan and the tvOS browser so both converge on one record.
+    /// Returns the comic already registered for this remote file, or creates a placeholder for
+    /// it, saved right away unless the caller saves in batches (`save: false`). Shared by the scan and the tvOS browser so both converge on one record.
     static func findOrCreatePlaceholder(
         entry: RemoteEntry,
         account: RemoteAccountEntity,
-        context: NSManagedObjectContext
+        context: NSManagedObjectContext,
+        save: Bool = true
     ) -> ComicEntity? {
         guard let format = ComicFormat(fileExtension: (entry.title as NSString).pathExtension) else { return nil }
         guard let accountID = account.id else { return nil }
@@ -161,7 +226,7 @@ enum RemoteAccountScanner {
             sourceRelativePath: sourcePath,
             in: context
         )
-        try? context.save()
+        if save { try? context.save() }
         return placeholder
     }
 

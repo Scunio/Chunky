@@ -137,13 +137,7 @@ enum ComicDownloadService {
                         finish(item, key: sourcePath, error: nil, completion: completion)
                         return
                     }
-                    let fallbackTitle = ComicFormat.baseTitle(relativePath)
-                    comic.title = LibraryViewModel.displayTitle(from: analysis?.metadata, fallbackTitle: fallbackTitle)
-                    comic.seriesName = analysis?.metadata?.series ?? comic.seriesName
-                    comic.pageCount = Int32(analysis?.pageCount ?? 0)
-                    CoverThumbnailCache.invalidate(for: comic)
-                    comic.coverImageDataInline = analysis?.coverData
-                    comic.isRemotePlaceholder = false
+                    apply(analysis, to: comic)
                     try? context.save()
                     finish(item, key: sourcePath, error: nil, completion: completion)
                     return
@@ -172,13 +166,7 @@ enum ComicDownloadService {
                     finish(item, key: sourcePath, error: nil, completion: completion)
                     return
                 }
-                let fallbackTitle = ComicFormat.baseTitle(relativePath)
-                comic.title = LibraryViewModel.displayTitle(from: analysis?.metadata, fallbackTitle: fallbackTitle)
-                comic.seriesName = analysis?.metadata?.series ?? comic.seriesName
-                comic.pageCount = Int32(analysis?.pageCount ?? 0)
-                CoverThumbnailCache.invalidate(for: comic)
-                comic.coverImageDataInline = analysis?.coverData
-                comic.isRemotePlaceholder = false
+                apply(analysis, to: comic)
                 try? context.save()
                 finish(item, key: sourcePath, error: nil, completion: completion)
             } catch {
@@ -186,6 +174,17 @@ enum ComicDownloadService {
             }
         }
         return item
+    }
+
+    /// Turns an analyzed placeholder into a regular comic. The caller saves.
+    static func apply(_ analysis: LibraryViewModel.ComicAnalysis?, to comic: ComicEntity) {
+        let fallbackTitle = ComicFormat.baseTitle(comic.relativePath ?? comic.title ?? "")
+        comic.title = LibraryViewModel.displayTitle(from: analysis?.metadata, fallbackTitle: fallbackTitle)
+        comic.seriesName = analysis?.metadata?.series ?? comic.seriesName
+        comic.pageCount = Int32(analysis?.pageCount ?? 0)
+        CoverThumbnailCache.invalidate(for: comic)
+        comic.coverImageDataInline = analysis?.coverData
+        comic.isRemotePlaceholder = false
     }
 
     /// Removes the browser's temporary download: its whole `Chunky-Remote-*` folder when it
