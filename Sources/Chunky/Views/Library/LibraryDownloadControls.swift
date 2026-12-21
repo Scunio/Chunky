@@ -5,6 +5,10 @@ import SwiftUI
 #if !os(tvOS)
 struct RemoteDownloadControl: View {
     @ObservedObject var comic: ComicEntity
+    /// From `ICloudDownloadTracker`, computed once by the grid. Never ask the file system here:
+    /// for an iCloud file `URL.resourceValues` is a synchronous round trip to the file provider,
+    /// and doing it in `body` blocked the main thread while scrolling the library.
+    let isPendingDownload: Bool
     @ObservedObject private var downloads = DownloadManager.shared
     /// Briefly true when the download that was running here has just finished.
     @State private var showsDoneTick = false
@@ -25,7 +29,7 @@ struct RemoteDownloadControl: View {
                     .buttonStyle(.plain)
                     .accessibilityLabel("Scarica senza aprire")
                 }
-            } else if let url = cloudURL, LibraryStorage.isPendingDownload(url) {
+            } else if let url = cloudURL {
                 // Stessa UX per iCloud: prima l'avanzamento viveva solo nella
                 // schermata Download, sulla copertina restava l'icona statica.
                 if let item = downloads.item(forKey: url.path) {
@@ -63,8 +67,12 @@ struct RemoteDownloadControl: View {
     }
 
     private var cloudURL: URL? {
-        guard !comic.isRemotePlaceholder, comic.relativePath != nil else { return nil }
-        return comic.fileURL
+        guard isPendingDownload, !comic.isRemotePlaceholder, !comic.isStoredOnDevice,
+              comic.relativePath != nil else { return nil }
+        // The tracker knows relative paths only: a remote or linked-folder comic kept elsewhere
+        // may share one with a pending iCloud file.
+        let url = comic.fileURL
+        return url.path.hasPrefix(LibraryStorage.rootFolderURL().path + "/") ? url : nil
     }
 
     private func downloadBadge(image: String) -> some View {

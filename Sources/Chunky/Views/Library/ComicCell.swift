@@ -147,7 +147,7 @@ struct ComicCell: View {
     #if !os(tvOS)
     @ViewBuilder
     private var remoteDownloadControl: some View {
-        RemoteDownloadControl(comic: comic)
+        RemoteDownloadControl(comic: comic, isPendingDownload: isPendingDownload)
     }
     #endif
 
