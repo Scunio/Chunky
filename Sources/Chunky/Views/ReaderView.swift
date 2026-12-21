@@ -1385,9 +1385,12 @@ struct ReaderContentView: View {
     /// Opens the archive and builds the pager. Kept separate from `loadComic` because when
     /// the comic is an iCloud placeholder it only arrives after the download, not right away.
     private func openProvider(at url: URL, format: ComicFormat, startingPage: Int) {
+        let isInLinkedFolder = FolderSource.isFolderSource(comic.sourceRelativePath)
         DispatchQueue.global(qos: .userInitiated).async {
             do {
-                let loaded = try ComicPageProviderFactory.makeProvider(for: url, format: format)
+                let loaded = isInLinkedFolder
+                    ? try ComicPageProviderFactory.makeFolderReadingProvider(for: url, format: format)
+                    : try ComicPageProviderFactory.makeProvider(for: url, format: format)
                 // An archive with no readable image opens "successfully" with zero pages: the
                 // reader would then show an empty pager and clamp `lastReadPage` to -1.
                 guard loaded.pageCount > 0 else { throw ComicReadError.corruptArchive }
