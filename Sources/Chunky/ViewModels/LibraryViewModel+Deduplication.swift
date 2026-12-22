@@ -100,8 +100,8 @@ extension LibraryViewModel {
     }
 
     static let seriesDerivationVersionKey = "seriesDerivationVersion"
-    /// Bumped when `deriveSeriesName` learns new patterns (2: "N - Title", "Part N").
-    static let seriesDerivationVersion = 2
+    /// Bumped when `deriveSeriesName` learns new patterns (2: "N - Title", "Part N"; 3: "c01", "01.", "00A -", "v1 Title").
+    static let seriesDerivationVersion = 3
 
     /// Recomputes the series for comics that still lack one. `seriesName` is written only once,
     /// at import time: without this pass, improving series-name inference wouldn't change
@@ -142,6 +142,7 @@ extension LibraryViewModel {
                 filled += 1
             }
 
+            filled += assignSeriesByCommonWords(in: context)
             if filled > 0 { try? context.save() }
         }
         if rederive { defaults.set(Self.seriesDerivationVersion, forKey: Self.seriesDerivationVersionKey) }
@@ -149,6 +150,27 @@ extension LibraryViewModel {
             DiagnosticLog.log("Serie dedotta per \(filled) fumetti che ne erano privi")
         }
         return filled
+    }
+
+    /// What the file name alone can't give: comics still without a series are joined by the words
+    /// their titles share at the start (see `SeriesClustering`), or to an existing series their
+    /// title starts with. To be called from inside `context.performAndWait`.
+    private func assignSeriesByCommonWords(in context: NSManagedObjectContext) -> Int {
+        let request = ComicEntity.fetchRequest()
+        request.predicate = NSPredicate(format: "seriesName == nil OR seriesName == %@", "")
+        guard let pending = try? context.fetch(request), !pending.isEmpty else { return 0 }
+
+        let namesRequest = NSFetchRequest<NSDictionary>(entityName: "ComicEntity")
+        namesRequest.resultType = .dictionaryResultType
+        namesRequest.propertiesToFetch = ["seriesName"]
+        namesRequest.returnsDistinctResults = true
+        namesRequest.predicate = NSPredicate(format: "seriesName != nil AND seriesName != %@", "")
+        let existing = ((try? context.fetch(namesRequest)) ?? []).compactMap { $0["seriesName"] as? String }
+
+        let titles = pending.map { $0.title ?? (($0.relativePath ?? "") as NSString).deletingPathExtension }
+        let assigned = SeriesClustering.series(forTitles: titles, existingSeries: existing)
+        for (index, series) in assigned { pending[index].seriesName = series }
+        return assigned.count
     }
 
     /// Only the paths with more than one record, read as dictionaries: loading all the

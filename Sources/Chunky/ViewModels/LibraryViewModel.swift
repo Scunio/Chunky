@@ -341,10 +341,16 @@ final class LibraryViewModel: ObservableObject {
         //   ("Four Color Comic 0001 Little Joe"). Only zero-padded: "Fantastici 4 contro Doom"
         //   has a plain number in the middle of its name.
         let patterns = [
-            #"\s+#?\d+\s*[-–—:]\s+\S.*$"#,
+            #"\s+#?\d+[A-Za-z]?\s*[-–—:]\s+\S.*$"#,
             #"(?i)[\s,.\-]+(?:part|pt\.?|vol\.?|volume|v|tome|tomo|parte|deel|livre)\s*#?\d+\s*$"#,
             #"\s+#?\d+\s*$"#,
-            #"\s+#?0\d+\s+\S.*$"#
+            #"\s+#?0\d+\s+\S.*$"#,
+            // "Title c01 Xxx", "Title ch. 12 Xxx", "Title chapter 3 Xxx": the chapter marker and what follows.
+            #"(?i)\s+(?:c|ch|chap|chapter|cap|capitolo|chapitre|kapitel)\.?\s*#?\d+[a-z]?(?:\s.*)?$"#,
+            // "Title 01. Xxx" / "Title 01) Xxx": the number closed by a full stop or bracket.
+            #"\s+#?\d+[a-zA-Z]?[.)]\s+\S.*$"#,
+            // "Title season 2 v1 Xxx": a volume marker followed by the issue's own title.
+            #"(?i)\s+v\d+\s+\S.*$"#
         ]
         for pattern in patterns {
             guard let range = title.range(of: pattern, options: .regularExpression) else { continue }
