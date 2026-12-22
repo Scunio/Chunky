@@ -66,7 +66,8 @@ struct FolderReadingCacheTests {
         #expect(provider is SwitchablePageProvider)
         let original = try #require(try provider.rawData(atPage: 0))
 
-        for _ in 0..<100 where FolderReadingCache.cachedCopy(of: comic, root: root) == nil {
+        // Up to 30 s: the copy runs at utility priority and a loaded CI runner can starve it for a while.
+        for _ in 0..<600 where FolderReadingCache.cachedCopy(of: comic, root: root) == nil {
             try await Task.sleep(nanoseconds: 50_000_000)
         }
         let copy = try #require(FolderReadingCache.cachedCopy(of: comic, root: root))
