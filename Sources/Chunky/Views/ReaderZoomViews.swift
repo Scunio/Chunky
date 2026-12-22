@@ -30,7 +30,7 @@ import UIKit
 /// Several `PageView`s can be alive at the same time (the pager caches adjacent pages for
 /// smooth swiping): each recognizer only acts if the gesture's point falls within its own
 /// scroll view's bounds, so only the page that's actually visible responds.
-private extension UIScrollView {
+extension UIScrollView {
     /// Centers content smaller than the viewport with `contentInset`, never by moving the zoomed
     /// view's frame. A centering offset baked into the frame got scaled along with the zoom while
     /// `contentSize` didn't include it, so part of the page (usually the bottom or the right edge)
@@ -209,6 +209,7 @@ struct ZoomableImageView: UIViewRepresentable {
             if isZoomed.wrappedValue { isZoomed.wrappedValue = false }
         }
         coordinator.isActive = isActive
+        if !isActive { coordinator.stopMomentum() }
         // A page that left the screen before getting its size must not zoom later on its own.
         if !isActive { coordinator.pendingLockedZoom = nil }
         guard let imageView = coordinator.imageView else { return }
@@ -282,6 +283,8 @@ struct ZoomableImageView: UIViewRepresentable {
         private var pinchStartScale: CGFloat = 1
         private var isPinchTracking = false
         private var isPanTracking = false
+        private let momentum = PanMomentum()
+        func stopMomentum() { momentum.stop() }
 
         init(isZoomed: Binding<Bool>) { self.isZoomed = isZoomed }
 
@@ -386,6 +389,7 @@ struct ZoomableImageView: UIViewRepresentable {
             case .began:
                 isPinchTracking = location(of: recognizer, in: scrollView) != nil
                 guard isPinchTracking else { return }
+                momentum.stop()
                 pinchStartScale = scrollView.zoomScale
             case .changed:
                 guard isPinchTracking else { return }
@@ -403,6 +407,7 @@ struct ZoomableImageView: UIViewRepresentable {
             guard isActive, let scrollView else { return }
             switch recognizer.state {
             case .began:
+                momentum.stop()
                 isPanTracking = scrollView.zoomScale > 1.01 && location(of: recognizer, in: scrollView) != nil
             case .changed:
                 guard isPanTracking, scrollView.zoomScale > 1.01 else { return }
@@ -412,6 +417,13 @@ struct ZoomableImageView: UIViewRepresentable {
                 offset.y -= translation.y
                 scrollView.contentOffset = scrollView.clampedContentOffset(offset)
                 recognizer.setTranslation(.zero, in: scrollView)
+            case .ended:
+                // Lifting the finger keeps the page coasting, as in Photos.
+                if isPanTracking, scrollView.zoomScale > 1.01 {
+                    let finger = recognizer.velocity(in: scrollView)
+                    momentum.start(on: scrollView, velocity: CGPoint(x: -finger.x, y: -finger.y))
+                }
+                isPanTracking = false
             default:
                 isPanTracking = false
             }
@@ -514,6 +526,7 @@ struct SpreadZoomableImageView: UIViewRepresentable {
             if isZoomed.wrappedValue { isZoomed.wrappedValue = false }
         }
         coordinator.isActive = isActive
+        if !isActive { coordinator.stopMomentum() }
         if !isActive { coordinator.pendingLockedZoom = nil }
         let spreadChanged = coordinator.images.count != images.count
             || zip(coordinator.images, images).contains { $0 !== $1 }
@@ -660,6 +673,8 @@ struct SpreadZoomableImageView: UIViewRepresentable {
         private var pinchStartScale: CGFloat = 1
         private var isPinchTracking = false
         private var isPanTracking = false
+        private let momentum = PanMomentum()
+        func stopMomentum() { momentum.stop() }
 
         @objc func handlePinch(_ recognizer: UIPinchGestureRecognizer) {
             guard isActive, let scrollView else { return }
@@ -667,6 +682,7 @@ struct SpreadZoomableImageView: UIViewRepresentable {
             case .began:
                 isPinchTracking = location(of: recognizer, in: scrollView) != nil
                 guard isPinchTracking else { return }
+                momentum.stop()
                 pinchStartScale = scrollView.zoomScale
             case .changed:
                 guard isPinchTracking else { return }
@@ -681,6 +697,7 @@ struct SpreadZoomableImageView: UIViewRepresentable {
             guard isActive, let scrollView else { return }
             switch recognizer.state {
             case .began:
+                momentum.stop()
                 isPanTracking = scrollView.zoomScale > 1.01 && location(of: recognizer, in: scrollView) != nil
             case .changed:
                 guard isPanTracking, scrollView.zoomScale > 1.01 else { return }
@@ -690,6 +707,13 @@ struct SpreadZoomableImageView: UIViewRepresentable {
                 offset.y -= translation.y
                 scrollView.contentOffset = scrollView.clampedContentOffset(offset)
                 recognizer.setTranslation(.zero, in: scrollView)
+            case .ended:
+                // Lifting the finger keeps the page coasting, as in Photos.
+                if isPanTracking, scrollView.zoomScale > 1.01 {
+                    let finger = recognizer.velocity(in: scrollView)
+                    momentum.start(on: scrollView, velocity: CGPoint(x: -finger.x, y: -finger.y))
+                }
+                isPanTracking = false
             default:
                 isPanTracking = false
             }
