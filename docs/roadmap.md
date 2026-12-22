@@ -1,6 +1,6 @@
 # Roadmap
 
-## Ora: release iOS 1.0.26 su App Store, per tutti (la 1.0.25 iOS è in vendita, la 1.0.25 Mac è in revisione)
+## Ora: release iOS 1.0.27 su App Store, per tutti (la 1.0.26 iOS è in vendita, la 1.0.25 Mac è in revisione)
 
 Tutto ciò che c'è oggi è gratuito. Prima dell'invio: CI verde sull'ultimo commit, Scripts/check-local.sh
 verde (test UI iPhone e iPad compresi), build caricata e provata su TestFlight, testi e screenshot dello
