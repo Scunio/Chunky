@@ -197,8 +197,6 @@ struct ReaderContentView: View {
     @ScaledMetric(relativeTo: .callout) var pageCounterMinWidth: CGFloat = 70
     #if os(iOS)
     @Environment(\.horizontalSizeClass) var horizontalSizeClass
-    /// Keeps the pager in the focus chain so `.onKeyPress` sees an iPad hardware keyboard.
-    @FocusState var isIOSPagerFocused: Bool
     #endif
     #if os(macOS)
     /// Last ⌘+/⌘−/⌘0 request, handed to the visible `PageView`s via the environment.

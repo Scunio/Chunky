@@ -43,36 +43,21 @@ extension ReaderContentView {
         .task(id: currentPage) {
             await prefetchAroundCurrentPage(provider: provider)
         }
-        // Same shortcuts as the "Go to" menu on Mac (`ChunkyCommands`), but via `onKeyPress`
-        // instead of `.commands`: on iPad there's no menu bar to populate, and `.commands`
-        // would still need the same `.focusedSceneValue` infrastructure already designed
-        // for the Mac's multiple windows, useless here with a single scene. Only useful
-        // with an external keyboard connected; nothing changes for touch.
-        .onKeyPress(.leftArrow) {
-            advancePage(-1, provider: provider, style: tapPageTurnStyle)
-            return .handled
-        }
-        .onKeyPress(.rightArrow) {
-            advancePage(1, provider: provider, style: tapPageTurnStyle)
-            return .handled
-        }
-        .onKeyPress(.space) {
-            // Space always moves forward in *reading* order (like Page Down), not toward
-            // the right: in a manga that's the left neighbour — same as the Mac's
-            // `forwardInReadingOrder`. The arrows above stay spatial.
-            advancePage(comic.readingDirection == .rightToLeft ? -1 : 1, provider: provider, style: tapPageTurnStyle)
-            return .handled
-        }
-        // `onKeyPress` only fires on a view in the focus chain: without being focusable the
-        // pager never received hardware-keyboard events on iPad. No focus ring — it's the
-        // whole page. Re-focused whenever an overlay that takes the keyboard goes away.
-        .focusable()
-        .focusEffectDisabled()
-        .focused($isIOSPagerFocused)
-        .onAppear { isIOSPagerFocused = true }
-        .onChange(of: isIOSKeyboardOverlayPresented) { _, presented in
-            if !presented { isIOSPagerFocused = true }
-        }
+        // Hardware keyboard, presenter remotes and page-turner pedals. Arrows are spatial;
+        // Space and Page Down / Page Up follow the reading order, as on the Mac.
+        .background(
+            ReaderKeyCommands(isActive: !isIOSKeyboardOverlayPresented) { key in
+                let forward = comic.readingDirection == .rightToLeft ? -1 : 1
+                let step: Int
+                switch key {
+                case .left: step = -1
+                case .right: step = 1
+                case .forward: step = forward
+                case .backward: step = -forward
+                }
+                advancePage(step, provider: provider, style: tapPageTurnStyle)
+            }
+        )
     }
 
     /// Something on screen with its own keyboard handling (text fields, cards, sheets):
