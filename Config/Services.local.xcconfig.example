@@ -1,0 +1,10 @@
+// Copia questo file in Services.local.xcconfig (senza .example), che è gitignorato.
+// Chiavi dei servizi: file locale, non va in git. Nessun client secret qui.
+ANILIST_CLIENT_ID =
+DROPBOX_APP_KEY =
+
+// Solo per provare l'acquisto di Chunky Pro in locale. Senza toccare la configurazione basta
+// l'argomento di lancio -chunkyProSimulate free|pro|early. Per gli acquisti veri (con
+// Config/Chunky.storekit) togli il commento, lasciando [config=Debug]: questo file vale anche
+// per le build Release che vanno sull'App Store.
+// CHUNKY_PRO_ON_SALE[config=Debug] = YES

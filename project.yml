@@ -122,6 +122,8 @@ targets:
         # App Store Connect avrebbe rifiutato ogni upload dopo il primo.
         CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"
         CFBundleShortVersionString: "$(MARKETING_VERSION)"
+        # Chunky Pro in vendita? (Config/Services.xcconfig, NO di default)
+        ChunkyProOnSale: "$(CHUNKY_PRO_ON_SALE)"
         # Niente crittografia oltre a quella di sistema (Keychain, TLS): evita che App Store
         # Connect chieda le informazioni di conformità all'esportazione a ogni upload.
         ITSAppUsesNonExemptEncryption: false
@@ -246,6 +248,8 @@ targets:
         # App Store Connect avrebbe rifiutato ogni upload dopo il primo.
         CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"
         CFBundleShortVersionString: "$(MARKETING_VERSION)"
+        # Chunky Pro in vendita? (Config/Services.xcconfig, NO di default)
+        ChunkyProOnSale: "$(CHUNKY_PRO_ON_SALE)"
         # Niente crittografia oltre a quella di sistema (Keychain, TLS): evita che App Store
         # Connect chieda le informazioni di conformità all'esportazione a ogni upload.
         ITSAppUsesNonExemptEncryption: false
@@ -341,6 +345,8 @@ targets:
         # non riuscirebbe a far arrivare il numero di build nel bundle.
         CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"
         CFBundleShortVersionString: "$(MARKETING_VERSION)"
+        # Chunky Pro in vendita? (Config/Services.xcconfig, NO di default)
+        ChunkyProOnSale: "$(CHUNKY_PRO_ON_SALE)"
         ITSAppUsesNonExemptEncryption: false
         # chunky://open?id=… — widgets and the Top Shelf open a comic (`ReadingSnapshot`).
         CFBundleURLTypes:
@@ -544,6 +550,8 @@ schemes:
       targets: [ChunkyTests_iOS]
     run:
       config: Debug
+      # Acquisti di prova in locale: solo nello schema, in nessun target.
+      storeKitConfiguration: Config/Chunky.storekit
 
   Chunky_macOS:
     build:
@@ -555,6 +563,8 @@ schemes:
       targets: [ChunkyTests_macOS]
     run:
       config: Debug
+      # Acquisti di prova in locale: solo nello schema, in nessun target.
+      storeKitConfiguration: Config/Chunky.storekit
 
   Chunky_tvOS:
     build:
@@ -566,6 +576,8 @@ schemes:
       targets: [ChunkyTests_tvOS]
     run:
       config: Debug
+      # Acquisti di prova in locale: solo nello schema, in nessun target.
+      storeKitConfiguration: Config/Chunky.storekit
 
   # Gli UI test hanno bisogno dell'app vera (quindi di firma e avvio): stanno in schemi
   # separati, eseguiti dal workflow notturno e non a ogni PR.

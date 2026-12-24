@@ -40,6 +40,8 @@ struct ChunkyApp: App {
             LibraryStorage.setExcludedFromBackup(!includeInBackup)
         }
         CrashReportManager.configure()
+        // Does nothing while Pro is not on sale.
+        ProStore.shared.start()
         // Off-main: the first ubiquity-daemon round-trip must not land inside a view
         // body (see `LibraryStorage.isICloudAvailable`).
         LibraryStorage.warmICloudAvailability()

@@ -1,0 +1,12 @@
+// Impostazioni dei servizi e di Chunky Pro, incluse da Signing.xcconfig.
+//
+// CHUNKY_PRO_ON_SALE accende l'acquisto di Chunky Pro (Info.plist: ChunkyProOnSale). Con NO
+// tutto è sbloccato e nessuna schermata Pro compare. Per provarlo in locale: l'argomento di
+// lancio -chunkyProSimulate free|pro|early (solo DEBUG), oppure, con gli acquisti veri di
+// Config/Chunky.storekit (già negli schemi di Run), in Services.local.xcconfig
+// CHUNKY_PRO_ON_SALE[config=Debug] = YES. Sempre con [config=Debug]: quel file vale anche per
+// le build Release che vanno sull'App Store.
+CHUNKY_PRO_ON_SALE = NO
+
+// Valori locali (chiavi dei servizi): dopo, così vincono. Vedi Services.local.xcconfig.example.
+#include? "Services.local.xcconfig"

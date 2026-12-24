@@ -9,3 +9,6 @@
 // viene ignorato invece di far fallire la build, così un clone appena fatto compila lo stesso
 // (per il simulatore, dove la firma non serve) senza obbligare nessuno a creare il file.
 #include? "Signing.local.xcconfig"
+
+// Chunky Pro (spento di default) e chiavi dei servizi.
+#include "Services.xcconfig"

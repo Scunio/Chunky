@@ -840,3 +840,34 @@
 "Intera" = "Entera";
 "Ruota" = "Girar";
 "Dividi" = "Dividir";
+
+/* Chunky Pro */
+"Chunky Pro" = "Chunky Pro";
+"Cosa sblocca" = "Qué desbloquea";
+"Ripristina acquisti" = "Restaurar compras";
+"L'acquisto non è disponibile in questo momento." = "La compra no está disponible en este momento.";
+"Sblocca Chunky Pro · %@" = "Desbloquear Chunky Pro · %@";
+"Hai già Chunky Pro" = "Ya tienes Chunky Pro";
+"Pro incluso: grazie, usavi già Chunky" = "Pro incluido: gracias, ya usabas Chunky";
+"Un solo acquisto, senza abbonamento." = "Una sola compra, sin suscripción.";
+"Include \"In famiglia\": vale anche per i tuoi familiari." = "Incluye En familia: también vale para tus familiares.";
+"In attesa di approvazione: Pro si attiva appena l'acquisto viene confermato." = "Pendiente de aprobación: Pro se activa en cuanto se confirme la compra.";
+"Acquisto annullato." = "Compra cancelada.";
+"Qualcosa non ha funzionato. Riprova." = "Algo ha fallado. Inténtalo de nuevo.";
+"Nessun acquisto da ripristinare." = "No hay compras que restaurar.";
+"Informativa sulla privacy: %@" = "Política de privacidad: %@";
+"Informativa sulla privacy" = "Política de privacidad";
+"Server illimitati" = "Servidores ilimitados";
+"Collega tutti i server che vuoi." = "Conecta todos los servidores que quieras.";
+"Upscaling, tinta e contrasto automatici." = "Reescalado, tono y contraste automáticos.";
+"Le serie di giorni, le pagine lette e il tempo." = "Rachas de días, páginas leídas y tiempo.";
+"Altri widget" = "Más widgets";
+"Più widget per la schermata Home." = "Más widgets para la pantalla de inicio.";
+"Icone dell'app" = "Iconos de la app";
+"Scegli l'icona che preferisci." = "Elige el icono que prefieras.";
+"Liste di lettura online" = "Listas de lectura en línea";
+"Aggiorna da sé i tuoi progressi." = "Tu progreso se actualiza solo.";
+"Dropbox e OneDrive" = "Dropbox y OneDrive";
+"La tua libreria direttamente dal cloud." = "Tu biblioteca directamente desde la nube.";
+"EPUB di testo" = "EPUB de texto";
+"Leggi anche i libri, non solo i fumetti." = "Lee también libros, no solo cómics.";

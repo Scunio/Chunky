@@ -174,6 +174,11 @@ private struct TVSettingsView: View {
         VStack(spacing: 0) {
             TVScreenTitle(title: "Impostazioni")
             List {
+                // Absent while Pro is not on sale.
+                if ProStore.shared.isOnSale {
+                    NavigationLink("Chunky Pro") { TVPopsOnMenu { ProView() } }
+                        .tvOSRowBackground()
+                }
                 NavigationLink("Lingua") { TVPopsOnMenu { AppLanguageSettings() } }
                     .tvOSRowBackground()
                 NavigationLink("Aspetto") { TVPopsOnMenu { ColorThemeView() } }

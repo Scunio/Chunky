@@ -204,6 +204,7 @@ struct SettingsView: View {
         switch page {
         case .root:
             Form {
+                proSection
                 statsSection
                 Section {
                     NavigationLink(destination: SettingsView(page: .reading)) {
@@ -256,6 +257,18 @@ struct SettingsView: View {
     }
 
     // MARK: - Sections (one long Form on Mac/tvOS, sub-pages on iPhone/iPad)
+
+    #if os(iOS)
+    /// Absent while Pro is not on sale.
+    @ViewBuilder private var proSection: some View {
+        if ProStore.shared.isOnSale {
+            Section {
+                NavigationLink(destination: ProView()) { ProSettingsLabel() }
+                    .accessibilityIdentifier("settings.pro")
+            }
+        }
+    }
+    #endif
 
     @ViewBuilder private var statsSection: some View {
         #if !os(tvOS)

@@ -840,3 +840,34 @@
 "Intera" = "Entière";
 "Ruota" = "Pivoter";
 "Dividi" = "Diviser";
+
+/* Chunky Pro */
+"Chunky Pro" = "Chunky Pro";
+"Cosa sblocca" = "Ce que ça débloque";
+"Ripristina acquisti" = "Restaurer les achats";
+"L'acquisto non è disponibile in questo momento." = "L'achat n'est pas disponible pour le moment.";
+"Sblocca Chunky Pro · %@" = "Débloquer Chunky Pro · %@";
+"Hai già Chunky Pro" = "Vous avez déjà Chunky Pro";
+"Pro incluso: grazie, usavi già Chunky" = "Pro inclus : merci, vous utilisiez déjà Chunky";
+"Un solo acquisto, senza abbonamento." = "Un seul achat, sans abonnement.";
+"Include \"In famiglia\": vale anche per i tuoi familiari." = "Avec le partage familial : valable aussi pour les membres de votre famille.";
+"In attesa di approvazione: Pro si attiva appena l'acquisto viene confermato." = "En attente d'approbation : Pro s'active dès que l'achat est confirmé.";
+"Acquisto annullato." = "Achat annulé.";
+"Qualcosa non ha funzionato. Riprova." = "Un problème est survenu. Réessayez.";
+"Nessun acquisto da ripristinare." = "Aucun achat à restaurer.";
+"Informativa sulla privacy: %@" = "Politique de confidentialité : %@";
+"Informativa sulla privacy" = "Politique de confidentialité";
+"Server illimitati" = "Serveurs illimités";
+"Collega tutti i server che vuoi." = "Connectez autant de serveurs que vous voulez.";
+"Upscaling, tinta e contrasto automatici." = "Mise à l'échelle, teinte et contraste automatiques.";
+"Le serie di giorni, le pagine lette e il tempo." = "Séries de jours, pages lues et temps passé.";
+"Altri widget" = "Plus de widgets";
+"Più widget per la schermata Home." = "Plus de widgets pour l'écran d'accueil.";
+"Icone dell'app" = "Icônes de l'app";
+"Scegli l'icona che preferisci." = "Choisissez l'icône que vous préférez.";
+"Liste di lettura online" = "Listes de lecture en ligne";
+"Aggiorna da sé i tuoi progressi." = "Votre progression se met à jour toute seule.";
+"Dropbox e OneDrive" = "Dropbox et OneDrive";
+"La tua libreria direttamente dal cloud." = "Votre bibliothèque directement depuis le cloud.";
+"EPUB di testo" = "EPUB textuels";
+"Leggi anche i libri, non solo i fumetti." = "Lisez aussi des livres, pas seulement des BD.";

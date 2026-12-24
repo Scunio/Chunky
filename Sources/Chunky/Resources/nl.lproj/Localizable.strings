@@ -840,3 +840,34 @@
 "Intera" = "Heel";
 "Ruota" = "Draaien";
 "Dividi" = "Splitsen";
+
+/* Chunky Pro */
+"Chunky Pro" = "Chunky Pro";
+"Cosa sblocca" = "Wat je ontgrendelt";
+"Ripristina acquisti" = "Aankopen herstellen";
+"L'acquisto non è disponibile in questo momento." = "De aankoop is momenteel niet beschikbaar.";
+"Sblocca Chunky Pro · %@" = "Chunky Pro ontgrendelen · %@";
+"Hai già Chunky Pro" = "Je hebt Chunky Pro al";
+"Pro incluso: grazie, usavi già Chunky" = "Pro inbegrepen: bedankt, je gebruikte Chunky al";
+"Un solo acquisto, senza abbonamento." = "Eenmalige aankoop, geen abonnement.";
+"Include \"In famiglia\": vale anche per i tuoi familiari." = "Met Delen met gezin: ook voor je gezinsleden.";
+"In attesa di approvazione: Pro si attiva appena l'acquisto viene confermato." = "Wacht op goedkeuring: Pro wordt geactiveerd zodra de aankoop is bevestigd.";
+"Acquisto annullato." = "Aankoop geannuleerd.";
+"Qualcosa non ha funzionato. Riprova." = "Er ging iets mis. Probeer het opnieuw.";
+"Nessun acquisto da ripristinare." = "Geen aankopen om te herstellen.";
+"Informativa sulla privacy: %@" = "Privacybeleid: %@";
+"Informativa sulla privacy" = "Privacybeleid";
+"Server illimitati" = "Onbeperkt aantal servers";
+"Collega tutti i server che vuoi." = "Koppel zoveel servers als je wilt.";
+"Upscaling, tinta e contrasto automatici." = "Opschalen, automatische tint en contrast.";
+"Le serie di giorni, le pagine lette e il tempo." = "Reeksen van dagen, gelezen pagina's en tijd.";
+"Altri widget" = "Meer widgets";
+"Più widget per la schermata Home." = "Meer widgets voor je beginscherm.";
+"Icone dell'app" = "App-symbolen";
+"Scegli l'icona che preferisci." = "Kies het symbool dat je het mooist vindt.";
+"Liste di lettura online" = "Online leeslijsten";
+"Aggiorna da sé i tuoi progressi." = "Je voortgang wordt vanzelf bijgewerkt.";
+"Dropbox e OneDrive" = "Dropbox en OneDrive";
+"La tua libreria direttamente dal cloud." = "Je bibliotheek rechtstreeks uit de cloud.";
+"EPUB di testo" = "Tekst-EPUB";
+"Leggi anche i libri, non solo i fumetti." = "Lees ook boeken, niet alleen strips.";

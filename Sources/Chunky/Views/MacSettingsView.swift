@@ -13,12 +13,13 @@ import SwiftUI
 /// no effect at all. The sidebar is a regular window, so it stays resizable.
 struct MacSettingsView: View {
     private enum Category: String, CaseIterable, Identifiable {
-        case reading, navigation, imageQuality, appearance, language, library, parentalLock, diagnostics, info
+        case pro, reading, navigation, imageQuality, appearance, language, library, parentalLock, diagnostics, info
 
         var id: String { rawValue }
 
         var title: String {
             switch self {
+            case .pro: "Chunky Pro"
             case .reading: AppLocalization.localizedString("Lettura", comment: "Settings category")
             case .navigation: AppLocalization.localizedString("Navigazione", comment: "Settings category")
             case .appearance: AppLocalization.localizedString("Colori", comment: "Settings category")
@@ -33,6 +34,7 @@ struct MacSettingsView: View {
 
         var systemImage: String {
             switch self {
+            case .pro: "star.circle"
             case .reading: "book"
             case .navigation: "cursorarrow.click"
             case .appearance: "paintpalette"
@@ -48,7 +50,12 @@ struct MacSettingsView: View {
 
     /// Sidebar groups, in display order: everyday reading first, support last — Diagnostica is a
     /// tool for when something goes wrong, not a preference among the others.
-    private static let groups: [(title: String, categories: [Category])] = [
+    private static var groups: [(title: String, categories: [Category])] {
+        // Absent while Pro is not on sale.
+        (ProStore.shared.isOnSale ? [("Chunky", [.pro])] : []) + standardGroups
+    }
+
+    private static let standardGroups: [(title: String, categories: [Category])] = [
         (AppLocalization.localizedString("Lettura", comment: "Settings group"), [.reading, .navigation, .imageQuality]),
         (AppLocalization.localizedString("Aspetto", comment: "Settings group"), [.appearance, .language]),
         (AppLocalization.localizedString("Libreria", comment: "Settings group"), [.library]),
@@ -92,6 +99,7 @@ struct MacSettingsView: View {
     @ViewBuilder
     private func content(for category: Category) -> some View {
         switch category {
+        case .pro: ProView()
         case .reading: ReadingSettingsTab()
         case .navigation: NavigationSettingsTab()
         case .appearance: ColorThemeView()

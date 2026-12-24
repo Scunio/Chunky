@@ -1,0 +1,30 @@
+{
+  "identifier" : "7C1E5B2A",
+  "nonRenewingSubscriptions" : [],
+  "products" : [
+    {
+      "displayPrice" : "7.99",
+      "familyShareable" : true,
+      "internalID" : "6800100001",
+      "localizations" : [
+        {
+          "description" : "Server illimitati, statistiche e altro",
+          "displayName" : "Chunky Pro",
+          "locale" : "it"
+        }
+      ],
+      "productID" : "com.scunio.Chunky.pro",
+      "referenceName" : "Chunky Pro",
+      "type" : "NonConsumable"
+    }
+  ],
+  "settings" : {
+    "_locale" : "it",
+    "_storefront" : "ITA"
+  },
+  "subscriptionGroups" : [],
+  "version" : {
+    "major" : 3,
+    "minor" : 0
+  }
+}

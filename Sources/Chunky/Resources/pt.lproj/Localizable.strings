@@ -840,3 +840,34 @@
 "Intera" = "Inteira";
 "Ruota" = "Rodar";
 "Dividi" = "Dividir";
+
+/* Chunky Pro */
+"Chunky Pro" = "Chunky Pro";
+"Cosa sblocca" = "O que desbloqueia";
+"Ripristina acquisti" = "Restaurar compras";
+"L'acquisto non è disponibile in questo momento." = "A compra não está disponível no momento.";
+"Sblocca Chunky Pro · %@" = "Desbloquear o Chunky Pro · %@";
+"Hai già Chunky Pro" = "Você já tem o Chunky Pro";
+"Pro incluso: grazie, usavi già Chunky" = "Pro incluído: obrigado, você já usava o Chunky";
+"Un solo acquisto, senza abbonamento." = "Uma única compra, sem assinatura.";
+"Include \"In famiglia\": vale anche per i tuoi familiari." = "Inclui o Compartilhamento Familiar: vale também para sua família.";
+"In attesa di approvazione: Pro si attiva appena l'acquisto viene confermato." = "Aguardando aprovação: o Pro é ativado assim que a compra for confirmada.";
+"Acquisto annullato." = "Compra cancelada.";
+"Qualcosa non ha funzionato. Riprova." = "Algo deu errado. Tente novamente.";
+"Nessun acquisto da ripristinare." = "Nenhuma compra para restaurar.";
+"Informativa sulla privacy: %@" = "Política de privacidade: %@";
+"Informativa sulla privacy" = "Política de Privacidade";
+"Server illimitati" = "Servidores ilimitados";
+"Collega tutti i server che vuoi." = "Conecte quantos servidores quiser.";
+"Upscaling, tinta e contrasto automatici." = "Upscaling, matiz e contraste automáticos.";
+"Le serie di giorni, le pagine lette e il tempo." = "Sequências de dias, páginas lidas e tempo.";
+"Altri widget" = "Mais widgets";
+"Più widget per la schermata Home." = "Mais widgets para a Tela de Início.";
+"Icone dell'app" = "Ícones do app";
+"Scegli l'icona che preferisci." = "Escolha o ícone que preferir.";
+"Liste di lettura online" = "Listas de leitura online";
+"Aggiorna da sé i tuoi progressi." = "Seu progresso se atualiza sozinho.";
+"Dropbox e OneDrive" = "Dropbox e OneDrive";
+"La tua libreria direttamente dal cloud." = "Sua biblioteca direto da nuvem.";
+"EPUB di testo" = "EPUB de texto";
+"Leggi anche i libri, non solo i fumetti." = "Leia livros também, não só quadrinhos.";

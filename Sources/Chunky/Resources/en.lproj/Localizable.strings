@@ -840,3 +840,34 @@
 "Intera" = "Whole";
 "Ruota" = "Rotate";
 "Dividi" = "Split";
+
+/* Chunky Pro */
+"Chunky Pro" = "Chunky Pro";
+"Cosa sblocca" = "What it unlocks";
+"Ripristina acquisti" = "Restore Purchases";
+"L'acquisto non è disponibile in questo momento." = "The purchase isn't available right now.";
+"Sblocca Chunky Pro · %@" = "Unlock Chunky Pro · %@";
+"Hai già Chunky Pro" = "You already have Chunky Pro";
+"Pro incluso: grazie, usavi già Chunky" = "Pro included: thanks, you were already using Chunky";
+"Un solo acquisto, senza abbonamento." = "One purchase, no subscription.";
+"Include \"In famiglia\": vale anche per i tuoi familiari." = "Includes Family Sharing: your family members get it too.";
+"In attesa di approvazione: Pro si attiva appena l'acquisto viene confermato." = "Waiting for approval: Pro turns on as soon as the purchase is confirmed.";
+"Acquisto annullato." = "Purchase cancelled.";
+"Qualcosa non ha funzionato. Riprova." = "Something went wrong. Try again.";
+"Nessun acquisto da ripristinare." = "No purchases to restore.";
+"Informativa sulla privacy: %@" = "Privacy policy: %@";
+"Informativa sulla privacy" = "Privacy Policy";
+"Server illimitati" = "Unlimited servers";
+"Collega tutti i server che vuoi." = "Connect as many servers as you like.";
+"Upscaling, tinta e contrasto automatici." = "Upscaling, automatic tint and contrast.";
+"Le serie di giorni, le pagine lette e il tempo." = "Day streaks, pages read and time spent.";
+"Altri widget" = "More widgets";
+"Più widget per la schermata Home." = "More widgets for your Home Screen.";
+"Icone dell'app" = "App icons";
+"Scegli l'icona che preferisci." = "Pick the icon you like best.";
+"Liste di lettura online" = "Online reading lists";
+"Aggiorna da sé i tuoi progressi." = "Your progress updates by itself.";
+"Dropbox e OneDrive" = "Dropbox and OneDrive";
+"La tua libreria direttamente dal cloud." = "Your library straight from the cloud.";
+"EPUB di testo" = "Text EPUB";
+"Leggi anche i libri, non solo i fumetti." = "Read books too, not just comics.";

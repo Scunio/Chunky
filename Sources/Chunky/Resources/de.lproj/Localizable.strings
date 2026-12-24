@@ -840,3 +840,34 @@
 "Intera" = "Ganz";
 "Ruota" = "Drehen";
 "Dividi" = "Teilen";
+
+/* Chunky Pro */
+"Chunky Pro" = "Chunky Pro";
+"Cosa sblocca" = "Das wird freigeschaltet";
+"Ripristina acquisti" = "Käufe wiederherstellen";
+"L'acquisto non è disponibile in questo momento." = "Der Kauf ist derzeit nicht verfügbar.";
+"Sblocca Chunky Pro · %@" = "Chunky Pro freischalten · %@";
+"Hai già Chunky Pro" = "Du hast Chunky Pro bereits";
+"Pro incluso: grazie, usavi già Chunky" = "Pro inklusive: Danke, du hast Chunky schon vorher genutzt";
+"Un solo acquisto, senza abbonamento." = "Einmal kaufen, kein Abo.";
+"Include \"In famiglia\": vale anche per i tuoi familiari." = "Mit Familienfreigabe: gilt auch für deine Familienmitglieder.";
+"In attesa di approvazione: Pro si attiva appena l'acquisto viene confermato." = "Warten auf Genehmigung: Pro wird aktiviert, sobald der Kauf bestätigt ist.";
+"Acquisto annullato." = "Kauf abgebrochen.";
+"Qualcosa non ha funzionato. Riprova." = "Etwas ist schiefgelaufen. Versuch es erneut.";
+"Nessun acquisto da ripristinare." = "Keine Käufe zum Wiederherstellen.";
+"Informativa sulla privacy: %@" = "Datenschutzerklärung: %@";
+"Informativa sulla privacy" = "Datenschutzerklärung";
+"Server illimitati" = "Unbegrenzt viele Server";
+"Collega tutti i server che vuoi." = "Verbinde so viele Server, wie du willst.";
+"Upscaling, tinta e contrasto automatici." = "Hochskalieren, automatische Tönung und Kontrast.";
+"Le serie di giorni, le pagine lette e il tempo." = "Tagesserien, gelesene Seiten und Lesezeit.";
+"Altri widget" = "Weitere Widgets";
+"Più widget per la schermata Home." = "Mehr Widgets für den Home-Bildschirm.";
+"Icone dell'app" = "App-Symbole";
+"Scegli l'icona che preferisci." = "Wähle dein Lieblingssymbol.";
+"Liste di lettura online" = "Online-Leselisten";
+"Aggiorna da sé i tuoi progressi." = "Dein Fortschritt wird automatisch aktualisiert.";
+"Dropbox e OneDrive" = "Dropbox und OneDrive";
+"La tua libreria direttamente dal cloud." = "Deine Bibliothek direkt aus der Cloud.";
+"EPUB di testo" = "Text-EPUB";
+"Leggi anche i libri, non solo i fumetti." = "Lies auch Bücher, nicht nur Comics.";
