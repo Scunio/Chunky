@@ -13,7 +13,7 @@ final class TVAccountUITests: XCTestCase {
         let app = launchPastProfilePicker()
         selectTab("Account", in: app)
 
-        for label in ["Download", "Web", "Calibre / Ubooquity / OPDS", "Nuovo account WebDAV", "Nuovo account SMB"] {
+        for label in ["Download", "Web", "NAS (SMB)", "Komga", "Kavita", "Jellyfin", "OPDS (Calibre, Ubooquity…)", "WebDAV"] {
             XCTAssertTrue(app.staticTexts[label].waitForExistence(timeout: 5), "Riga mancante nella lista Account: \"\(label)\"")
         }
     }
@@ -22,8 +22,8 @@ final class TVAccountUITests: XCTestCase {
         let app = launchPastProfilePicker()
         selectTab("Account", in: app)
 
-        XCTAssertTrue(app.cells["Nuovo account WebDAV"].waitForExistence(timeout: 5))
-        focusRow("Nuovo account WebDAV", in: app)
+        XCTAssertTrue(app.cells["WebDAV"].waitForExistence(timeout: 5))
+        focusRow("WebDAV", in: app)
         XCUIRemote.shared.press(.select)
 
         XCTAssertTrue(app.textFields["Nome"].waitForExistence(timeout: 5),
@@ -34,14 +34,29 @@ final class TVAccountUITests: XCTestCase {
         // Menu pops the form back to the category list.
         XCUIRemote.shared.press(.menu)
         Thread.sleep(forTimeInterval: 1)
-        XCTAssertTrue(app.cells["Nuovo account WebDAV"].waitForExistence(timeout: 5),
+        XCTAssertTrue(app.cells["WebDAV"].waitForExistence(timeout: 5),
                       "Menu non ha riportato alla lista Account")
+    }
+
+    func testKavitaFormAsksForTheAPIKeyOnly() {
+        let app = launchPastProfilePicker()
+        selectTab("Account", in: app)
+
+        XCTAssertTrue(app.cells["Kavita"].waitForExistence(timeout: 5))
+        focusRow("Kavita", in: app)
+        XCUIRemote.shared.press(.select)
+
+        XCTAssertTrue(app.textFields["URL del server"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.secureTextFields["Chiave API"].exists)
+        XCTAssertFalse(app.textFields["Nome utente"].exists)
+        XCTAssertFalse(app.secureTextFields["Password"].exists)
+        XCTAssertTrue(app.buttons["Salva"].exists)
     }
 
     /// The long add-account form is a ScrollView with its own `.onExitCommand`: Menu pressed after
     /// scrolling to the bottom must still pop back to the Account list with the tab bar visible.
     func testMenuFromLongFormReturnsToAccountListWithTabBar() {
-        for row in ["Calibre / Ubooquity / OPDS", "Nuovo account SMB"] {
+        for row in ["OPDS (Calibre, Ubooquity…)", "NAS (SMB)"] {
             let app = launchPastProfilePicker()
             selectTab("Account", in: app)
             XCTAssertTrue(app.cells[row].waitForExistence(timeout: 5))
@@ -66,7 +81,7 @@ final class TVAccountUITests: XCTestCase {
         try XCTSkipUnless(!url.isEmpty, "Imposta CHUNKY_OPDS_URL per eseguire il test OPDS reale")
         let app = launchPastProfilePicker()
         selectTab("Account", in: app)
-        focusRow("Calibre / Ubooquity / OPDS", in: app)
+        focusRow("OPDS (Calibre, Ubooquity…)", in: app)
         XCUIRemote.shared.press(.select)
 
         let name = app.textFields["Nome"]

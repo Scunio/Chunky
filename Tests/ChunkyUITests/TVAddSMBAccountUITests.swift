@@ -1,7 +1,7 @@
 #if os(tvOS)
 import XCTest
 
-/// End-to-end, real-network test of the "Nuovo account SMB" form entirely through the GUI:
+/// End-to-end, real-network test of the "NAS (SMB)" form entirely through the GUI:
 /// fills in a real NAS, saves, and confirms the account shows up and can browse the share.
 ///
 /// Skipped unless the environment provides a server: set `CHUNKY_SMB_HOST`, `CHUNKY_SMB_SHARE`,
@@ -23,8 +23,8 @@ final class TVAddSMBAccountUITests: XCTestCase {
         let app = launchPastProfilePicker()
         selectTab("Account", in: app)
 
-        XCTAssertTrue(app.cells["Nuovo account SMB"].waitForExistence(timeout: 5))
-        focusRow("Nuovo account SMB", in: app)
+        XCTAssertTrue(app.cells["NAS (SMB)"].waitForExistence(timeout: 5))
+        focusRow("NAS (SMB)", in: app)
         XCUIRemote.shared.press(.select)
 
         let remote = XCUIRemote.shared

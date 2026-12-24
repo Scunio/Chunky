@@ -197,20 +197,10 @@ struct AccountsView: View {
 
     private var macAddAccountMenu: some View {
         Menu {
-            Button { activeSheet = .add(.opds) } label: {
-                Label("Calibre / Ubooquity / OPDS", systemImage: RemoteAccountKind.opds.systemImage)
-            }
-            Button { activeSheet = .add(.webdav) } label: {
-                Label("Nuovo account WebDAV", systemImage: "plus.circle")
-            }
-            Button { activeSheet = .add(.smb) } label: {
-                Label("Nuovo account SMB", systemImage: RemoteAccountKind.smb.systemImage)
-            }
-            Button { activeSheet = .add(.jellyfin) } label: {
-                Label("Nuovo account Jellyfin", systemImage: RemoteAccountKind.jellyfin.systemImage)
-            }
-            Button { activeSheet = .add(.komga) } label: {
-                Label("Nuovo account Komga", systemImage: RemoteAccountKind.komga.systemImage)
+            ForEach(RemoteAccountKind.addOrder) { kind in
+                Button { activeSheet = .add(kind) } label: {
+                    Label(kind.label, systemImage: kind.systemImage)
+                }
             }
             Divider()
             Section("Importa da file") {
@@ -447,18 +437,12 @@ struct AccountsView: View {
                     }
 
                     Section {
-                        NavigationLink(destination: AddAccountView(initialKind: .opds)) {
-                            rowLabel("Calibre / Ubooquity / OPDS", systemImage: RemoteAccountKind.opds.systemImage)
+                        ForEach(RemoteAccountKind.addOrder) { kind in
+                            NavigationLink(destination: AddAccountView(initialKind: kind)) {
+                                rowLabel(kind.label, systemImage: kind.systemImage)
+                            }
+                            .tvOSRowBackground()
                         }
-                        .tvOSRowBackground()
-                        NavigationLink(destination: AddAccountView(initialKind: .webdav)) {
-                            rowLabel("Nuovo account WebDAV", systemImage: "plus.circle")
-                        }
-                        .tvOSRowBackground()
-                        NavigationLink(destination: AddAccountView(initialKind: .smb)) {
-                            rowLabel("Nuovo account SMB", systemImage: RemoteAccountKind.smb.systemImage)
-                        }
-                        .tvOSRowBackground()
                     } header: {
                         Text("Aggiungi account").textCase(.uppercase)
                     }
@@ -496,6 +480,12 @@ struct AccountsView: View {
     private func accountStatus(for account: RemoteAccountEntity) -> (text: String, isError: Bool) {
         // Before the scan status: that one may come from the device where the account works.
         if account.needsPasswordOnThisDevice {
+            if account.kind == .kavita {
+                return (AppLocalization.localizedString(
+                    "Chiave API richiesta su questo dispositivo: modifica l'account per inserirla.",
+                    comment: "Kavita account synced from another device without its key"
+                ), true)
+            }
             return (AppLocalization.localizedString(
                 "Password richiesta su questo dispositivo: modifica l'account per inserirla.",
                 comment: "Remote account synced from another device without its password"

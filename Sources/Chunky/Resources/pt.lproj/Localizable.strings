@@ -253,9 +253,6 @@
 "Novità" = "Novidades";
 "Ultima scansione: %@" = "Última pesquisa: %@";
 "Mai scansionato" = "Nunca pesquisado";
-"Nuovo account WebDAV" = "Nova conta WebDAV";
-"Nuovo account SMB" = "Nova conta SMB";
-"Calibre / Ubooquity / OPDS" = "Calibre / Ubooquity / OPDS";
 "Predefinito" = "Predefinido";
 "Seppia" = "Sépia";
 "Notte" = "Noite";
@@ -679,7 +676,6 @@
 "Aggiungi fumetti o un server" = "Adicionar bandas desenhadas ou um servidor";
 "AGGIUNTI DI RECENTE" = "ADICIONADOS RECENTEMENTE";
 "Nascondi" = "Ocultar";
-"Nuovo account Komga" = "Nova conta Komga";
 "Cartella iCloud Drive" = "Pasta do iCloud Drive";
 "Cartella iCloud Drive…" = "Pasta do iCloud Drive…";
 "Continua da pagina %lld" = "Continuar da página %lld";
@@ -780,7 +776,6 @@
 "Modifica cartella" = "Editar pasta";
 "Leggi senza copiare" = "Ler sem copiar";
 "Da chiavetta, scheda SD o cartella" = "De pen, cartão SD ou pasta";
-"Nuovo account Jellyfin" = "Nova conta Jellyfin";
 "L'indirizzo del server Jellyfin, es. `http://192.168.1.10:8096`. Accedi con il tuo utente Jellyfin." = "O endereço do servidor Jellyfin, p. ex. `http://192.168.1.10:8096`. Inicie sessão com o seu utilizador Jellyfin.";
 "es. http://192.168.1.10:8096" = "p. ex. http://192.168.1.10:8096";
 "Pagine lontane dalla fotocamera" = "Páginas longe da câmara";
@@ -831,3 +826,13 @@
 "Lettura in incognito" = "Leitura anónima";
 "Incognito attivo" = "Modo anónimo ativado";
 "Incognito disattivato" = "Modo anónimo desativado";
+
+/* Kavita */
+"Kavita" = "Kavita";
+"Server Kavita: serie e avanzamento" = "Servidor Kavita: séries e progresso";
+"L'indirizzo del server Kavita, es. `http://192.168.1.10:5000`. La chiave API si trova in Kavita, nelle impostazioni del tuo utente." = "Endereço do servidor Kavita, ex. `http://192.168.1.10:5000`. A chave API está no Kavita, nas definições do seu utilizador.";
+"Chiave API" = "Chave API";
+"Inserisci la chiave API." = "Introduza a chave API.";
+"Chiave API richiesta su questo dispositivo: modifica l'account per inserirla." = "É necessária a chave API neste dispositivo: edite a conta para a introduzir.";
+"Il server non permette a questo utente di scaricare i file." = "O servidor não permite que este utilizador descarregue ficheiros.";
+"Questo capitolo è diviso in più file che Chunky non può unire." = "Este capítulo está dividido em vários ficheiros que o Chunky não consegue juntar.";

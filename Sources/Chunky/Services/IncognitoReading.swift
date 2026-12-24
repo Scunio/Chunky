@@ -19,7 +19,7 @@ struct ProgressRecordingPolicy: Equatable {
 
     /// Saved page and last-opened date, including the hand-over to a dedup survivor.
     var savesProgress: Bool { !isIncognito }
-    /// iCloud, Komga and Jellyfin.
+    /// iCloud, Komga, Kavita and Jellyfin.
     var pushesProgress: Bool { !isIncognito }
     /// The "page on another device" banner, and undoing stale mirrored rows.
     var followsRemoteProgress: Bool { !isIncognito }

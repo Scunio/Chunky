@@ -30,8 +30,9 @@ extension ReaderContentView {
         // `Task { @MainActor in }` because `onChange` is a synchronous context.
         Task { @MainActor in
             RemoteProgressSync.requestPush(comic)
-            // Komga accounts also get the page on the server itself.
+            // Komga and Kavita accounts also get the page on the server itself.
             KomgaProgressPush.requestPush(comic)
+            KavitaProgressPush.requestPush(comic)
             JellyfinProgressPush.requestPush(comic)
         }
     }

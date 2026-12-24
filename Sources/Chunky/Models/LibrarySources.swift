@@ -58,6 +58,9 @@ enum LibrarySources {
         guard let serverPath = RemoteProgressSyncKey.serverPath(
             rootAbsoluteString: rootAbsoluteString, sourceAbsoluteString: sourceAbsoluteString
         ) else { return nil }
+        // Kavita files are addressed by chapter id (`api/Download/chapter?chapterId=`): that
+        // path says nothing about folders.
+        guard !serverPath.hasPrefix("/api/Download/") else { return "" }
         let components = serverPath.split(separator: "/").dropLast().map { component in
             String(component).removingPercentEncoding ?? String(component)
         }

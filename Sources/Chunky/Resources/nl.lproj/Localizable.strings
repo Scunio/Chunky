@@ -253,9 +253,6 @@
 "Novità" = "Nieuw";
 "Ultima scansione: %@" = "Laatst gescand: %@";
 "Mai scansionato" = "Nooit gescand";
-"Nuovo account WebDAV" = "Nieuw WebDAV-account";
-"Nuovo account SMB" = "Nieuw SMB-account";
-"Calibre / Ubooquity / OPDS" = "Calibre / Ubooquity / OPDS";
 "Predefinito" = "Standaard";
 "Seppia" = "Sepia";
 "Notte" = "Nacht";
@@ -679,7 +676,6 @@
 "Aggiungi fumetti o un server" = "Strips of een server toevoegen";
 "AGGIUNTI DI RECENTE" = "RECENT TOEGEVOEGD";
 "Nascondi" = "Verberg";
-"Nuovo account Komga" = "Nieuw Komga-account";
 "Cartella iCloud Drive" = "iCloud Drive-map";
 "Cartella iCloud Drive…" = "iCloud Drive-map…";
 "Continua da pagina %lld" = "Verder vanaf pagina %lld";
@@ -780,7 +776,6 @@
 "Modifica cartella" = "Map bewerken";
 "Leggi senza copiare" = "Lezen zonder kopiëren";
 "Da chiavetta, scheda SD o cartella" = "Van stick, SD-kaart of map";
-"Nuovo account Jellyfin" = "Nieuwe Jellyfin-account";
 "L'indirizzo del server Jellyfin, es. `http://192.168.1.10:8096`. Accedi con il tuo utente Jellyfin." = "Het adres van de Jellyfin-server, bijv. `http://192.168.1.10:8096`. Log in met je Jellyfin-gebruiker.";
 "es. http://192.168.1.10:8096" = "bijv. http://192.168.1.10:8096";
 "Pagine lontane dalla fotocamera" = "Pagina's weg van de camera";
@@ -831,3 +826,13 @@
 "Lettura in incognito" = "Incognito lezen";
 "Incognito attivo" = "Incognito aan";
 "Incognito disattivato" = "Incognito uit";
+
+/* Kavita */
+"Kavita" = "Kavita";
+"Server Kavita: serie e avanzamento" = "Kavita-server: series en voortgang";
+"L'indirizzo del server Kavita, es. `http://192.168.1.10:5000`. La chiave API si trova in Kavita, nelle impostazioni del tuo utente." = "Adres van de Kavita-server, bijv. `http://192.168.1.10:5000`. De API-sleutel vind je in Kavita bij je gebruikersinstellingen.";
+"Chiave API" = "API-sleutel";
+"Inserisci la chiave API." = "Voer de API-sleutel in.";
+"Chiave API richiesta su questo dispositivo: modifica l'account per inserirla." = "API-sleutel vereist op dit apparaat: bewerk het account om hem in te voeren.";
+"Il server non permette a questo utente di scaricare i file." = "De server staat niet toe dat deze gebruiker bestanden downloadt.";
+"Questo capitolo è diviso in più file che Chunky non può unire." = "Dit hoofdstuk is verdeeld over meerdere bestanden die Chunky niet kan samenvoegen.";

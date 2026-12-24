@@ -15,6 +15,9 @@ struct AddAccountView: View {
     @State private var username = ""
     @State private var password = ""
     @State private var validationError: String?
+    /// Kavita checks the API key with the server before saving.
+    @State private var isSaving = false
+    @State private var saveTask: Task<Void, Never>?
     /// Conferma di eliminazione (solo modifica): azione distruttiva sempre con alert.
     @State private var isConfirmingDelete = false
 
@@ -102,10 +105,11 @@ struct AddAccountView: View {
         }
     }
 
-    /// Nothing to save without an address (a host for SMB).
+    /// Nothing to save without an address (a host for SMB), or for Kavita without its key.
     private var canSave: Bool {
         let required = kind == .smb ? smbHost : serverURLString
-        return !required.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        if kind == .kavita, password.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { return false }
+        return !required.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && !isSaving
     }
 
     /// What to type in "URL del server", per kind.
@@ -114,6 +118,7 @@ struct AddAccountView: View {
         case .opds: "L'indirizzo del catalogo OPDS, es. `http://192.168.1.10:8080/opds`"
         case .komga: "L'indirizzo del server Komga, es. `http://192.168.1.10:25600`. Accedi con l'e-mail e la password di Komga."
         case .jellyfin: "L'indirizzo del server Jellyfin, es. `http://192.168.1.10:8096`. Accedi con il tuo utente Jellyfin."
+        case .kavita: "L'indirizzo del server Kavita, es. `http://192.168.1.10:5000`. La chiave API si trova in Kavita, nelle impostazioni del tuo utente."
         default: "L'indirizzo del server WebDAV, es. `https://miocloud.example.com/remote.php/dav/files/utente/`"
         }
     }
@@ -138,7 +143,7 @@ struct AddAccountView: View {
             .onChange(of: kind) { _, newKind in updateDiscovery(newKind) }
             .onChange(of: scenePhase) { _, newPhase in recheckOnForeground(newPhase) }
             .onAppear { updateDiscovery(kind) }
-            .onDisappear { discovery.stop(); localNetwork.stop() }
+            .onDisappear { discovery.stop(); localNetwork.stop(); saveTask?.cancel() }
         #else
         NavigationStack {
             formContent
@@ -163,6 +168,7 @@ struct AddAccountView: View {
                     }
                     ToolbarItem(placement: .confirmationAction) {
                         Button("Salva", action: save)
+                            .disabled(isSaving)
                     }
                     #endif
                 }
@@ -174,7 +180,7 @@ struct AddAccountView: View {
         .onChange(of: kind) { _, newKind in updateDiscovery(newKind) }
         .onChange(of: scenePhase) { _, newPhase in recheckOnForeground(newPhase) }
         .onAppear { updateDiscovery(kind) }
-        .onDisappear { discovery.stop(); localNetwork.stop() }
+        .onDisappear { discovery.stop(); localNetwork.stop(); saveTask?.cancel() }
         #endif
     }
 
@@ -214,8 +220,11 @@ struct AddAccountView: View {
             )
         case .folder:
             return nil
-        case .webdav, .opds, .komga, .jellyfin:
-            guard let url = URL(string: serverURLString.trimmingCharacters(in: .whitespacesAndNewlines)),
+        case .webdav, .opds, .komga, .jellyfin, .kavita:
+            // Kavita's user name comes from the server: unknown until the first save.
+            if kind == .kavita && trimmedUser.isEmpty { return nil }
+            guard let url = kind == .kavita ? KavitaClient.baseURL(from: serverURLString)
+                : URL(string: serverURLString.trimmingCharacters(in: .whitespacesAndNewlines)),
                   let host = url.host, !host.isEmpty
             else { return nil }
             let port = Int32(url.port ?? (url.scheme?.lowercased() == "https" ? 443 : 80))
@@ -307,21 +316,25 @@ struct AddAccountView: View {
     @ViewBuilder
     private var credentialsSection: some View {
         Section(
-            header: Text(kind == .smb ? "2. Credenziali" : (kind == .komga || kind == .jellyfin) ? "Credenziali" : "Credenziali (opzionali)"),
+            header: Text(kind == .smb ? "2. Credenziali" : [.komga, .jellyfin, .kavita].contains(kind) ? "Credenziali" : "Credenziali (opzionali)"),
             footer: Group {
                 if kind == .smb { Text("Quasi tutti i NAS richiedono nome utente e password: senza, il server nega l'accesso. La password non si può rileggere, ma resta salvata nel portachiavi.") }
             }
         ) {
-            // Komga signs in with an e-mail address.
-            TextField(kind == .komga ? "E-mail" : "Nome utente", text: $username)
-                #if os(iOS)
-                .keyboardType(kind == .komga ? .emailAddress : .default)
-                #endif
-                #if os(iOS)
-                .autocapitalization(.none)
-                #endif
-                .disableAutocorrection(true)
-            SecureField("Password", text: $password)
+            if kind == .kavita {
+                SecureField("Chiave API", text: $password)
+            } else {
+                // Komga signs in with an e-mail address.
+                TextField(kind == .komga ? "E-mail" : "Nome utente", text: $username)
+                    #if os(iOS)
+                    .keyboardType(kind == .komga ? .emailAddress : .default)
+                    #endif
+                    #if os(iOS)
+                    .autocapitalization(.none)
+                    #endif
+                    .disableAutocorrection(true)
+                SecureField("Password", text: $password)
+            }
         }
     }
 
@@ -660,7 +673,7 @@ struct AddAccountView: View {
                 }
             } else {
                 TVFormFieldRow(label: "URL del server") {
-                    TextField(kind == .opds ? "es. http://192.168.1.10:8080/opds" : kind == .komga ? "es. http://192.168.1.10:25600" : kind == .jellyfin ? "es. http://192.168.1.10:8096" : "es. https://miocloud.example.com/…", text: $serverURLString)
+                    TextField(kind == .opds ? "es. http://192.168.1.10:8080/opds" : kind == .komga ? "es. http://192.168.1.10:25600" : kind == .jellyfin ? "es. http://192.168.1.10:8096" : kind == .kavita ? "es. http://192.168.1.10:5000" : "es. https://miocloud.example.com/…", text: $serverURLString)
                         .disableAutocorrection(true)
                 }
                 Text(serverURLHint)
@@ -668,9 +681,13 @@ struct AddAccountView: View {
                     .foregroundColor(.secondary)
             }
 
-            TVFormSectionLabel(title: kind == .smb ? "3. Credenziali" : (kind == .komga || kind == .jellyfin) ? "Credenziali" : "Credenziali (opzionali)")
-            TVFormFieldRow(label: "Nome utente") { TextField("opzionale", text: $username).disableAutocorrection(true) }
-            TVFormFieldRow(label: "Password") { SecureField("opzionale", text: $password) }
+            TVFormSectionLabel(title: kind == .smb ? "3. Credenziali" : [.komga, .jellyfin, .kavita].contains(kind) ? "Credenziali" : "Credenziali (opzionali)")
+            if kind == .kavita {
+                TVFormFieldRow(label: "Chiave API") { SecureField("Chiave API", text: $password) }
+            } else {
+                TVFormFieldRow(label: "Nome utente") { TextField("opzionale", text: $username).disableAutocorrection(true) }
+                TVFormFieldRow(label: "Password") { SecureField("opzionale", text: $password) }
+            }
             if kind == .smb {
                 Text("Quasi tutti i NAS richiedono nome utente e password: senza, il server nega l'accesso. La password non si può rileggere, ma resta salvata nel portachiavi.")
                     .font(.callout)
@@ -706,6 +723,7 @@ struct AddAccountView: View {
             }
 
             TVFormPrimaryButton(title: "Salva", action: save)
+                .disabled(isSaving)
                 .padding(.top, 12)
 
             if isEditing {
@@ -798,9 +816,46 @@ struct AddAccountView: View {
             return
         }
 
+        if effectiveKind == .kavita {
+            saveKavita(trimmedName: trimmedName)
+        } else {
+            store(trimmedName: trimmedName, host: url.host, serverURLString: trimmedURL, username: username, password: password)
+        }
+    }
+
+    /// The server checks the key and says whose it is: the user name is stored with the account,
+    /// so a device that receives it through iCloud knows it must ask for the key.
+    private func saveKavita(trimmedName: String) {
+        guard let base = KavitaClient.baseURL(from: serverURLString) else {
+            validationError = AppLocalization.localizedString("Inserisci un URL valido, comprensivo di http:// o https://", comment: "Invalid account URL")
+            return
+        }
+        let key = password.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !key.isEmpty else {
+            validationError = AppLocalization.localizedString("Inserisci la chiave API.", comment: "Missing Kavita API key")
+            return
+        }
+        guard !isSaving else { return }
+        isSaving = true
+        validationError = nil
+        saveTask = Task { @MainActor in
+            defer { isSaving = false }
+            do {
+                let user = try await KavitaClient().signIn(KavitaClient.Connection(base: base, apiKey: key))
+                // The form was closed while waiting: nothing to save.
+                guard !Task.isCancelled else { return }
+                store(trimmedName: trimmedName, host: base.host, serverURLString: base.absoluteString, username: user.username, password: key)
+            } catch {
+                validationError = error.chunkyFriendlyDescription
+            }
+        }
+    }
+
+    /// Creates or updates the account of every kind but SMB.
+    private func store(trimmedName: String, host: String?, serverURLString: String, username: String, password: String) {
         if let existing = editingAccount {
-            existing.name = trimmedName.isEmpty ? (url.host ?? "Account") : trimmedName
-            existing.serverURLString = trimmedURL
+            existing.name = trimmedName.isEmpty ? (host ?? "Account") : trimmedName
+            existing.serverURLString = serverURLString
             existing.username = username.isEmpty ? nil : username
             existing.password = password.isEmpty ? nil : password
             existing.autoScanEnabled = autoScanEnabled
@@ -820,8 +875,8 @@ struct AddAccountView: View {
 
         let created = RemoteAccountEntity.create(
             kind: kind,
-            name: trimmedName.isEmpty ? url.host ?? "Account" : trimmedName,
-            serverURLString: trimmedURL,
+            name: trimmedName.isEmpty ? host ?? "Account" : trimmedName,
+            serverURLString: serverURLString,
             username: username.isEmpty ? nil : username,
             password: password.isEmpty ? nil : password,
             autoScanEnabled: autoScanEnabled,

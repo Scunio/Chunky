@@ -364,7 +364,7 @@ struct RemoteBrowserView: View {
         do {
             let loaded = try await browser.listEntries(at: url, account: account)
             await MainActor.run {
-                entries = account.kind == .opds || account.kind == .komga || account.kind == .jellyfin
+                entries = [.opds, .komga, .jellyfin, .kavita].contains(account.kind)
                     ? loaded
                     : RemoteEntry.sortedForBrowsing(loaded)
                 isLoading = false

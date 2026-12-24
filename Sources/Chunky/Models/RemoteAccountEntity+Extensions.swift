@@ -7,6 +7,7 @@ enum RemoteAccountKind: String, CaseIterable, Identifiable {
     case smb
     case komga
     case jellyfin
+    case kavita
     /// A folder on this device (a USB drive, an SD card, a Files folder): its comics are read
     /// where they are, never copied. See `FolderSource`.
     case folder
@@ -20,16 +21,17 @@ enum RemoteAccountKind: String, CaseIterable, Identifiable {
         case .smb: AppLocalization.localizedString("NAS (SMB)", comment: "Remote account type")
         case .komga: AppLocalization.localizedString("Komga", comment: "Remote account type")
         case .jellyfin: AppLocalization.localizedString("Jellyfin", comment: "Remote account type")
+        case .kavita: AppLocalization.localizedString("Kavita", comment: "Remote account type")
         case .folder: AppLocalization.localizedString("Cartella o chiavetta", comment: "Remote account type")
         }
     }
 
     /// Order of the "add" buttons: the most common first.
     #if os(tvOS)
-    static let addOrder: [RemoteAccountKind] = [.smb, .komga, .jellyfin, .opds, .webdav]
+    static let addOrder: [RemoteAccountKind] = [.smb, .komga, .kavita, .jellyfin, .opds, .webdav]
     #else
     /// The folder last: it's not a server, but it's added and browsed the same way.
-    static let addOrder: [RemoteAccountKind] = [.smb, .komga, .jellyfin, .opds, .webdav, .folder]
+    static let addOrder: [RemoteAccountKind] = [.smb, .komga, .kavita, .jellyfin, .opds, .webdav, .folder]
     #endif
 
     /// One line under each "add" button, to tell them apart.
@@ -40,6 +42,7 @@ enum RemoteAccountKind: String, CaseIterable, Identifiable {
         case .opds: AppLocalization.localizedString("Catalogo di fumetti in rete", comment: "Add account subtitle")
         case .webdav: AppLocalization.localizedString("Nextcloud, server WebDAV", comment: "Add account subtitle")
         case .jellyfin: AppLocalization.localizedString("Server Jellyfin: librerie di libri", comment: "Add account subtitle")
+        case .kavita: AppLocalization.localizedString("Server Kavita: serie e avanzamento", comment: "Add account subtitle")
         case .folder: AppLocalization.localizedString("Leggi senza copiare da USB, scheda SD o cartella", comment: "Add account subtitle")
         }
     }
@@ -51,6 +54,7 @@ enum RemoteAccountKind: String, CaseIterable, Identifiable {
         case .smb: "server.rack"
         case .komga: "square.stack.3d.up"
         case .jellyfin: "play.square.stack"
+        case .kavita: "books.vertical.circle"
         case .folder: "externaldrive"
         }
     }

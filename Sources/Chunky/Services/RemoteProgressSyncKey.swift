@@ -47,7 +47,7 @@ enum RemoteProgressSyncKey {
         case .folder:
             // A folder on one device: nothing to pair with another device.
             return nil
-        case .webdav, .opds, .komga, .jellyfin:
+        case .webdav, .opds, .komga, .jellyfin, .kavita:
             guard let url = account.serverURL,
                   let host = url.host, !host.isEmpty
             else { return nil }
@@ -82,7 +82,7 @@ enum RemoteProgressSyncKey {
         switch descriptor.kind {
         case .smb:
             return "smb/\(descriptor.host.lowercased())/\(descriptor.rootPath.lowercased())/\(descriptor.port)/\(user)"
-        case .webdav, .opds, .komga, .jellyfin, .folder:
+        case .webdav, .opds, .komga, .jellyfin, .kavita, .folder:
             return "\(descriptor.kind.rawValue)/\(descriptor.host.lowercased())/\(descriptor.port)\(normalizedBasePath(descriptor.rootPath))/\(user)"
         }
     }

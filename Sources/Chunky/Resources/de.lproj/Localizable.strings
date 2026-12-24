@@ -253,9 +253,6 @@
 "Novità" = "Neu";
 "Ultima scansione: %@" = "Zuletzt gescannt: %@";
 "Mai scansionato" = "Nie gescannt";
-"Nuovo account WebDAV" = "Neues WebDAV-Konto";
-"Nuovo account SMB" = "Neues SMB-Konto";
-"Calibre / Ubooquity / OPDS" = "Calibre / Ubooquity / OPDS";
 "Predefinito" = "Standard";
 "Seppia" = "Sepia";
 "Notte" = "Nacht";
@@ -679,7 +676,6 @@
 "Aggiungi fumetti o un server" = "Comics oder Server hinzufügen";
 "AGGIUNTI DI RECENTE" = "KÜRZLICH HINZUGEFÜGT";
 "Nascondi" = "Ausblenden";
-"Nuovo account Komga" = "Neuer Komga-Account";
 "Cartella iCloud Drive" = "iCloud Drive-Ordner";
 "Cartella iCloud Drive…" = "iCloud Drive-Ordner …";
 "Continua da pagina %lld" = "Weiter ab Seite %lld";
@@ -780,7 +776,6 @@
 "Modifica cartella" = "Ordner bearbeiten";
 "Leggi senza copiare" = "Ohne Kopieren lesen";
 "Da chiavetta, scheda SD o cartella" = "Von Laufwerk, SD-Karte oder Ordner";
-"Nuovo account Jellyfin" = "Neues Jellyfin-Konto";
 "L'indirizzo del server Jellyfin, es. `http://192.168.1.10:8096`. Accedi con il tuo utente Jellyfin." = "Die Adresse des Jellyfin-Servers, z. B. `http://192.168.1.10:8096`. Melde dich mit deinem Jellyfin-Benutzer an.";
 "es. http://192.168.1.10:8096" = "z. B. http://192.168.1.10:8096";
 "Pagine lontane dalla fotocamera" = "Seiten nicht unter der Kamera";
@@ -831,3 +826,13 @@
 "Lettura in incognito" = "Inkognito lesen";
 "Incognito attivo" = "Inkognito an";
 "Incognito disattivato" = "Inkognito aus";
+
+/* Kavita */
+"Kavita" = "Kavita";
+"Server Kavita: serie e avanzamento" = "Kavita-Server: Serien und Fortschritt";
+"L'indirizzo del server Kavita, es. `http://192.168.1.10:5000`. La chiave API si trova in Kavita, nelle impostazioni del tuo utente." = "Adresse des Kavita-Servers, z. B. `http://192.168.1.10:5000`. Den API-Schlüssel findest du in Kavita in deinen Benutzereinstellungen.";
+"Chiave API" = "API-Schlüssel";
+"Inserisci la chiave API." = "Gib den API-Schlüssel ein.";
+"Chiave API richiesta su questo dispositivo: modifica l'account per inserirla." = "API-Schlüssel auf diesem Gerät erforderlich: Bearbeite den Account, um ihn einzugeben.";
+"Il server non permette a questo utente di scaricare i file." = "Der Server erlaubt diesem Benutzer nicht, Dateien herunterzuladen.";
+"Questo capitolo è diviso in più file che Chunky non può unire." = "Dieses Kapitel ist auf mehrere Dateien verteilt, die Chunky nicht zusammenfügen kann.";

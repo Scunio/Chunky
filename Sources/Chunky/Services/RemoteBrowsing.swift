@@ -139,12 +139,16 @@ enum RemoteBrowsingError: LocalizedError {
     case invalidResponse
     case parsingFailed
     case unauthorized
+    case downloadNotAllowed
+    case unreadableChapter
 
     var errorDescription: String? {
         switch self {
         case .invalidResponse: return AppLocalization.localizedString("Il server non ha risposto correttamente.", comment: "Remote browsing error")
         case .parsingFailed: return AppLocalization.localizedString("Impossibile interpretare la risposta del server.", comment: "Remote browsing error")
         case .unauthorized: return AppLocalization.localizedString("Credenziali non valide.", comment: "Remote browsing error")
+        case .downloadNotAllowed: return AppLocalization.localizedString("Il server non permette a questo utente di scaricare i file.", comment: "Remote browsing error")
+        case .unreadableChapter: return AppLocalization.localizedString("Questo capitolo è diviso in più file che Chunky non può unire.", comment: "Remote browsing error")
         }
     }
 }
@@ -174,7 +178,27 @@ extension RemoteBrowsing {
     /// Uses the completion-handler API (not URLSession's async one, available only from iOS15/macOS12)
     /// to stay compatible with the app's minimum target (iOS14/macOS11).
     func downloadFile(from url: URL, account: RemoteAccountEntity, suggestedName: String, mimeType: String? = nil) async throws -> URL {
-        let request = authenticatedRequest(for: url, account: account)
+        try await downloadFile(
+            request: authenticatedRequest(for: url, account: account),
+            username: account.username,
+            password: account.password,
+            suggestedName: suggestedName,
+            mimeType: mimeType
+        )
+    }
+
+    /// The same transfer for a client that builds its own request (its own authentication).
+    /// `username`/`password` only answer HTTP authentication challenges; `forbidden` is the
+    /// error for HTTP 403 when it means something more precise than a failed response.
+    func downloadFile(
+        request: URLRequest,
+        username: String?,
+        password: String?,
+        suggestedName: String,
+        mimeType: String? = nil,
+        forbidden: RemoteBrowsingError = .invalidResponse
+    ) async throws -> URL {
+        let url = request.url
         let holder = ContinuationHolder()
 
         // Sessione condivisa: timeout, attesa connettività e auth Digest/NTLM
@@ -182,8 +206,8 @@ extension RemoteBrowsing {
         // sincrono: dopo il primo `await` l'account non va più toccato.
         let task = RemoteSession.downloadTask(
             with: request,
-            username: account.username,
-            password: account.password
+            username: username,
+            password: password
         ) { location, response, error in
             if let error = error {
                 holder.continuation?.resume(throwing: error)
@@ -191,6 +215,10 @@ extension RemoteBrowsing {
             }
             if let http = response as? HTTPURLResponse, http.statusCode == 401 {
                 holder.continuation?.resume(throwing: RemoteBrowsingError.unauthorized)
+                return
+            }
+            if let http = response as? HTTPURLResponse, http.statusCode == 403 {
+                holder.continuation?.resume(throwing: forbidden)
                 return
             }
             guard let http = response as? HTTPURLResponse, (200..<300).contains(http.statusCode),
@@ -302,6 +330,7 @@ enum RemoteBrowsingFactory {
         case .smb: return SMBClient()
         case .komga: return KomgaClient()
         case .jellyfin: return JellyfinClient()
+        case .kavita: return KavitaClient()
         case .folder: return FolderSource()
         }
     }
