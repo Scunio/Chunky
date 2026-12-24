@@ -177,6 +177,7 @@ extension LibraryView {
                                 groupHeaderLabel(title: section.title, comics: section.comics, horizontalPadding: 0)
                             }
                             .buttonStyle(PlainButtonStyle())
+                            .contextMenu { trackerMenu(title: section.title, comics: section.comics) }
                         }
                     }
                 case .alphabetical:

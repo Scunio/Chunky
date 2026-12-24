@@ -8,5 +8,9 @@
 // le build Release che vanno sull'App Store.
 CHUNKY_PRO_ON_SALE = NO
 
+// Client ID pubblico di AniList: vuoto (quindi funzione nascosta) finché il file locale non
+// lo imposta. Nessun client secret, né qui né altrove.
+ANILIST_CLIENT_ID =
+
 // Valori locali (chiavi dei servizi): dopo, così vincono. Vedi Services.local.xcconfig.example.
 #include? "Services.local.xcconfig"

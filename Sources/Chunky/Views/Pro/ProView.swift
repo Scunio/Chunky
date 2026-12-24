@@ -26,6 +26,9 @@ struct ProView: View {
         screen
             .task {
                 await store.refresh()
+                #if DEBUG
+                await store.simulatePurchaseIfRequested()
+                #endif
                 await store.loadOffer()
             }
             #if os(iOS)

@@ -17,6 +17,10 @@ struct ComicInfoSheet: View {
     var showsProtectionAction = true
     @ObservedObject private var protection = ProtectedComics.shared
     @State private var protectionRequest: ProtectionRequest?
+    #if !os(tvOS)
+    @ObservedObject private var trackers = TrackerSync.shared
+    @State private var trackerTarget: TrackerLinkTarget?
+    #endif
     @Environment(\.dismiss) private var dismiss
     @FocusState private var isCloseFocused: Bool
     @Environment(\.locale) private var locale
@@ -38,6 +42,9 @@ struct ComicInfoSheet: View {
             platformBody
         }
         .protectionFlow($protectionRequest)
+        #if !os(tvOS)
+        .sheet(item: $trackerTarget) { TrackerLinkSheet(target: $0) }
+        #endif
     }
 
     @ViewBuilder
@@ -137,6 +144,9 @@ struct ComicInfoSheet: View {
                 }
                 .foregroundColor(.primary)
             }
+            #if !os(tvOS)
+            trackerSection
+            #endif
             Section {
                 let pageCount = loadedPageCount ?? Int(comic.pageCount)
                 row("Pagine", "\(pageCount)")
@@ -151,6 +161,25 @@ struct ComicInfoSheet: View {
             }
         }
     }
+
+    #if !os(tvOS)
+    /// Linking this comic's series to the online list, once an account is connected.
+    @ViewBuilder
+    private var trackerSection: some View {
+        let tracked = TrackedComic(comic)
+        if TrackerConfiguration.isAvailable, trackers.canLink([tracked]) {
+            Section {
+                Button {
+                    trackerTarget = TrackerLinkTarget(comic: tracked)
+                } label: {
+                    actionLabel(trackers.link(for: tracked) == nil ? "Collega ad AniList…" : "Collegamento AniList…",
+                                systemImage: "checklist")
+                }
+            }
+            .foregroundColor(.primary)
+        }
+    }
+    #endif
 
     /// tvOS renders `Label`'s icon and title with zero gap between them in list rows;
     /// an explicit layout keeps a readable spacing there while iOS/macOS keep the

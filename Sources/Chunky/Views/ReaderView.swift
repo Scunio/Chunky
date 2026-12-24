@@ -1105,6 +1105,8 @@ struct ReaderContentView: View {
         case .endReached(let triggersNextComic):
             #if os(tvOS)
             markFinishedIfNeeded(pageCount: provider.pageCount)
+            #else
+            notifyTrackersOfFinish()
             #endif
             if triggersNextComic {
                 // With no next comic the card still shows: the summary, and a way back.

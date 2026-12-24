@@ -13,6 +13,8 @@ enum LibrarySheet: Identifiable {
     case downloads
     /// Past the free server limit.
     case pro
+    /// From a series header's menu.
+    case trackerLink(TrackerLinkTarget)
 
     var id: String {
         switch self {
@@ -20,6 +22,7 @@ enum LibrarySheet: Identifiable {
         case .addServer(let kind): "addServer-\(kind.rawValue)"
         case .downloads: "downloads"
         case .pro: "pro"
+        case .trackerLink(let target): "trackerLink-\(target.key)"
         }
     }
 }

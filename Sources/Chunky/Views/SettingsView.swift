@@ -285,6 +285,12 @@ struct SettingsView: View {
             }
             .accessibilityIdentifier("settings.stats")
         }
+        if TrackerConfiguration.isAvailable {
+            Section {
+                NavigationLink(destination: TrackerSettingsGate()) { TrackerSettingsLabel() }
+                    .accessibilityIdentifier("settings.trackers")
+            }
+        }
         #endif
     }
 

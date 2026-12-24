@@ -62,7 +62,10 @@ extension LibraryView {
         try? context.save()
         // Explicit status changes (e.g. "mark unread") must propagate cross-device too:
         // a reset nils `dateLastOpened`, and the push carries it as newer-than-anything.
-        Task { @MainActor in RemoteProgressSync.requestPush(selectedComics) }
+        Task { @MainActor in
+            RemoteProgressSync.requestPush(selectedComics)
+            if status == .finished { TrackerSync.shared.comicsFinished(Array(selectedComics)) }
+        }
     }
 
     static let autoGroupTag = "__auto__"

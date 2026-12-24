@@ -99,6 +99,22 @@ extension LibraryView {
         #endif
     }
 
+    #if !os(tvOS)
+    /// A series header's menu: linking the series to the online list.
+    @ViewBuilder
+    func trackerMenu(title: String, comics: [ComicEntity]) -> some View {
+        if TrackerConfiguration.isAvailable, title != LibraryGrouping.ungroupedTitle,
+           TrackerSync.shared.canLink(comics.map(TrackedComic.init)),
+           let first = comics.first {
+            Button {
+                librarySheet = .trackerLink(TrackerLinkTarget(comic: TrackedComic(first)))
+            } label: {
+                Label("Collega ad AniList…", systemImage: "checklist")
+            }
+        }
+    }
+    #endif
+
     func sectionView(title: String, comics: [ComicEntity], names: [String], showsHeader: Bool = true) -> some View {
         VStack(alignment: .leading, spacing: tvOSSectionHeaderSpacing) {
             #if os(tvOS)
@@ -114,6 +130,7 @@ extension LibraryView {
                 groupHeaderLabel(title: title, comics: comics)
             }
             .buttonStyle(PlainButtonStyle())
+            .contextMenu { trackerMenu(title: title, comics: comics) }
             #endif
 
             if !isGroupCollapsed(title) {

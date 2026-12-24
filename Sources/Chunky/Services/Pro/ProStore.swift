@@ -57,6 +57,16 @@ final class ProStore: ObservableObject {
     /// with that status, without StoreKit deciding and without remembering it.
     static let simulationKey = "chunkyProSimulate"
 
+    /// DEBUG only, with the above: `-chunkyProSimulatePurchase YES` buys Pro a moment after
+    /// the purchase screen appears, for the UI tests where StoreKit isn't available.
+    static let simulatedPurchaseKey = "chunkyProSimulatePurchase"
+
+    func simulatePurchaseIfRequested() async {
+        guard isSimulated, !isPro, defaults.bool(forKey: Self.simulatedPurchaseKey) else { return }
+        try? await Task.sleep(for: .seconds(1))
+        await handle(ProTransaction(isRevoked: false, finish: {}))
+    }
+
     static func simulatedStatus(_ value: String?) -> ProStatus? {
         switch value {
         case "free": .free

@@ -228,6 +228,8 @@ extension LibraryView {
                 case .pro:
                     NavigationStack { ProView().toolbarDoneButton { librarySheet = nil } }
                         .sheetSized()
+                case .trackerLink(let target):
+                    TrackerLinkSheet(target: target)
                 }
             }
             #endif

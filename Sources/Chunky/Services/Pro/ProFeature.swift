@@ -21,7 +21,7 @@ struct ProFeatureConfiguration: Equatable {
     var hasCloudAccounts = false
     var hasTextEPUB = false
 
-    static let current = ProFeatureConfiguration()
+    static let current = ProFeatureConfiguration(hasTrackers: TrackerConfiguration.isAvailable)
 }
 
 /// What Chunky Pro unlocks, in the order the purchase screen lists it.

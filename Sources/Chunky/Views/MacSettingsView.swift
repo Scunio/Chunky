@@ -13,13 +13,14 @@ import SwiftUI
 /// no effect at all. The sidebar is a regular window, so it stays resizable.
 struct MacSettingsView: View {
     private enum Category: String, CaseIterable, Identifiable {
-        case pro, reading, navigation, imageQuality, appearance, language, library, parentalLock, diagnostics, info
+        case pro, reading, navigation, imageQuality, appearance, language, library, trackers, parentalLock, diagnostics, info
 
         var id: String { rawValue }
 
         var title: String {
             switch self {
             case .pro: "Chunky Pro"
+            case .trackers: AppLocalization.localizedString("Liste di lettura online", comment: "Settings category")
             case .reading: AppLocalization.localizedString("Lettura", comment: "Settings category")
             case .navigation: AppLocalization.localizedString("Navigazione", comment: "Settings category")
             case .appearance: AppLocalization.localizedString("Colori", comment: "Settings category")
@@ -35,6 +36,7 @@ struct MacSettingsView: View {
         var systemImage: String {
             switch self {
             case .pro: "star.circle"
+            case .trackers: "checklist"
             case .reading: "book"
             case .navigation: "cursorarrow.click"
             case .appearance: "paintpalette"
@@ -58,7 +60,8 @@ struct MacSettingsView: View {
     private static let standardGroups: [(title: String, categories: [Category])] = [
         (AppLocalization.localizedString("Lettura", comment: "Settings group"), [.reading, .navigation, .imageQuality]),
         (AppLocalization.localizedString("Aspetto", comment: "Settings group"), [.appearance, .language]),
-        (AppLocalization.localizedString("Libreria", comment: "Settings group"), [.library]),
+        (AppLocalization.localizedString("Libreria", comment: "Settings group"),
+         TrackerConfiguration.isAvailable ? [.library, .trackers] : [.library]),
         (AppLocalization.localizedString("Privacy", comment: "Settings group"), [.parentalLock]),
         (AppLocalization.localizedString("Supporto", comment: "Settings group"), [.diagnostics, .info])
     ]
@@ -100,6 +103,7 @@ struct MacSettingsView: View {
     private func content(for category: Category) -> some View {
         switch category {
         case .pro: ProView()
+        case .trackers: NavigationStack { TrackerSettingsGate() }
         case .reading: ReadingSettingsTab()
         case .navigation: NavigationSettingsTab()
         case .appearance: ColorThemeView()

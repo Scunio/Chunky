@@ -24,6 +24,31 @@ final class TVSettingsUITests: XCTestCase {
         XCTAssertTrue(app.buttons["Notte"].exists)
     }
 
+    /// Buying from a locked row turns that row into a toggle: the purchase screen it pushed
+    /// must stay up all the same.
+    func testBuyingFromALockedImageQualityRowKeepsThePurchaseScreenOpen() {
+        let app = launchPastProfilePicker(extraArguments: [
+            "-chunkyProSimulate", "free", "-chunkyProSimulatePurchase", "YES"
+        ])
+        selectTab("Impostazioni", in: app)
+        focusRow("Lettura", in: app)
+        XCUIRemote.shared.press(.select)
+
+        let row = app.cells.matching(NSPredicate(format: "label CONTAINS %@", "Tinta e contrasto")).firstMatch
+        moveFocus(to: row, direction: .down, maxSteps: 20, app: app)
+        XCUIRemote.shared.press(.select)
+
+        // The simulated purchase lands a second after the screen appears.
+        Thread.sleep(forTimeInterval: 5)
+        XCTAssertTrue(app.staticTexts["Hai già Chunky Pro"].waitForExistence(timeout: 10)
+                      || app.cells["Hai già Chunky Pro"].exists, app.debugDescription)
+
+        XCUIRemote.shared.press(.menu)
+        Thread.sleep(forTimeInterval: 2)
+        XCTAssertTrue(row.waitForExistence(timeout: 10), app.debugDescription)
+        XCTAssertFalse(row.label.contains("PRO"), row.label)
+    }
+
     func testParentalLockIsReachable() {
         let app = launchPastProfilePicker()
         selectTab("Impostazioni", in: app)

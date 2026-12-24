@@ -124,6 +124,8 @@ targets:
         CFBundleShortVersionString: "$(MARKETING_VERSION)"
         # Chunky Pro in vendita? (Config/Services.xcconfig, NO di default)
         ChunkyProOnSale: "$(CHUNKY_PRO_ON_SALE)"
+        # AniList (Config/Services.local.xcconfig): vuoto = funzione nascosta.
+        AniListClientID: "$(ANILIST_CLIENT_ID)"
         # Niente crittografia oltre a quella di sistema (Keychain, TLS): evita che App Store
         # Connect chieda le informazioni di conformità all'esportazione a ogni upload.
         ITSAppUsesNonExemptEncryption: false
@@ -250,6 +252,8 @@ targets:
         CFBundleShortVersionString: "$(MARKETING_VERSION)"
         # Chunky Pro in vendita? (Config/Services.xcconfig, NO di default)
         ChunkyProOnSale: "$(CHUNKY_PRO_ON_SALE)"
+        # AniList (Config/Services.local.xcconfig): vuoto = funzione nascosta.
+        AniListClientID: "$(ANILIST_CLIENT_ID)"
         # Niente crittografia oltre a quella di sistema (Keychain, TLS): evita che App Store
         # Connect chieda le informazioni di conformità all'esportazione a ogni upload.
         ITSAppUsesNonExemptEncryption: false

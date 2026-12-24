@@ -20,7 +20,11 @@ extension ReaderContentView {
         #else
         let shownPage = newValue
         #endif
+        let wasFinished = comic.isFinished
         comic.lastReadPage = Int32(min(max(shownPage, 0), pageCount - 1))
+        // The last page is on screen, even as the second one of a spread: trackers hear of it.
+        let lastShown = pagination(pageCount: pageCount).showsSecondPage(from: newValue) ? newValue + 1 : newValue
+        if !wasFinished, lastShown >= pageCount - 1 { notifyTrackersOfFinish() }
         let now = Date()
         comic.dateLastOpened = now
         localProgress = (comic.lastReadPage, now)
@@ -35,6 +39,15 @@ extension ReaderContentView {
             KavitaProgressPush.requestPush(comic)
             JellyfinProgressPush.requestPush(comic)
         }
+    }
+}
+
+extension ReaderContentView {
+    /// The comic open in the reader was read to the end. Nothing in incognito.
+    func notifyTrackersOfFinish() {
+        guard recordingPolicy.updatesTrackers else { return }
+        let finished = TrackedComic(comic)
+        Task { @MainActor in TrackerSync.shared.comicsFinished([finished]) }
     }
 }
 

@@ -56,6 +56,8 @@ struct ChunkyApp: App {
             } else {
                 ZStack {
                     ContentView()
+                        // Progress still waiting from the last run.
+                        .task { if TrackerConfiguration.isAvailable { TrackerSync.shared.resume() } }
                         .environment(\.locale, appLocale)
                         .environment(\.managedObjectContext, persistenceController.container.viewContext)
                         .environmentObject(libraryViewModel)
@@ -112,6 +114,8 @@ struct ChunkyApp: App {
         .commands { ChunkyCommands(); ReaderMenuCommands() }
         #endif
         .onChange(of: scenePhase) { _, phase in
+            // Progress for the online list that couldn't be sent earlier.
+            if phase == .active, TrackerConfiguration.isAvailable { TrackerSync.shared.resume() }
             guard phase == .background else { return }
             #if os(iOS)
             // Progress changed outside the reader (bulk "mark as read", a reader closed

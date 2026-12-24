@@ -21,6 +21,8 @@ struct ProgressRecordingPolicy: Equatable {
     var savesProgress: Bool { !isIncognito }
     /// iCloud, Komga, Kavita and Jellyfin.
     var pushesProgress: Bool { !isIncognito }
+    /// Online reading lists (AniList).
+    var updatesTrackers: Bool { !isIncognito }
     /// The "page on another device" banner, and undoing stale mirrored rows.
     var followsRemoteProgress: Bool { !isIncognito }
     /// Statistics, both recorded and shown on the end-of-comic card.
