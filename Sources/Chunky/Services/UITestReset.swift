@@ -17,7 +17,8 @@ enum UITestReset {
         ProtectedComics.idsKey, ProtectedComics.hintsKey, ProtectedComics.missingSinceKey,
         "openReaderComic", LibraryGroupStyle.storageKey, LibraryCoverSize.storageKey,
         LibraryHeaderCardStyle.storageKey, "trackerLinks.v1", "trackerQueue.v1",
-        TextBookSources.key, TextReaderStyle.fontSizeKey, TextReaderStyle.themeKey, TextReaderStyle.marginsKey
+        TextBookSources.key, TextReaderStyle.fontSizeKey, TextReaderStyle.themeKey, TextReaderStyle.marginsKey,
+        ProStore.lastKnownKey, ProEarlyUserMemory.readingSeenKey, ProEarlyUserMemory.grantedKey
     ]
 
     private static let performOnce: Void = {

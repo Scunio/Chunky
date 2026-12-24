@@ -5,7 +5,8 @@ enum ProStatus: String, Equatable, CaseIterable {
     /// Pro is not on sale: everything is open.
     case notOnSale
     case purchased
-    /// Downloaded Chunky before Pro went on sale.
+    /// Downloaded Chunky before Pro went on sale and had read something with it before
+    /// `ProReadingEvidence.readBefore`.
     case earlyUser
     case free
     /// On sale, but StoreKit has not said anything yet and nothing is remembered: nothing is
@@ -49,10 +50,9 @@ struct ProCutoff: Equatable {
     /// macOS).
     var firstProVersion: [Int]
 
-    /// PLACEHOLDER build number: step 19 of docs/pro-plan.md must set the real one (later than
-    /// every free build of any platform, earlier than the first Pro build) before the switch
-    /// goes on.
-    static let current = ProCutoff(firstProBuild: 202_701_010_000, firstProVersion: [1, 1, 0])
+    /// Every free build is dated 23 December 2026 or earlier; `release-appstore.sh` numbers
+    /// builds with their UTC time and refuses one that sells Pro without being above this.
+    static let current = ProCutoff(firstProBuild: 202_612_240_000, firstProVersion: [1, 1, 0])
 
     /// The format decides, not the platform running the code: Apple doesn't say what someone who
     /// first downloaded on another platform gets.
@@ -71,21 +71,37 @@ struct ProCutoff: Equatable {
 }
 
 enum ProEntitlement {
+    /// - Parameters:
+    ///   - evidence: what this Apple Account is known to have read before `readBefore`.
+    ///   - isGranted: the early-user status was established once, here or on another device.
+    ///     It stands in for the reading evidence, never for the download check.
     static func resolve(onSale: Bool,
                         purchased: ProPurchaseState,
                         appTransaction: ProAppTransaction,
+                        evidence: ProReadingEvidence,
+                        isGranted: Bool,
                         lastKnown: ProStatus?,
                         cutoff: ProCutoff = .current) -> ProStatus {
         guard onSale else { return .notOnSale }
         if purchased == .owned { return .purchased }
+        let remembered = lastKnown.flatMap { $0.isWorthRemembering ? $0 : nil }
         switch appTransaction {
         case let .verified(originalAppVersion, isProduction):
             // In sandbox (TestFlight, App Review) the version is always "1.0": without the
             // environment check every tester would be an early user.
-            return isProduction && cutoff.isEarlier(originalAppVersion) ? .earlyUser : .free
+            guard isProduction, cutoff.isEarlier(originalAppVersion) else { return .free }
+            if isGranted { return .earlyUser }
+            switch evidence {
+            case .found: return .earlyUser
+            case .none: return .free
+            // The library isn't there yet: nothing new is decided.
+            case .notLoaded:
+                return remembered == .earlyUser || remembered == .free ? remembered ?? .undetermined : .undetermined
+            }
         case .unavailable:
-            // Keep what was known, never lock on a failure. A refund is not a failure.
-            let remembered = lastKnown.flatMap { $0.isWorthRemembering ? $0 : nil }
+            // Keep what was known, never lock on a failure. A refund is not a failure. A
+            // remembered "free" stands: it may come from a download that doesn't qualify.
+            if isGranted, remembered != .free { return .earlyUser }
             if purchased == .revoked, remembered == nil || remembered == .purchased { return .free }
             return remembered ?? .undetermined
         }

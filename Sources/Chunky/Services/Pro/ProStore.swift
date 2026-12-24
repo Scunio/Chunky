@@ -1,3 +1,4 @@
+import Combine
 import Foundation
 import StoreKit
 
@@ -49,7 +50,10 @@ final class ProStore: ObservableObject {
         #else
         let simulated: ProStatus? = nil
         #endif
-        return ProStore(backend: StoreKitProBackend(productID: productID), onSale: onSale, simulated: simulated)
+        // UI tests neither read nor leave anything in iCloud.
+        let cloud = CommandLine.arguments.contains("--uitesting") ? nil : NSUbiquitousKeyValueStore.default
+        return ProStore(backend: StoreKitProBackend(productID: productID), onSale: onSale,
+                        evidence: AppReadingEvidence(), cloudFlags: cloud, simulated: simulated)
     }()
 
     #if DEBUG
@@ -87,7 +91,12 @@ final class ProStore: ObservableObject {
     private let defaults: UserDefaults
     private let cutoff: ProCutoff
     private let isSimulated: Bool
+    private let evidence: ProEvidenceSource
+    private let memory: ProEarlyUserMemory
     private var updatesTask: Task<Void, Never>?
+    private var evidenceObserver: AnyCancellable?
+    /// What the last check decided on: a later change that leaves it alone asks nothing.
+    private var checkedHistory: History?
     /// Bumped by a purchase, so that a check started before it can't undo it.
     private var generation = 0
 
@@ -95,16 +104,21 @@ final class ProStore: ObservableObject {
          onSale: Bool,
          defaults: UserDefaults = .standard,
          cutoff: ProCutoff = .current,
+         evidence: ProEvidenceSource? = nil,
+         cloudFlags: ProCloudFlags? = nil,
          simulated: ProStatus? = nil) {
         self.backend = backend
         self.defaults = defaults
         self.cutoff = cutoff
+        self.evidence = evidence ?? NoProEvidence()
+        memory = ProEarlyUserMemory(defaults: defaults, cloud: cloudFlags)
         isSimulated = simulated != nil
         isOnSale = onSale || simulated != nil
         if let simulated {
             status = simulated
         } else if onSale {
-            status = defaults.string(forKey: Self.lastKnownKey).flatMap(ProStatus.init) ?? .undetermined
+            status = defaults.string(forKey: Self.lastKnownKey).flatMap(ProStatus.init)
+                ?? (memory.isGranted ? .earlyUser : .undetermined)
         } else {
             status = .notOnSale
         }
@@ -118,6 +132,14 @@ final class ProStore: ObservableObject {
     /// sharing, refunds) and check where we stand.
     func start() {
         guard isOnSale, updatesTask == nil else { return }
+        if !isSimulated {
+            // Now, before the reader can open anything: opening a comic overwrites
+            // `dateLastOpened`. Kept whatever StoreKit ends up saying.
+            _ = history()
+            evidenceObserver = evidence.changes.sink { [weak self] in
+                Task { await self?.recheckEarlyUser() }
+            }
+        }
         let updates = backend.updates()
         updatesTask = Task { [weak self] in
             for await transaction in updates {
@@ -133,13 +155,37 @@ final class ProStore: ObservableObject {
         let purchased = await backend.purchaseState()
         let appTransaction = await backend.appTransaction()
         guard startedAt == generation else { return }
+        // Read after the awaits, so a slow check can't apply what was true before them.
+        let history = history()
+        checkedHistory = history
         apply(ProEntitlement.resolve(
             onSale: true,
             purchased: purchased,
             appTransaction: appTransaction,
+            evidence: history.evidence,
+            isGranted: history.isGranted,
             lastKnown: defaults.string(forKey: Self.lastKnownKey).flatMap(ProStatus.init),
             cutoff: cutoff
         ))
+    }
+
+    /// History arrived late (iCloud) or something was read: check again if it matters.
+    func recheckEarlyUser() async {
+        guard isOnSale, !isSimulated, status != .purchased, status != .earlyUser else { return }
+        guard history() != checkedHistory else { return }
+        await refresh()
+    }
+
+    private struct History: Equatable {
+        var evidence: ProReadingEvidence
+        var isGranted: Bool
+    }
+
+    private func history() -> History {
+        if memory.hasSeenReading { return History(evidence: .found, isGranted: memory.isGranted) }
+        let current = evidence.readingEvidence()
+        if current == .found { memory.rememberReading() }
+        return History(evidence: current, isGranted: memory.isGranted)
     }
 
     /// A verified transaction, from the purchase button or from `Transaction.updates`.
@@ -189,6 +235,7 @@ final class ProStore: ObservableObject {
     private func apply(_ newStatus: ProStatus) {
         if !isSimulated, newStatus.isWorthRemembering {
             defaults.set(newStatus.rawValue, forKey: Self.lastKnownKey)
+            if newStatus == .earlyUser { memory.grant() }
         }
         if status != newStatus {
             status = newStatus

@@ -3,7 +3,7 @@
 
   # Chunky
 
-  **A fast, native comic book reader for iOS, iPadOS, macOS, and tvOS — CBZ, CBR, and PDF, with iCloud sync, remote libraries, and a reading experience tuned for long series.**
+  **A fast, native comic book reader for iOS, iPadOS, macOS, and tvOS — CBZ, CBR, CB7, CBT, and PDF, with iCloud sync, remote libraries, and a reading experience tuned for long series.**
 
   [![Platform](https://img.shields.io/badge/platform-iOS%2017%2B%20%7C%20macOS%2014%2B%20%7C%20tvOS%2017%2B-lightgrey)](#requirements)
   [![Swift](https://img.shields.io/badge/Swift-5-orange)](#requirements)
@@ -11,7 +11,7 @@
 
 </div>
 
-Chunky is a SwiftUI comic/manga reader built for people with large digital libraries — CBZ and CBR archives, PDFs, and loose folders of scanned images. It runs natively on iPhone/iPad, Mac, and Apple TV, keeps your library in sync via iCloud, and can pull comics straight from WebDAV, SMB, OPDS servers, or your Mac's shared folders.
+Chunky is a SwiftUI comic/manga reader built for people with large digital libraries — CBZ and CBR archives, PDFs, and loose folders of scanned images. It runs natively on iPhone/iPad, Mac, and Apple TV, keeps your library in sync via iCloud, and can pull comics straight from WebDAV, SMB, OPDS servers, or your Mac's shared folders, as well as Komga and Kavita.
 
 <div align="center">
   <img src="docs/screenshots/iphone-library.png" width="18%" alt="iPhone library grid, grouped by series" />
@@ -29,17 +29,19 @@ Chunky is a SwiftUI comic/manga reader built for people with large digital libra
 ### 📚 Library
 - Automatic grouping by series, with favorites and read/unread progress
 - iCloud Drive sync — one library across all your devices
-- Import from WebDAV, SMB, OPDS, or a local upload server reachable from any browser on the same Wi-Fi
+- Import from WebDAV, SMB, OPDS, Komga, Kavita, or a local upload server reachable from any browser on the same Wi-Fi
 - Turn a folder of loose scanned images into a proper comic archive
 - "Rebuild library" recovery tool for restores gone half-right
 
 ### 📖 Reader
-- CBZ, CBR, and PDF, with left-to-right or manga (right-to-left) reading direction
-- Single or double-page spreads, automatic or manual
+- CBZ, CBR, CB7, CBT, PDF and fixed-layout EPUB, with left-to-right or manga (right-to-left) reading direction
+- Single or double-page spreads, automatic or manual; in portrait, double pages can be shown whole, rotated or split (iPhone and iPad)
+- Text EPUB books with their own reader (iPhone, iPad, Mac) *(Pro)*
+- Incognito reading: no progress, history or statistics saved
 - Configurable page-turn feel for both tap and swipe — instant, sliding, or cross-fade
 - Per-page zoom modes, including a scrollable "fit width" mode for tall pages
 - One-handed mode and "hot corner" shortcuts for quick navigation without a HUD
-- Auto-crop scan borders, auto tint/contrast correction, and upscaling for low-res pages
+- Auto-crop scan borders, auto tint/contrast correction *(Pro)*, and upscaling for low-res pages *(Pro)*
 - Motion-blur while panning a zoomed page, and light/dark/sepia page themes
 - Panel/region selection to share just one panel instead of a whole page
 
@@ -47,6 +49,12 @@ Chunky is a SwiftUI comic/manga reader built for people with large digital libra
 - Face ID / Touch ID–protected parental lock, with auto-lock on background
 - Kiosk mode with an idle-reset timer, built for shop-display or shared-device use
 - Local-only crash diagnostics via MetricKit — nothing leaves the device
+- No ads, no tracking, no required account; your library and progress stay on your devices, your iCloud and the servers you connect
+
+### 💳 Chunky Pro
+Reading, the library and one server are free. A one-time in-app purchase (no subscription) adds more servers, upscaling, automatic tint/contrast, reading statistics (not on Apple TV), the additional widgets (iPhone, iPad) and text EPUB books (not on Apple TV). Pro is included for anyone who had downloaded Chunky before it went on sale **and** had read something with it before 10 January 2027.
+
+Chunky is MIT licensed: what you build yourself has everything unlocked, because the purchase is off by default (`CHUNKY_PRO_ON_SALE = NO` in `Config/Services.xcconfig`).
 
 Chunky is a from-scratch SwiftUI rebuild of an earlier iOS-only app of the same name, extended with macOS support, iCloud sync, remote library access, and a dedicated tvOS app along the way.
 
@@ -72,7 +80,9 @@ The project is defined in [`project.yml`](project.yml) and the `.xcodeproj` is g
 
 `Chunky_iOS`, `Chunky_macOS`, and `Chunky_tvOS` are three separate targets rather than one multiplatform target, so each ships only the Info.plist keys and entitlements that apply to it. `Scripts/verify-plists.sh <derived-data-path> [macos|ios|both]` checks that for iOS/macOS, and runs in CI.
 
-Once open in Xcode, pick the `Chunky_iOS`, `Chunky_macOS`, or `Chunky_tvOS` scheme and run. No signing team is configured by default — set your own in Xcode's Signing & Capabilities tab before running on a device or enabling iCloud sync. tvOS has no Files app/iCloud Drive, so it always uses remote servers (WebDAV, SMB, OPDS) or a local upload server instead — no iCloud sync there.
+Once open in Xcode, pick the `Chunky_iOS`, `Chunky_macOS`, or `Chunky_tvOS` scheme and run. The build needs no service ID or key: the optional online services that need one stay hidden without it. To set your own, or to try the purchase screen, copy `Config/Services.local.xcconfig.example` to `Config/Services.local.xcconfig` (gitignored).
+
+No signing team is configured by default — set your own in Xcode's Signing & Capabilities tab before running on a device or enabling iCloud sync. tvOS has no Files app/iCloud Drive, so it always uses remote servers (WebDAV, SMB, OPDS) or a local upload server instead — no iCloud sync there.
 
 Dependencies ([ZIPFoundation](https://github.com/weichsel/ZIPFoundation) and [Unrar.swift](https://github.com/mtgto/Unrar.swift)) are resolved automatically by Swift Package Manager on first build.
 
@@ -89,7 +99,7 @@ Sources/Chunky/
 
 `Support/` (generated) holds the per-platform `Info.plist` and `.entitlements`; `Scripts/` holds build-verification scripts.
 
-The reader supports CBZ/CBR/PDF via a shared `ComicPageProvider` protocol (see `Sources/Chunky/Services/ComicPageProvider.swift`), so adding a new archive format is a matter of implementing one more provider.
+The reader supports the page-based formats via a shared `ComicPageProvider` protocol (see `Sources/Chunky/Services/ComicPageProvider.swift`), so adding a new archive format is a matter of implementing one more provider.
 
 ## 🧪 Tests
 

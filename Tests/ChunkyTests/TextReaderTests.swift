@@ -125,6 +125,17 @@ struct TextReaderTests {
     }
 
     #if !os(tvOS)
+    @Test func onlyADarkPageRecoloursTheBooksRules() {
+        func css(_ theme: TextReaderStyle.Theme, systemIsDark: Bool) -> String {
+            TextReaderStyle(theme: theme).css(width: 390, height: 700, systemIsDark: systemIsDark)
+        }
+        #expect(css(.dark, systemIsDark: false).contains("border-color: #D6D6D6"))
+        #expect(css(.automatic, systemIsDark: true).contains("border-color"))
+        for theme in [TextReaderStyle.Theme.light, .sepia, .automatic] {
+            #expect(!css(theme, systemIsDark: false).contains("border-color"))
+        }
+    }
+
     @Test func schemeAddressesAndViewport() throws {
         let url = try #require(EPUBSchemeHandler.url(forPath: "OEBPS/capitolo uno.xhtml"))
         #expect(url.absoluteString == "chunkybook://book/OEBPS/capitolo%20uno.xhtml")

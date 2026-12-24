@@ -6,9 +6,11 @@ final class ProEntitlementTests: XCTestCase {
     private func resolve(onSale: Bool = true,
                          purchased: ProPurchaseState = .none,
                          _ appTransaction: ProAppTransaction,
+                         evidence: ProReadingEvidence = .found,
+                         isGranted: Bool = false,
                          lastKnown: ProStatus? = nil) -> ProStatus {
         ProEntitlement.resolve(onSale: onSale, purchased: purchased, appTransaction: appTransaction,
-                               lastKnown: lastKnown, cutoff: cutoff)
+                               evidence: evidence, isGranted: isGranted, lastKnown: lastKnown, cutoff: cutoff)
     }
 
     private func production(_ version: String) -> ProAppTransaction {
@@ -26,6 +28,38 @@ final class ProEntitlementTests: XCTestCase {
         for (version, expected) in cases {
             XCTAssertEqual(resolve(production(version)), expected, version)
         }
+    }
+
+    func testAnOldDownloadNeedsToHaveReadSomething() {
+        XCTAssertEqual(resolve(production("6"), evidence: .found), .earlyUser)
+        XCTAssertEqual(resolve(production("6"), evidence: .none), .free)
+        XCTAssertEqual(resolve(production("6"), evidence: .none, lastKnown: .earlyUser), .free)
+        XCTAssertEqual(resolve(production("6"), evidence: .none, isGranted: true), .earlyUser,
+                       "The comics were deleted after the grant")
+        XCTAssertEqual(resolve(production("6"), evidence: .found, lastKnown: .free), .earlyUser)
+    }
+
+    func testHistoryNotLoadedYetDoesNotLock() {
+        XCTAssertEqual(resolve(production("6"), evidence: .notLoaded), .undetermined)
+        XCTAssertEqual(resolve(production("6"), evidence: .notLoaded, lastKnown: .free), .free)
+        XCTAssertEqual(resolve(production("6"), evidence: .notLoaded, lastKnown: .earlyUser), .earlyUser)
+        XCTAssertEqual(resolve(purchased: .revoked, production("6"), evidence: .notLoaded, lastKnown: .purchased),
+                       .undetermined)
+        XCTAssertEqual(resolve(production("202702010000"), evidence: .notLoaded), .free,
+                       "A new download is free whatever the history")
+    }
+
+    func testAGrantNeverReplacesTheDownloadCheck() {
+        XCTAssertEqual(resolve(production("202702010000"), isGranted: true), .free)
+        XCTAssertEqual(resolve(.verified(originalAppVersion: "1.0", isProduction: false), isGranted: true), .free)
+        XCTAssertEqual(resolve(.unavailable, isGranted: true), .earlyUser)
+        XCTAssertEqual(resolve(.unavailable, isGranted: true, lastKnown: .free), .free)
+        XCTAssertEqual(resolve(purchased: .revoked, .unavailable, isGranted: true, lastKnown: .purchased), .earlyUser)
+    }
+
+    func testEvidenceAloneIsNotEnoughWithoutStoreKit() {
+        XCTAssertEqual(resolve(.unavailable, evidence: .found), .undetermined)
+        XCTAssertEqual(resolve(.unavailable, evidence: .found, lastKnown: .free), .free)
     }
 
     func testSandboxIsNeverAnEarlyUser() {
@@ -71,6 +105,13 @@ final class ProEntitlementTests: XCTestCase {
 
     private var repository: URL {
         URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+    }
+
+    func testTheCutoffIsTheDayAfterTheLastFreeBuild() {
+        XCTAssertEqual(ProCutoff.current.firstProBuild, 202_612_240_000)
+        XCTAssertTrue(ProCutoff.current.isEarlier("202612232359"))
+        XCTAssertFalse(ProCutoff.current.isEarlier("202612240001"))
+        XCTAssertFalse(ProCutoff.current.isEarlier("1.1.0"))
     }
 
     func testTheCommittedSwitchIsOff() throws {

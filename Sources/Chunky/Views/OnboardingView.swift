@@ -1,8 +1,8 @@
 import SwiftUI
 
 /// Three short screens shown once, on a first launch with an empty library: what Chunky is,
-/// where comics can come from, and how it reads. Nothing about prices or accounts — there are
-/// none to set up. Can be shown again from Settings › Informazioni.
+/// where comics can come from, and how it reads. Nothing about prices: Chunky Pro is offered in
+/// Settings and where a Pro feature is asked for. Can be shown again from Settings › Informazioni.
 #if !os(tvOS)
 struct OnboardingView: View {
     @Environment(\.dismiss) private var dismiss
@@ -29,7 +29,7 @@ struct OnboardingView: View {
         Page(
             symbol: "books.vertical.fill", tint: .orange,
             title: "Benvenuto in Chunky",
-            text: "I tuoi fumetti, ovunque li tieni. Per iPhone, iPad, Mac e Apple TV, senza account da creare e senza pubblicità né dati raccolti."
+            text: "I tuoi fumetti, ovunque li tieni. Per iPhone, iPad, Mac e Apple TV. Senza pubblicità e senza account obbligatori: i tuoi fumetti restano tuoi."
         ),
         Page(
             symbol: "tray.and.arrow.down.fill", tint: .blue,

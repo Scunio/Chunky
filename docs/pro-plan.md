@@ -81,16 +81,20 @@ Paths are relative to `/Users/lorenzosalami/Developer/Scunio/Chunky/`. `S/` mean
 - **Files:** new `S/Services/Pro/{ProEntitlement,ProStore,ProFeature}.swift`, `Config/Services.xcconfig`, `Config/Services.local.xcconfig.example`, `.gitignore`, `Config/Signing.xcconfig` (add the include), `project.yml`, `ChunkyApp.swift`, new `Config/Chunky.storekit`.
 - **Switch:** Info.plist key `ChunkyProOnSale` from `CHUNKY_PRO_ON_SALE`, default `NO`. **While off, everything is unlocked and no Pro screen appears**, so any release in between is safe.
 - **Product ID:** `com.scunio.Chunky.pro`, non-consumable.
-- **Pure resolver** `resolve(onSale, purchased, appTransaction, lastKnown)`:
+- **Pure resolver** `resolve(onSale, purchased, appTransaction, evidence, isGranted, lastKnown)`:
   - Not on sale: unlocked.
   - Verified, non-revoked purchase in `Transaction.currentEntitlements`: Pro.
   - Early user, **only if `environment == .production`**: `originalAppVersion` without dots is compared as `Int64` with `firstProBuild`; with dots, component by component with `1.1.0`. Decide by format, not by the platform running the code.
+  - **And only with reading evidence** dated before `ProReadingEvidence.readBefore` (10 January 2027, local time): a day of the statistics with a page read or a comic finished (this device or another), or a library comic with `dateLastOpened` before it. The sample comics don't count in the library; the daily statistics can't tell them apart. `lastReadPage` alone doesn't count: it has no date. Downloading is not enough.
+  - `dateLastOpened` is also written by iCloud progress sync (with the other device's reading time) and by "mark as read"; both count.
+  - The evidence is read at launch, before the reader can overwrite a date, and saved at once (`proReadingSeen`); the status, once established, is saved for good (`proEarlyUser`), both in UserDefaults and iCloud's key-value store. The saved status stands in for the evidence, never for the download check.
+  - History that may still arrive (store not open, or an empty library before iCloud's first import) gives `undetermined`, never a new lock. It is checked again on statistics, key-value and library changes and on "Ripristina": `free` can become `earlyUser`.
   - StoreKit error or offline: keep the last known state, never lock.
 - **Why by format (verified):** Apple documents `CFBundleVersion` on iOS/tvOS and `CFBundleShortVersionString` on macOS. How it behaves for someone who first downloaded on another platform is not documented there, so handle both. `originalPlatform` exists only from iOS 18.4/macOS 15.4: log it, do not depend on it.
 - **Why the environment check (verified):** in sandbox the value is always `1.0`, so without it every tester would count as an early user. TestFlight and App Review should therefore see the purchase screen. Add a DEBUG launch argument to simulate early user, free and Pro.
 - Listen to `Transaction.updates` from launch. Call `AppTransaction.refresh()` and `AppStore.sync()` only from "Ripristina", as they can ask for sign-in.
 - Attach the `.storekit` file to the run schemes only, not to a target.
-- **Tests:** resolver table: `6`, `202612010000`, a value past the cutoff, `1.0.9`, `1.0.27`, `1.1.0`, `1.0` in sandbox, revoked, error with each last known state, switch off.
+- **Tests:** evidence cases; resolver table: `6`, `202612010000`, a value past the cutoff, `1.0.9`, `1.0.27`, `1.1.0`, `1.0` in sandbox, revoked, error with each last known state, switch off.
 
 ### 8. Purchase screen (M)
 - **Files:** new `S/Views/Pro/ProView.swift`, `ProBadge.swift`, `SettingsView.swift`, `MacSettingsView.swift`, `tvOS/TVRootTabView.swift`.
@@ -168,8 +172,8 @@ Paths are relative to `/Users/lorenzosalami/Developer/Scunio/Chunky/`. `S/` mean
 - `PrivacyInfo.xcprivacy` declares no collected data: re-check together with the App Store privacy answers.
 
 **Step 19, order:**
-1. Fix `firstProBuild` later than every free build uploaded on any platform and earlier than the first Pro build.
-2. Add a check to `release-appstore.sh` that refuses a Pro build with a smaller number.
+1. `firstProBuild` = `202612240000`: every free build is dated 23 December 2026 or earlier (to confirm in App Store Connect for all three platforms).
+2. `release-appstore.sh` refuses a build that sells Pro without a number above it (`Scripts/check-pro-build.sh`). The switch for Release builds is in `Config/Services.local.xcconfig`.
 3. Release iOS, Mac and tvOS together. Do not ship another free build after the cutoff.
 4. Test the production early-user path right after release: sandbox cannot prove it.
 
@@ -195,7 +199,7 @@ Paths are relative to `/Users/lorenzosalami/Developer/Scunio/Chunky/`. `S/` mean
 
 ## 5. Risks
 
-- **Early users:** a wrong cutoff either locks loyal users or gives Pro away. The resolver tests, the last-known-state rule and the script check cover this. "Ripristina" must also re-check the early-user status.
+- **Early users:** only those who downloaded before Pro **and** had read something before 10 January 2027 get it free. A wrong cutoff either locks loyal users or gives Pro away. The resolver tests, the last-known-state rule and the script check cover this. "Ripristina" must also re-check the early-user status.
 - **Mixed versions over iCloud:** older Chunky versions read an unknown server kind as OPDS. A synced Kavita, Dropbox or OneDrive account will show an error there until that device updates. Say so in the release notes.
 - **App Review:** 3.1.1 needs a visible Restore. Give reviewers notes, a demo Kavita or Komga server and tracker instructions. 5.2.2 (third-party services) is another reason to hold MAL.
 - **MIT licence:** anyone can build a copy with Pro unlocked. Accept it; do not add obfuscation.

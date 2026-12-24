@@ -52,6 +52,8 @@ struct ChunkyApp: App {
             if let loadError = persistenceController.loadError {
                 StorageErrorView(error: loadError) {
                     persistenceController = PersistenceController.shared
+                    // The history can be read now.
+                    Task { await ProStore.shared.refresh() }
                 }
             } else {
                 ZStack {

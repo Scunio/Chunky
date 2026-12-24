@@ -48,6 +48,9 @@ struct TextReaderStyle: Equatable {
         func hex(_ value: UInt32) -> String { String(format: "#%06X", value) }
         let size = min(max(fontSize, Self.fontSizes.lowerBound), Self.fontSizes.upperBound)
         let margin = min(margins.points, width / 4)
+        // A book's own black rules (quotes, tables) would vanish on the dark page.
+        let isDarkPage = theme == .dark || (theme == .automatic && systemIsDark)
+        let borders = isDarkPage ? "body * { border-color: \(hex(colors.text)) !important; }" : ""
         return """
         html { margin: 0 !important; padding: 0 !important; height: \(height)px !important; overflow: hidden !important;
           writing-mode: horizontal-tb !important; -webkit-text-size-adjust: none !important;
@@ -61,6 +64,7 @@ struct TextReaderStyle: Equatable {
         a, a * { color: \(hex(colors.link)) !important; }
         img, svg, video { max-width: 100% !important; max-height: \(height)px !important; break-inside: avoid; }
         img { height: auto; object-fit: contain; }
+        \(borders)
         """
     }
 }

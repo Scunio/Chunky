@@ -14,7 +14,7 @@ enum ProViewState: Equatable {
     case unavailable
     case offer(price: String, familyShareable: Bool, notice: Notice?)
     case alreadyPro
-    /// Had Chunky before Pro went on sale.
+    /// Downloaded Chunky before Pro went on sale and had already read with it.
     case included
 
     static func make(status: ProStatus, offer: ProOfferPhase, notice: Notice?) -> ProViewState {

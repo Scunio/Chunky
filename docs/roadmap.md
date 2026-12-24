@@ -1,23 +1,21 @@
 # Roadmap
 
-## Ora: release iOS 1.0.27 su App Store, per tutti (la 1.0.26 iOS è in vendita, la 1.0.25 Mac è in revisione)
+## Ora: release 1.1.0, la prima che vende Chunky Pro (iPhone/iPad, Mac e Apple TV insieme)
 
-Tutto ciò che c'è oggi è gratuito. Prima dell'invio: CI verde sull'ultimo commit, Scripts/check-local.sh
-verde (test UI iPhone e iPad compresi), build caricata e provata su TestFlight, testi e screenshot dello
-Store rivisti.
+Dentro: Chunky Pro (acquisto unico), EPUB di testo, server Kavita, lettura in incognito, tavole doppie
+in verticale ruotate o divise. Pro è incluso per chi aveva scaricato Chunky prima e ci aveva letto
+qualcosa prima del 10 gennaio 2027.
 
-## Release futura: introduzione del pagamento (Chunky Pro)
+Prima dell'invio: CI verde, Scripts/check-local.sh verde (test UI compresi), build di
+Scripts/release-appstore.sh (mai Xcode Cloud), prodotto `com.scunio.Chunky.pro` inviato insieme alla
+versione, testi e screenshot dello Store aggiornati. Dopo il rilascio: provare subito il caso
+"utente di prima" in produzione (la sandbox non lo può mostrare). Nessun'altra build gratuita dopo il
+passaggio.
 
-Le cose che mancano rispetto a Glassy Comics e che aspettano questa release:
+## Dopo
 
-- **Acquisto Pro (StoreKit):** prezzo e prodotto da creare in App Store Connect, schermata di acquisto,
-  ripristino acquisti. Decidere cosa resta gratuito e cosa è Pro.
-- **Icone alternative dell'app** (Pro): grafiche da produrre (con Higgsfield o altro), voce in
-  Impostazioni › Aspetto, `alternateIcons` nel progetto.
-- **EPUB di testo:** oggi leggiamo solo EPUB a layout fisso (a fumetti). Un lettore di EPUB normali è un
-  lavoro grosso: da valutare se va in Pro.
-- **Dropbox e OneDrive:** registrare l'app sui portali dei due servizi (account del titolare).
-- **Controlli del lettore con la tinta della copertina:** da verificare cosa c'è già.
+- **Icone alternative dell'app** (Pro): grafiche da produrre, voce in Impostazioni › Aspetto.
+- **Servizi online facoltativi:** nel codice, spenti finché non sono provati dal vivo (vedi docs/pro-plan.md).
 
 ## Da verificare su dispositivo reale (non sono funzioni nuove)
 
