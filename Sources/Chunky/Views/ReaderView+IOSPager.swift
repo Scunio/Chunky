@@ -40,8 +40,16 @@ extension ReaderContentView {
         // At the whole pager's level, not inside `PageView.onAppear`: starts right away on
         // a page change, in parallel with any animation, instead of waiting for the
         // incoming page to request it — same reason it's on `pagerContent` on macOS.
-        .task(id: currentPage) {
+        .task(id: widePageKey) {
+            await measureWidePages(provider: provider)
+            guard !Task.isCancelled else { return }
             await prefetchAroundCurrentPage(provider: provider)
+        }
+        // A half turn doesn't change `currentPage`, which is what resets the zoom flag.
+        .onChange(of: secondHalfPage) { if isZoomed { isZoomed = false } }
+        // Turning the device (or anything else that stops the splitting) goes back to the whole page.
+        .onChange(of: isSplittingPages) { _, isSplitting in
+            if !isSplitting { secondHalfPage = nil }
         }
         // Hardware keyboard, presenter remotes and page-turner pedals. Arrows are spatial;
         // Space and Page Down / Page Up follow the reading order, as on the Mac.
@@ -95,12 +103,16 @@ extension ReaderContentView {
         )
     }
 
-    private func pageContent(provider: ComicPageProvider, start: Int) -> some View {
-        var view = PageSpreadView(provider: provider, leadingIndex: start, pagination: pagination(pageCount: provider.pageCount), isZoomed: $isZoomed, imageCache: pageCache, isActive: start == currentPage, tapZoneOptions: tapZoneOptions)
+    private func pageContent(provider: ComicPageProvider, stop: Int) -> some View {
+        let start = SplitPagination.page(ofStop: stop)
+        var view = PageSpreadView(provider: provider, leadingIndex: start, pagination: pagination(pageCount: provider.pageCount), isZoomed: $isZoomed, imageCache: pageCache, isActive: stop == currentStop, tapZoneOptions: tapZoneOptions)
         let pageCount = provider.pageCount
         view.upscaleTargetSize = { pageUpscaleTargetSize(for: $0, pageCount: pageCount) }
+        view.transform = pageTransform(for: start, half: SplitPagination.half(ofStop: stop))
         zoomLock.isEnabled = isZoomLockEnabled
         return view
+            // The two halves of a page are different steps: a reused cell must not keep the other's image.
+            .id(stop)
             .environment(\.layoutDirection, comic.readingDirection == .rightToLeft ? .rightToLeft : .leftToRight)
             .environment(\.zoomLock, zoomLock)
     }
@@ -126,8 +138,8 @@ extension ReaderContentView {
         let isInteractiveSwipe = swipePageTurnStyle == .slide && !isZoomed && !isPageInputSuspended
         return ZStack {
             PageCollectionPager(
-                starts: spreadStarts(pageCount: provider.pageCount),
-                selection: $currentPage,
+                starts: splitPagination(pageCount: provider.pageCount).stops,
+                selection: stopSelection,
                 rightToLeft: comic.readingDirection == .rightToLeft,
                 turnStyle: turnStyle,
                 interactiveSwipe: isInteractiveSwipe,
@@ -135,11 +147,13 @@ extension ReaderContentView {
                     doublePage: effectiveDoublePage,
                     rightToLeft: comic.readingDirection == .rightToLeft,
                     pageCount: provider.pageCount,
-                    backgroundIsDark: isBackgroundDark
+                    backgroundIsDark: isBackgroundDark,
+                    splitsPages: isSplittingPages
                 ),
-                fadeDuration: fadeTransitionDuration
-            ) { start in
-                pageContent(provider: provider, start: start)
+                fadeDuration: fadeTransitionDuration,
+                contentToken: widePageContentToken
+            ) { stop in
+                pageContent(provider: provider, stop: stop)
             }
             // Only the pages move in: the tap zones below still reach the screen's edges.
             .modifier(PagesClearOfCamera(isOn: keepsPagesClearOfCamera))

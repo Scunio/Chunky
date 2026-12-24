@@ -141,6 +141,9 @@ struct SettingsView: View {
     @AppStorage(LibraryGroupStyle.storageKey) private var groupStyleRaw = LibraryGroupStyle.grid.rawValue
     @AppStorage(LibraryHeaderCardStyle.storageKey) private var headerCardStyleRaw = LibraryHeaderCardStyle.classic.rawValue
     @AppStorage(ReaderLayoutKeys.keepsPagesClearOfCamera) private var keepsPagesClearOfCamera = true
+    #if os(iOS)
+    @AppStorage(WidePageMode.key) private var widePageMode = WidePageMode.whole
+    #endif
     @AppStorage("defaultReadingDirection") private var defaultReadingDirectionRawValue = ReadingDirection.leftToRight.rawValue
     @AppStorage("doublePageMode") private var isDoublePageEnabled = false
     @AppStorage("doublePageAutoMode") private var isDoublePageAutoMode = true
@@ -290,6 +293,11 @@ struct SettingsView: View {
                 }
             }
             #if os(iOS)
+            Picker("Pagine doppie in verticale", selection: $widePageMode) {
+                Text("Intera").tag(WidePageMode.whole)
+                Text("Ruota").tag(WidePageMode.rotate)
+                Text("Dividi").tag(WidePageMode.split)
+            }
             Toggle(isOn: $isVerticalScrollEnabled) {
                 infoLabel("Scorrimento verticale", subtitle: "Le pagine una sotto l'altra, da scorrere come un webtoon.", info: nil)
             }

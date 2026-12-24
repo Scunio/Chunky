@@ -1,4 +1,5 @@
 import Foundation
+import ImageIO
 
 enum ComicReadError: LocalizedError {
     case unsupportedFormat
@@ -39,6 +40,9 @@ protocol ComicPageProvider {
     /// Lets thumbnails be generated without having to re-encode an already-decoded image.
     func rawData(atPage index: Int) throws -> Data?
 
+    /// The page's proportions, read without decoding it; `nil` when they can't be known.
+    func pagePixelSize(atPage index: Int) throws -> CGSize?
+
     /// Contents of ComicInfo.xml if present in the archive, used to populate series/title/number.
     var comicInfoXML: Data? { get }
 
@@ -53,6 +57,16 @@ extension ComicPageProvider {
         try image(atPage: index)
     }
     func rawData(atPage index: Int) throws -> Data? { nil }
+    /// From the image header. EXIF orientations 5-8 lie on their side.
+    func pagePixelSize(atPage index: Int) throws -> CGSize? {
+        guard let data = try rawData(atPage: index),
+              let source = CGImageSourceCreateWithData(data as CFData, [kCGImageSourceShouldCache: false] as CFDictionary),
+              let properties = CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [CFString: Any],
+              let width = (properties[kCGImagePropertyPixelWidth] as? NSNumber)?.doubleValue,
+              let height = (properties[kCGImagePropertyPixelHeight] as? NSNumber)?.doubleValue else { return nil }
+        let orientation = (properties[kCGImagePropertyOrientation] as? NSNumber)?.intValue ?? 1
+        return orientation >= 5 ? CGSize(width: height, height: width) : CGSize(width: width, height: height)
+    }
     var comicInfoXML: Data? { nil }
     func textLines(atPage index: Int) throws -> [RecognizedTextLine]? { nil }
 }

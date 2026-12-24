@@ -836,3 +836,7 @@
 "Chiave API richiesta su questo dispositivo: modifica l'account per inserirla." = "API-Schlüssel auf diesem Gerät erforderlich: Bearbeite den Account, um ihn einzugeben.";
 "Il server non permette a questo utente di scaricare i file." = "Der Server erlaubt diesem Benutzer nicht, Dateien herunterzuladen.";
 "Questo capitolo è diviso in più file che Chunky non può unire." = "Dieses Kapitel ist auf mehrere Dateien verteilt, die Chunky nicht zusammenfügen kann.";
+"Pagine doppie in verticale" = "Doppelseiten im Hochformat";
+"Intera" = "Ganz";
+"Ruota" = "Drehen";
+"Dividi" = "Teilen";

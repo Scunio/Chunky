@@ -47,6 +47,11 @@ final class PDFPageProvider: ComicPageProvider {
         return lines.isEmpty ? nil : lines
     }
 
+    /// The page box `render` draws into.
+    func pagePixelSize(atPage index: Int) throws -> CGSize? {
+        document.page(at: index)?.bounds(for: .mediaBox).size
+    }
+
     func image(atPage index: Int) throws -> PlatformImage {
         try render(atPage: index) { _ in 2.0 }
     }

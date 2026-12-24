@@ -57,6 +57,10 @@ final class SwitchablePageProvider: ComicPageProvider, @unchecked Sendable {
         try read { try $0.rawData(atPage: index) }
     }
 
+    func pagePixelSize(atPage index: Int) throws -> CGSize? {
+        try read { try $0.pagePixelSize(atPage: index) }
+    }
+
     func textLines(atPage index: Int) throws -> [RecognizedTextLine]? {
         try read { try $0.textLines(atPage: index) }
     }

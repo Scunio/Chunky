@@ -15,6 +15,8 @@ struct PagerResetToken: Hashable {
     /// Page content carries the effective light/dark scheme for its reader chrome. Rebuild
     /// cached pages when that scheme changes so Automatic <-> White takes effect immediately.
     let backgroundIsDark: Bool
+    /// Turning the splitting of wide pages off removes the second halves, the current one included.
+    var splitsPages = false
 }
 
 /// Reader pager. Exposes `UIPageViewController` because it's the only component that offers

@@ -24,12 +24,21 @@ actor PageImageCache {
         var autoCrop: Bool
         var autoTintContrast: Bool
         var upscaleTargetSize: CGSize?
+        /// Applied after crop. Part of the cache key, not just compared: two variants of one
+        /// page must not evict each other.
+        var transform: PageTransform = .none
 
         static func == (lhs: ProcessingOptions, rhs: ProcessingOptions) -> Bool {
             lhs.autoCrop == rhs.autoCrop
                 && lhs.autoTintContrast == rhs.autoTintContrast
                 && lhs.upscaleTargetSize == rhs.upscaleTargetSize
+                && lhs.transform == rhs.transform
         }
+    }
+
+    private struct Key: Hashable {
+        let index: Int
+        let transform: PageTransform
     }
 
     private struct Entry {
@@ -42,8 +51,8 @@ actor PageImageCache {
     }
 
     private let provider: ComicPageProvider
-    private var entries: [Int: Entry] = [:]
-    private var accessOrder: [Int] = []
+    private var entries: [Key: Entry] = [:]
+    private var accessOrder: [Key] = []
     /// A cap in bytes, not in page count: a decoded page occupies
     /// width × height × 4, so 8 pages are ~100 MB on iPhone and more than double that on an
     /// iPad Pro. Counting them says nothing about the memory actually committed.
@@ -76,6 +85,7 @@ actor PageImageCache {
             }
         }
 
+        /// Only the untransformed variant: page transforms are iPhone and iPad only.
         private let cache: NSCache<NSNumber, Box> = {
             let cache = NSCache<NSNumber, Box>()
             // Small on purpose: the actor's own LRU is the real budget, this only needs to
@@ -169,8 +179,9 @@ actor PageImageCache {
     /// different size than the one requested — wrong, not just stale.
     func image(at index: Int, options: ProcessingOptions) -> PlatformImage? {
         startObservingMemoryWarningsIfNeeded()
-        if let cached = entries[index], cached.options == options {
-            touch(index)
+        let key = Key(index: index, transform: options.transform)
+        if let cached = entries[key], cached.options == options {
+            touch(key)
             #if os(macOS)
             readyImages.set(cached.image, at: index, options: options)
             #endif
@@ -196,7 +207,7 @@ actor PageImageCache {
             // batches each for positions already passed, which would still end up being
             // processed before the `image(at:)` request for the page actually reached.
             guard !Task.isCancelled else { return }
-            if let existing = entries[candidate], existing.options == options { continue }
+            if let existing = entries[Key(index: candidate, transform: options.transform)], existing.options == options { continue }
             guard let processed = process(index: candidate, options: options) else { continue }
             store(index: candidate, image: processed, options: options)
             // An actor serializes calls: without yielding here, a 5-page
@@ -215,7 +226,8 @@ actor PageImageCache {
     func prefetch(_ requests: [(index: Int, options: ProcessingOptions)]) async {
         for request in requests {
             guard !Task.isCancelled else { return }
-            if let existing = entries[request.index], existing.options == request.options {
+            let key = Key(index: request.index, transform: request.options.transform)
+            if let existing = entries[key], existing.options == request.options {
                 #if os(macOS)
                 // Keep it warm in the synchronous mirror too (it may have been evicted there).
                 readyImages.set(existing.image, at: request.index, options: request.options)
@@ -244,8 +256,8 @@ actor PageImageCache {
     /// the one on screen, and the prefetch is left to rebuild the rest.
     func dropAllButMostRecent(_ keep: Int = 1) {
         guard accessOrder.count > keep else { return }
-        for index in accessOrder.dropLast(keep) {
-            if let removed = entries.removeValue(forKey: index) { totalCost -= removed.cost }
+        for key in accessOrder.dropLast(keep) {
+            if let removed = entries.removeValue(forKey: key) { totalCost -= removed.cost }
         }
         accessOrder = Array(accessOrder.suffix(keep))
     }
@@ -255,8 +267,10 @@ actor PageImageCache {
     /// after a partial failure — e.g. the archive was temporarily unreachable from
     /// iCloud — must not find some stale entry and return it without retrying.
     func invalidate(_ index: Int) {
-        if let removed = entries.removeValue(forKey: index) { totalCost -= removed.cost }
-        accessOrder.removeAll { $0 == index }
+        for key in entries.keys.filter({ $0.index == index }) {
+            if let removed = entries.removeValue(forKey: key) { totalCost -= removed.cost }
+        }
+        accessOrder.removeAll { $0.index == index }
         #if os(macOS)
         readyImages.remove(index)
         #endif
@@ -271,6 +285,7 @@ actor PageImageCache {
         if options.autoCrop {
             loaded = ImageProcessing.autoCropWhiteBorders(loaded)
         }
+        loaded = options.transform.applied(to: loaded)
         if options.autoTintContrast {
             loaded = ImageProcessing.autoTintAndContrast(loaded)
         }
@@ -289,11 +304,12 @@ actor PageImageCache {
     }
 
     private func store(index: Int, image: PlatformImage, options: ProcessingOptions) {
-        if let previous = entries[index] { totalCost -= previous.cost }
+        let key = Key(index: index, transform: options.transform)
+        if let previous = entries[key] { totalCost -= previous.cost }
         let cost = Self.cost(of: image)
-        entries[index] = Entry(image: image, options: options, cost: cost)
+        entries[key] = Entry(image: image, options: options, cost: cost)
         totalCost += cost
-        touch(index)
+        touch(key)
         #if os(macOS)
         readyImages.set(image, at: index, options: options)
         #endif
@@ -306,7 +322,7 @@ actor PageImageCache {
             if let removed = entries.removeValue(forKey: oldest) { totalCost -= removed.cost }
             accessOrder.removeFirst()
             #if os(macOS)
-            readyImages.remove(oldest)
+            readyImages.remove(oldest.index)
             #endif
         }
     }
@@ -347,8 +363,8 @@ actor PageImageCache {
         return max(bitmap.bytesPerRow * bitmap.height, 1)
     }
 
-    private func touch(_ index: Int) {
-        accessOrder.removeAll { $0 == index }
-        accessOrder.append(index)
+    private func touch(_ key: Key) {
+        accessOrder.removeAll { $0 == key }
+        accessOrder.append(key)
     }
 }

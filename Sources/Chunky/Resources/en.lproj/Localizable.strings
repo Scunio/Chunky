@@ -836,3 +836,7 @@
 "Chiave API richiesta su questo dispositivo: modifica l'account per inserirla." = "API key required on this device: edit the account to enter it.";
 "Il server non permette a questo utente di scaricare i file." = "The server doesn't allow this user to download files.";
 "Questo capitolo è diviso in più file che Chunky non può unire." = "This chapter is split into several files that Chunky can't merge.";
+"Pagine doppie in verticale" = "Wide pages in portrait";
+"Intera" = "Whole";
+"Ruota" = "Rotate";
+"Dividi" = "Split";

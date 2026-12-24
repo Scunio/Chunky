@@ -17,6 +17,10 @@ enum UITestSeed {
     /// taps on.
     static let comicTitle = "uitest-landmark"
     static let comicCount = 14
+    /// Seeds `wideComicTitle`: wide pages with a different colour on each half, for the
+    /// "Pagine doppie in verticale" UI tests.
+    static let wideLaunchArgument = "--uitesting-seed-wide"
+    static let wideComicTitle = "uitest-wide"
     /// A fake remote account with placeholder comics in a few server folders, for the library's
     /// "Sorgenti" UI. Auto-scan is off: the account never touches the network, so no local-network
     /// permission prompt and nothing to wait for.
@@ -37,6 +41,10 @@ enum UITestSeed {
     static func seedIfRequested() {
         if CommandLine.arguments.contains(multiLaunchArgument) {
             seedMultiple()
+            return
+        }
+        if CommandLine.arguments.contains(wideLaunchArgument) {
+            seedWide()
             return
         }
         guard CommandLine.arguments.contains(launchArgument) else { return }
@@ -108,6 +116,28 @@ enum UITestSeed {
         )
     }
 
+    /// Page 1 wide (red | blue), page 2 upright (green), page 3 wide (yellow | magenta).
+    private static func seedWide() {
+        let url = LibraryStorage.localDocumentsURL.appendingPathComponent("\(wideComicTitle).cbz")
+        guard !FileManager.default.fileExists(atPath: url.path) else { return }
+        let wide = CGSize(width: 2400, height: 1800)
+        let pages: [(size: CGSize, colours: [CGColor])] = [
+            (wide, [CGColor(red: 1, green: 0, blue: 0, alpha: 1), CGColor(red: 0, green: 0, blue: 1, alpha: 1)]),
+            (CGSize(width: 1200, height: 1800), [CGColor(red: 0, green: 1, blue: 0, alpha: 1)]),
+            (wide, [CGColor(red: 1, green: 1, blue: 0, alpha: 1), CGColor(red: 1, green: 0, blue: 1, alpha: 1)])
+        ]
+        writeCBZ(to: url, pages: pages.compactMap { page in
+            renderPNG(size: page.size) { context in
+                let width = page.size.width / CGFloat(page.colours.count)
+                for (index, colour) in page.colours.enumerated() {
+                    context.setFillColor(colour)
+                    context.fill(CGRect(x: CGFloat(index) * width, y: 0, width: width, height: page.size.height))
+                }
+            }
+        })
+        try? FileManager.default.setAttributes([.modificationDate: Date.distantPast], ofItemAtPath: url.path)
+    }
+
     /// `colorSeed == 0` (the single-comic case) keeps the original fixed palette untouched;
     /// a non-zero seed (grid seeding) picks a different, deterministic solid-ish palette per
     /// comic so cells are visually distinguishable in a screenshot.
@@ -155,9 +185,14 @@ enum UITestSeed {
         let size = CGSize(width: 1200, height: 1800)
         let bandHeight = size.height / CGFloat(pageBands.count)
 
+        writeCBZ(to: url, pages: (0..<3).compactMap { _ in
+            renderPNG(size: size) { drawBands(pageBands, bandHeight: bandHeight, size: size, into: $0) }
+        })
+    }
+
+    private static func writeCBZ(to url: URL, pages: [Data]) {
         guard let archive = try? Archive(url: url, accessMode: .create, pathEncoding: nil) else { return }
-        for page in 0..<3 {
-            guard let pageData = renderPagePNG(bands: pageBands, bandHeight: bandHeight, size: size) else { continue }
+        for (page, pageData) in pages.enumerated() {
             try? archive.addEntry(
                 with: "page\(page + 1).png",
                 type: .file,
@@ -171,7 +206,7 @@ enum UITestSeed {
         }
     }
 
-    private static func renderPagePNG(bands pageBands: [CGColor], bandHeight: CGFloat, size: CGSize) -> Data? {
+    private static func renderPNG(size: CGSize, draw: (CGContext) -> Void) -> Data? {
         guard let context = CGContext(
             data: nil,
             width: Int(size.width),
@@ -182,7 +217,7 @@ enum UITestSeed {
             bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue
         ) else { return nil }
 
-        drawBands(pageBands, bandHeight: bandHeight, size: size, into: context)
+        draw(context)
         guard let cgImage = context.makeImage() else { return nil }
 
         let data = NSMutableData()

@@ -173,6 +173,11 @@ struct ReaderContentView: View {
     @AppStorage(EdgeTapBehavior.sharedActionKey) var isTapToPanEnabled = false
     @AppStorage(EdgeTapBehavior.goesBackKey) var tapEdgesGoBack = false
     #if os(iOS)
+    @AppStorage(WidePageMode.key) var widePageMode = WidePageMode.whole
+    /// Which pages measured so far are wide: see `ReaderView+WidePages.swift`.
+    @State var measuredPages: [Int: Bool] = [:]
+    /// The page whose second half is on screen (split wide pages): see `currentStop`.
+    @State var secondHalfPage: Int?
     @AppStorage(ZoomLock.enabledKey) var isZoomLockEnabled = false
     @AppStorage("verticalScrollEnabled") var defaultVerticalScrollEnabled = false
     @AppStorage(ReaderLayoutKeys.keepsPagesClearOfCamera) var keepsPagesClearOfCamera = true
@@ -681,7 +686,8 @@ struct ReaderContentView: View {
             // The highlights stay even after the card is closed, until the search is
             // cleared: after jumping, the useful thing is seeing *where* the word is, and
             // the card would cover half the page.
-            if let textIndex, let provider = provider, !findQuery.isEmpty {
+            // Not on a transformed page: OCR coordinates refer to the original.
+            if let textIndex, let provider = provider, !findQuery.isEmpty, pageTransform(for: currentPage, half: currentHalf) == .none {
                 ReaderFindHighlightOverlay(
                     index: textIndex,
                     query: findQuery,
@@ -751,6 +757,9 @@ struct ReaderContentView: View {
             // recycled for a different index without ever seeing that transition), and was
             // the gap that still let `isZoomed` latch `true` and freeze swiping.
             if isZoomed { isZoomed = false }
+            #if os(iOS)
+            if secondHalfPage != newValue { secondHalfPage = nil }
+            #endif
             #if os(tvOS)
             resetTVZoom()
             #endif
@@ -972,14 +981,18 @@ struct ReaderContentView: View {
         let pageCount = provider.pageCount
         let offsets = [0, 1, 2, 3, -1, 4, -2]
         var seen = Set<Int>()
-        let requests: [(index: Int, options: PageImageCache.ProcessingOptions)] = offsets.compactMap { offset in
+        let requests: [(index: Int, options: PageImageCache.ProcessingOptions)] = offsets.flatMap {
+            offset -> [(index: Int, options: PageImageCache.ProcessingOptions)] in
             let index = currentPage + offset
-            guard index >= 0, index < pageCount, seen.insert(index).inserted else { return nil }
-            return (index, PageImageCache.ProcessingOptions(
-                autoCrop: isAutoCropEnabled,
-                autoTintContrast: isAutoTintContrastEnabled,
-                upscaleTargetSize: isUpscalingEnabled ? pageUpscaleTargetSize(for: index, pageCount: pageCount) : nil
-            ))
+            guard index >= 0, index < pageCount, seen.insert(index).inserted else { return [] }
+            return pageTransforms(for: index).map { transform in
+                (index, PageImageCache.ProcessingOptions(
+                    autoCrop: isAutoCropEnabled,
+                    autoTintContrast: isAutoTintContrastEnabled,
+                    upscaleTargetSize: isUpscalingEnabled ? pageUpscaleTargetSize(for: index, pageCount: pageCount) : nil,
+                    transform: transform
+                ))
+            }
         }
         await pageCache.prefetch(requests)
         return
@@ -1071,12 +1084,18 @@ struct ReaderContentView: View {
     /// "Scroll") the swipe's slide doesn't go through here: the TabView handles it by
     /// following the finger.
     func advancePage(_ direction: Int, provider: ComicPageProvider, style: TapPageTurnStyle) {
+        #if os(iOS)
+        // Steps are half pages where wide pages are split (see `SplitPagination`).
+        let outcome = splitPagination(pageCount: provider.pageCount).step(from: currentStop, direction: direction)
+        #else
         #if os(macOS)
         let origin = macPendingTarget ?? currentPage
         #else
         let origin = currentPage
         #endif
-        switch pagination(pageCount: provider.pageCount).step(from: origin, direction: direction) {
+        let outcome = pagination(pageCount: provider.pageCount).step(from: origin, direction: direction)
+        #endif
+        switch outcome {
         case .endReached(let triggersNextComic):
             #if os(tvOS)
             markFinishedIfNeeded(pageCount: provider.pageCount)
@@ -1105,14 +1124,20 @@ struct ReaderContentView: View {
             macTurnPage(to: next, style: style)
             #else
             turnStyle = style
+            #if os(iOS)
+            turnDirection = next > currentStop ? 1 : -1
+            let turn = { show(stop: next) }
+            #else
             turnDirection = next > currentPage ? 1 : -1
+            let turn = { currentPage = next }
+            #endif
             switch style {
             case .immediate:
                 var transaction = Transaction()
                 transaction.disablesAnimations = true
-                withTransaction(transaction) { currentPage = next }
+                withTransaction(transaction) { turn() }
             default:
-                withAnimation(.easeInOut(duration: 0.2)) { currentPage = next }
+                withAnimation(.easeInOut(duration: 0.2)) { turn() }
             }
             #endif
         }
@@ -1375,6 +1400,9 @@ struct ReaderContentView: View {
     /// the comic is an iCloud placeholder it only arrives after the download, not right away.
     private func openProvider(at url: URL, format: ComicFormat, startingPage: Int) {
         let isInLinkedFolder = FolderSource.isFolderSource(comic.sourceRelativePath)
+        #if os(iOS)
+        let measuresStartingPage = widePageMode != .whole
+        #endif
         DispatchQueue.global(qos: .userInitiated).async {
             do {
                 let loaded = isInLinkedFolder
@@ -1383,7 +1411,15 @@ struct ReaderContentView: View {
                 // An archive with no readable image opens "successfully" with zero pages: the
                 // reader would then show an empty pager and clamp `lastReadPage` to -1.
                 guard loaded.pageCount > 0 else { throw ComicReadError.corruptArchive }
+                // Known before the pager exists, so a wide page doesn't open whole and then turn.
+                #if os(iOS)
+                let startingWide: (page: Int, isWide: Bool)? = measuresStartingPage
+                    ? Self.measureStartingPage(startingPage, provider: loaded) : nil
+                #endif
                 DispatchQueue.main.async {
+                    #if os(iOS)
+                    if let startingWide { measuredPages[startingWide.page] = startingWide.isWide }
+                    #endif
                     isLoadingComic = false
                     provider = loaded
                     pageCache = PageImageCache(provider: loaded)

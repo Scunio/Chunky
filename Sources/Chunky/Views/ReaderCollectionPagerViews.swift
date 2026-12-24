@@ -34,6 +34,8 @@ struct PageCollectionPager<Content: View>: UIViewRepresentable {
     /// Duration of the `.fade` style's cross-dissolve, user-adjustable — see
     /// `Coordinator.crossFade`.
     var fadeDuration: TimeInterval = 0.25
+    /// Changes when the same steps must draw something else, without a page turn.
+    var contentToken = AnyHashable(0)
     let content: (Int) -> Content
 
     func makeCoordinator() -> Coordinator { Coordinator(self) }
@@ -93,6 +95,7 @@ struct PageCollectionPager<Content: View>: UIViewRepresentable {
         /// Last index for which the cells' content has already been re-evaluated.
         private var lastRefreshedSelection: Int
         private var resetToken: PagerResetToken
+        private var contentToken: AnyHashable
         private weak var collectionView: PagingCollectionView?
         private var dataSource: UICollectionViewDiffableDataSource<Int, Int>?
         /// The spread starts in the order they appear on screen, left to right.
@@ -110,6 +113,7 @@ struct PageCollectionPager<Content: View>: UIViewRepresentable {
             self.currentIndex = parent.selection
             self.lastRefreshedSelection = parent.selection
             self.resetToken = parent.resetToken
+            self.contentToken = parent.contentToken
         }
 
         // MARK: - Construction
@@ -189,16 +193,19 @@ struct PageCollectionPager<Content: View>: UIViewRepresentable {
             }
 
             // Safety net: if the spread starts change without the token changing, the
-            // collection view would show pages that no longer exist.
-            if visualOrder != makeVisualOrder() {
-                applySnapshot()
-                scroll(toStart: currentIndex, animated: false)
+            // collection view would show pages that no longer exist. They also change when a
+            // wide page is found (split pages): under a moving finger or slide that waits for
+            // `settleOnVisiblePage`, unless a new page turn needs the new steps right now.
+            let isMoving = view.isDragging || view.isDecelerating || isRunningProgrammaticScroll
+            if !isMoving || parent.selection != currentIndex {
+                applyPendingSteps()
             }
 
             // Only on page change, not on every update: reconfiguring the cells re-renders the
             // content, including pages UIKit is currently animating.
-            if lastRefreshedSelection != parent.selection {
+            if lastRefreshedSelection != parent.selection || contentToken != parent.contentToken {
                 lastRefreshedSelection = parent.selection
+                contentToken = parent.contentToken
                 refreshVisibleContent()
             }
 
@@ -293,6 +300,14 @@ struct PageCollectionPager<Content: View>: UIViewRepresentable {
             }
         }
 
+        /// Brings the collection view up to date with `parent.starts`, staying on the same step.
+        private func applyPendingSteps() {
+            guard visualOrder != makeVisualOrder() else { return }
+            applySnapshot()
+            collectionView?.layoutIfNeeded()
+            scroll(toStart: currentIndex, animated: false)
+        }
+
         // MARK: - Positioning
 
         /// The offset is computed, not delegated to `scrollToItem`: with paging enabled the
@@ -382,11 +397,13 @@ struct PageCollectionPager<Content: View>: UIViewRepresentable {
             guard width > 0 else { return }
             let item = Int((collectionView.contentOffset.x / width).rounded())
             let start = visualOrder[min(max(item, 0), visualOrder.count - 1)]
-            guard start != currentIndex else { return }
-            currentIndex = start
-            lastRefreshedSelection = start
-            parent.selection = start
-            refreshVisibleContent()
+            if start != currentIndex {
+                currentIndex = start
+                lastRefreshedSelection = start
+                parent.selection = start
+                refreshVisibleContent()
+            }
+            applyPendingSteps()
         }
     }
 }

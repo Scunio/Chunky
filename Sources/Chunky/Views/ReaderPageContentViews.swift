@@ -7,6 +7,7 @@ private struct PageProcessingSettings: Equatable {
     let autoCrop: Bool
     let autoTintContrast: Bool
     let upscale: Bool
+    var transform: PageTransform = .none
 }
 
 // Content of a page or spread: which image to show, how to load it and how to size it.
@@ -28,6 +29,8 @@ struct PageSpreadView: View {
     /// every reappearance. `nil` on iOS, where the problem doesn't exist (the
     /// `UIHostingController` cache in `PageTurnPager` already avoids the reappearance).
     var imageCache: PageImageCache?
+    /// A wide page shown turned on a tall screen: only ever set for a lone page.
+    var transform: PageTransform = .none
     #if os(iOS)
     /// True only for the spread that's actually shown: the pager also keeps 1-2 nearby
     /// spreads alive for swiping, and each one mounts its own
@@ -102,7 +105,8 @@ struct PageSpreadView: View {
                 PageView(
                     provider: provider, index: leadingIndex, isDoublePage: pagination.pageStep > 1,
                     isZoomed: isZoomed, imageCache: imageCache, pairedHeight: nil, isActive: isActive,
-                    tapZoneOptions: tapZoneOptions, upscaleTargetSizeOverride: upscaleTargetSize(leadingIndex)
+                    tapZoneOptions: tapZoneOptions, upscaleTargetSizeOverride: upscaleTargetSize(leadingIndex),
+                    transform: transform
                 )
                 .frame(width: proxy.size.width, height: proxy.size.height, alignment: .center)
             }
@@ -336,6 +340,7 @@ private struct PageView: View {
     /// See `PageSpreadView.upscaleTargetSize`. `nil` falls back to the laid-out size.
     var upscaleTargetSizeOverride: CGSize?
     #endif
+    var transform: PageTransform = .none
     @ObservedObject private var theme = AppTheme.shared
     @AppStorage("autoCropEnabled") private var isAutoCropEnabled = false
     @AppStorage("upscalingEnabled") private var isUpscalingEnabled = false
@@ -374,7 +379,8 @@ private struct PageView: View {
         PageProcessingSettings(
             autoCrop: isAutoCropEnabled,
             autoTintContrast: isAutoTintContrastEnabled,
-            upscale: isUpscalingEnabled
+            upscale: isUpscalingEnabled,
+            transform: transform
         )
     }
 
@@ -551,7 +557,8 @@ private struct PageView: View {
         return PageImageCache.ProcessingOptions(
             autoCrop: isAutoCropEnabled,
             autoTintContrast: isAutoTintContrastEnabled,
-            upscaleTargetSize: isUpscalingEnabled ? upscaleTarget : nil
+            upscaleTargetSize: isUpscalingEnabled ? upscaleTarget : nil,
+            transform: transform
         )
     }
 
@@ -561,6 +568,7 @@ private struct PageView: View {
         let autoCrop = isAutoCropEnabled
         let upscale = isUpscalingEnabled
         let autoTintContrast = isAutoTintContrastEnabled
+        let transform = transform
 
         if let imageCache {
             // macOS path: the cache is almost always already warm thanks to the prefetch
@@ -608,6 +616,7 @@ private struct PageView: View {
             if autoCrop {
                 loaded = ImageProcessing.autoCropWhiteBorders(loaded)
             }
+            loaded = transform.applied(to: loaded)
             if autoTintContrast {
                 loaded = ImageProcessing.autoTintAndContrast(loaded)
             }
