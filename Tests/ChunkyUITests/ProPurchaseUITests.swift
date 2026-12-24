@@ -53,12 +53,15 @@ final class ProPurchaseUITests: XCTestCase {
         let buy = app.buttons["pro.buy"]
         XCTAssertTrue(buy.waitForExistence(timeout: 30), app.debugDescription)
         XCTAssertTrue(buy.label.contains("7,99"), buy.label)
-        XCTAssertTrue(app.buttons["pro.restore"].exists)
         let screenshot = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
         screenshot.name = "pro-purchase-screen"
         screenshot.lifetime = .keepAlways
         add(screenshot)
+        // Under the fold of the iPad's sheet, where a row exists only once scrolled to.
+        if !app.buttons["pro.restore"].exists { app.swipeUp() }
+        XCTAssertTrue(app.buttons["pro.restore"].waitForExistence(timeout: 5), app.debugDescription)
 
+        if !buy.isHittable { app.swipeDown() }
         buy.tap()
         XCTAssertTrue(app.staticTexts["Hai già Chunky Pro"].waitForExistence(timeout: 30), app.debugDescription)
     }

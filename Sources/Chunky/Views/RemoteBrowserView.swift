@@ -17,6 +17,9 @@ struct RemoteBrowserView: View {
     @State private var isLoading = false
     @State private var errorMessage: String?
     @State private var downloadingEntryIDs: Set<RemoteEntry.ID> = []
+    #if !os(tvOS)
+    @State private var isProPresented = false
+    #endif
     @State private var searchText = ""
     @State private var isRefreshingLibrary = false
     /// Preflight "Rete locale" per gli account SMB: conferma il blocco privacy
@@ -93,6 +96,12 @@ struct RemoteBrowserView: View {
         .onAppear { startPreflightIfNeeded(); load() }
         .onDisappear { localNetwork.stop() }
         .searchable(text: $searchText, prompt: "Cerca qui")
+        #if !os(tvOS)
+        .sheet(isPresented: $isProPresented) {
+            NavigationStack { ProView().toolbarDoneButton { isProPresented = false } }
+                .sheetSized()
+        }
+        #endif
         .alert("Download non riuscito", isPresented: Binding(
             get: { downloadError != nil },
             set: { if !$0 { downloadError = nil } }
@@ -403,6 +412,16 @@ struct RemoteBrowserView: View {
     /// record at all tvOS creates the placeholder like the scan does; iOS/macOS keep importing
     /// into the regular library (unless a legacy import of the same file name already exists).
     private func select(_ entry: RemoteEntry) {
+        if entry.isTextBook {
+            TextBookSources.insert(entry.url.absoluteString)
+            // Kavita leaves books out altogether on tvOS; without Pro, offer it before downloading.
+            #if !os(tvOS)
+            if !ProStore.shared.isPro {
+                isProPresented = true
+                return
+            }
+            #endif
+        }
         downloadingEntryIDs.insert(entry.id)
         // `@MainActor`: `account` è del view context e `browser.download` lo legge
         // in modo sincrono prima del primo await (stesso vincolo documentato in

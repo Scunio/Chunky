@@ -1,6 +1,5 @@
 import Foundation
 import Testing
-@testable import Chunky
 
 @MainActor
 struct ComicReaderOverridesTests {

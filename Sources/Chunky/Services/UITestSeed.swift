@@ -21,6 +21,9 @@ enum UITestSeed {
     /// "Pagine doppie in verticale" UI tests.
     static let wideLaunchArgument = "--uitesting-seed-wide"
     static let wideComicTitle = "uitest-wide"
+    /// Seeds `textBookTitle`, a small text EPUB of two chapters, for the text reader's UI tests.
+    static let textLaunchArgument = "--uitesting-seed-text"
+    static let textBookTitle = "uitest-book"
     /// A fake remote account with placeholder comics in a few server folders, for the library's
     /// "Sorgenti" UI. Auto-scan is off: the account never touches the network, so no local-network
     /// permission prompt and nothing to wait for.
@@ -45,6 +48,10 @@ enum UITestSeed {
         }
         if CommandLine.arguments.contains(wideLaunchArgument) {
             seedWide()
+            return
+        }
+        if CommandLine.arguments.contains(textLaunchArgument) {
+            seedTextBook()
             return
         }
         guard CommandLine.arguments.contains(launchArgument) else { return }
@@ -135,6 +142,48 @@ enum UITestSeed {
                 }
             }
         })
+        try? FileManager.default.setAttributes([.modificationDate: Date.distantPast], ofItemAtPath: url.path)
+    }
+
+    /// The first chapter's script and remote picture must never run or load.
+    private static func seedTextBook() {
+        let url = LibraryStorage.localDocumentsURL.appendingPathComponent("\(textBookTitle).epub")
+        guard !FileManager.default.fileExists(atPath: url.path) else { return }
+        func chapter(_ name: String, extra: String = "") -> String {
+            let paragraphs = (1...30).map {
+                "<p>\(name), paragrafo \($0). Nel mezzo del cammino di nostra vita mi ritrovai per una selva oscura.</p>"
+            }.joined()
+            return "<?xml version=\"1.0\"?><html xmlns=\"http://www.w3.org/1999/xhtml\"><head><title>\(name)</title></head>"
+                + "<body><h1>\(name)</h1>\(paragraphs)\(extra)</body></html>"
+        }
+        let hostile = "<script>document.body.innerHTML = 'ESEGUITO'</script><img src=\"https://example.invalid/x.png\" alt=\"\"/>"
+        let files = [
+            ("META-INF/container.xml", """
+            <?xml version="1.0"?><container version="1.0" xmlns="urn:oasis:names:tc:opendocument:xmlns:container">
+            <rootfiles><rootfile full-path="content.opf" media-type="application/oebps-package+xml"/></rootfiles></container>
+            """),
+            ("content.opf", """
+            <?xml version="1.0"?><package xmlns="http://www.idpf.org/2007/opf" version="3.0"><manifest>
+            <item id="nav" href="nav.xhtml" media-type="application/xhtml+xml" properties="nav"/>
+            <item id="c1" href="c1.xhtml" media-type="application/xhtml+xml"/>
+            <item id="c2" href="c2.xhtml" media-type="application/xhtml+xml"/>
+            </manifest><spine><itemref idref="c1"/><itemref idref="c2"/></spine></package>
+            """),
+            ("nav.xhtml", """
+            <?xml version="1.0"?><html xmlns="http://www.w3.org/1999/xhtml" xmlns:epub="http://www.idpf.org/2007/ops"><body>
+            <nav epub:type="toc"><ol><li><a href="c1.xhtml">Capitolo primo</a></li>
+            <li><a href="c2.xhtml">Capitolo secondo</a></li></ol></nav></body></html>
+            """),
+            ("c1.xhtml", chapter("Capitolo primo", extra: hostile)),
+            ("c2.xhtml", chapter("Capitolo secondo"))
+        ]
+        guard let archive = try? Archive(url: url, accessMode: .create, pathEncoding: nil) else { return }
+        for (path, text) in files {
+            let data = Data(text.utf8)
+            try? archive.addEntry(with: path, type: .file, uncompressedSize: Int64(data.count), provider: { position, size in
+                data.subdata(in: Int(position)..<min(Int(position) + size, data.count))
+            })
+        }
         try? FileManager.default.setAttributes([.modificationDate: Date.distantPast], ofItemAtPath: url.path)
     }
 

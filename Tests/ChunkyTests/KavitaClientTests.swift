@@ -74,6 +74,44 @@ private final class FakeKavita: URLProtocol {
 
 /// Kavita: risposte JSON, indirizzi, autenticazione e avanzamento inviato.
 struct KavitaClientTests {
+    @Test("Le librerie di libri segnano i loro EPUB, e Apple TV non li elenca", arguments: [2, 4])
+    func bookLibraries(type: Int) async throws {
+        var (client, connection, _) = try FakeKavita.client(host: "libri\(type).test") { call in
+            if call.url.path == "/api/Library/libraries" {
+                return (200, #"[{"id":1,"name":"Romanzi","type":\#(type)},{"id":2,"name":"Manga","type":0}]"#)
+            }
+            if call.url.path == "/api/Series/v2" {
+                return (200, #"[{"id":7,"name":"Saga","libraryId":1},{"id":8,"name":"Altra","libraryId":2}]"#)
+            }
+            return (200, #"[{"id":1,"chapters":[{"id":10,"files":[{"filePath":"/b/Uno.epub","format":3}]},{"id":11,"files":[{"filePath":"/b/Due.pdf","format":4}]}]}]"#)
+        }
+        func files(_ client: KavitaClient, library: Int) async throws -> [RemoteEntry] {
+            let libraries = try await client.entries(at: connection.base, connection: connection)
+            let series = try await client.entries(at: libraries[library].url, connection: connection)
+            return try await client.entries(at: try #require(series.first).url, connection: connection)
+        }
+
+        client.platform = .iOS
+        let books = try await files(client, library: 0)
+        #expect(books.map(\.title) == ["Uno.epub", "Due.pdf"])
+        #expect(books.map(\.isTextBook) == [true, false])
+        #expect(books.first?.url.absoluteString == "http://libri\(type).test:5000/api/Download/chapter?chapterId=10")
+
+        let comics = try await files(client, library: 1)
+        #expect(comics.map(\.isTextBook) == [false, false])
+
+        var television = client
+        television.platform = .tvOS
+        #expect(try await files(television, library: 0).map(\.title) == ["Due.pdf"])
+        #expect(try await files(television, library: 1).map(\.title) == ["Uno.epub", "Due.pdf"])
+    }
+
+    @Test func aTextBookSendsTheShareReadNotThePosition() {
+        #expect(KavitaClient.pageNumber(page: 87, pageCount: 400, serverPages: 20, isTextBook: true) == 4)
+        #expect(KavitaClient.pageNumber(page: 399, pageCount: 400, serverPages: 20, isTextBook: true) == 20)
+        #expect(KavitaClient.pageNumber(page: 398, pageCount: 400, serverPages: 20, isTextBook: true) == 19)
+    }
+
     @Test func librariesThenTheirSeriesAcrossPages() async throws {
         // A first page full of another library's series must not end the listing.
         let other = (0..<KavitaClient.pageSize).map { #"{"id":\#($0),"name":"Altro","libraryId":2}"# }

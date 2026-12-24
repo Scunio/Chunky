@@ -1,4 +1,3 @@
-@testable import Chunky
 import Foundation
 import Testing
 

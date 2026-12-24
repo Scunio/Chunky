@@ -103,6 +103,12 @@ enum ComicDownloadService {
             return nil
         }
 
+        // A book that can't be opened here is never downloaded, pre-cache included.
+        if TextBookSources.contains(sourcePath), let error = MainActor.assumeIsolated({ textBookAccess().error }) {
+            completion?(error)
+            return nil
+        }
+
         // A download for this file is already in flight (e.g. the scan's pre-cache while the user
         // selects it in the browser): don't start a second transfer, just wait for the first.
         if let inFlight = DownloadManager.shared.item(forKey: sourcePath) {
@@ -216,6 +222,9 @@ enum ComicDownloadService {
     nonisolated(unsafe) static var makeBrowser: (RemoteAccountKind) -> RemoteBrowsing = {
         RemoteBrowsingFactory.makeBrowser(for: $0)
     }
+
+    /// Test seam: whether a book can be read here.
+    nonisolated(unsafe) static var textBookAccess: @MainActor () -> TextBookAccess = { TextBookAccess.current }
 
     /// Completions of callers that arrived while a remote download was already running, by
     /// source path. Only touched on the main queue.

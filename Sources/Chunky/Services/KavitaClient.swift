@@ -27,6 +27,11 @@ struct KavitaClient: RemoteBrowsing {
     struct Library: Decodable {
         let id: Int
         let name: String?
+        /// Kavita's `LibraryType`.
+        var type: Int?
+
+        /// "Book" and "Light Novel": their EPUBs are books to read, not comics.
+        var holdsBooks: Bool { type == 2 || type == 4 }
     }
 
     struct Series: Decodable {
@@ -116,6 +121,8 @@ struct KavitaClient: RemoteBrowsing {
     }()
 
     var session: URLSession = KavitaClient.defaultSession
+    /// Books are left out where they can't ever be read.
+    var platform = ProPlatform.current
 
     // MARK: - Browsing
 
@@ -126,22 +133,30 @@ struct KavitaClient: RemoteBrowsing {
     func entries(at url: URL, connection: Connection) async throws -> [RemoteEntry] {
         let base = connection.base
         if url.path.hasSuffix("/api/Series/volumes"), let seriesID = Self.query("seriesId", of: url) {
-            return try await files(ofSeries: seriesID, named: Self.query("name", of: url) ?? "", connection: connection)
+            return try await files(ofSeries: seriesID, named: Self.query("name", of: url) ?? "",
+                                   holdsBooks: Self.query("books", of: url) != nil, connection: connection)
         }
         if url.path.hasSuffix("/api/Series/v2"), let libraryID = Self.query("libraryId", of: url).flatMap({ Int($0) }) {
-            return try await series(ofLibrary: libraryID, connection: connection)
+            return try await series(ofLibrary: libraryID, holdsBooks: Self.query("books", of: url) != nil,
+                                    connection: connection)
         }
         let libraries: [Library] = try await get(base.appendingPathComponent("api/Library/libraries"), connection: connection)
         return libraries.map { library in
             RemoteEntry(
                 title: library.name ?? "Libreria \(library.id)",
                 isContainer: true,
-                url: Self.url(base, "api/Series/v2", [URLQueryItem(name: "libraryId", value: String(library.id))])
+                url: Self.url(base, "api/Series/v2", [URLQueryItem(name: "libraryId", value: String(library.id))]
+                    + Self.bookQuery(library.holdsBooks))
             )
         }
     }
 
-    private func series(ofLibrary libraryID: Int, connection: Connection) async throws -> [RemoteEntry] {
+    /// Carried down from a library to its files, whose addresses say nothing about it.
+    private static func bookQuery(_ holdsBooks: Bool) -> [URLQueryItem] {
+        holdsBooks ? [URLQueryItem(name: "books", value: "1")] : []
+    }
+
+    private func series(ofLibrary libraryID: Int, holdsBooks: Bool, connection: Connection) async throws -> [RemoteEntry] {
         var entries: [RemoteEntry] = []
         var page = 1
         while page <= 100 {
@@ -160,7 +175,7 @@ struct KavitaClient: RemoteBrowsing {
                     url: Self.url(connection.base, "api/Series/volumes", [
                         URLQueryItem(name: "seriesId", value: String(item.id)),
                         URLQueryItem(name: "name", value: item.displayTitle)
-                    ])
+                    ] + Self.bookQuery(holdsBooks))
                 )
             }
             // The server's page, not the filtered one: a page of other libraries isn't the end.
@@ -170,14 +185,16 @@ struct KavitaClient: RemoteBrowsing {
         return entries
     }
 
-    private func files(ofSeries seriesID: String, named name: String, connection: Connection) async throws -> [RemoteEntry] {
+    private func files(ofSeries seriesID: String, named name: String, holdsBooks: Bool, connection: Connection) async throws -> [RemoteEntry] {
         let url = Self.url(connection.base, "api/Series/volumes", [URLQueryItem(name: "seriesId", value: seriesID)])
         let volumes: [Volume] = try await get(url, connection: connection)
         return volumes.flatMap { volume in
-            (volume.chapters ?? []).compactMap { chapter in
-                chapter.fileName(seriesName: name, volumeNumber: volume.minNumber).map {
-                    RemoteEntry(title: $0, isContainer: false, url: Self.downloadURL(base: connection.base, chapterID: chapter.id))
-                }
+            (volume.chapters ?? []).compactMap { chapter -> RemoteEntry? in
+                guard let fileName = chapter.fileName(seriesName: name, volumeNumber: volume.minNumber) else { return nil }
+                let isBook = holdsBooks && (fileName as NSString).pathExtension.lowercased() == "epub"
+                if isBook && platform == .tvOS { return nil }
+                return RemoteEntry(title: fileName, isContainer: false,
+                                   url: Self.downloadURL(base: connection.base, chapterID: chapter.id), isTextBook: isBook)
             }
         }
     }
@@ -360,12 +377,14 @@ struct KavitaClient: RemoteBrowsing {
     @MainActor private static var chapterInfos: [String: ChapterInfo] = [:]
 
     /// Kavita counts the pages read: the page's index (from 0) while reading, and the number
-    /// of pages of the chapter once the last one is reached.
-    static func pageNumber(page: Int, pageCount: Int, serverPages: Int) -> Int {
+    /// of pages of the chapter once the last one is reached. A text book's positions aren't the
+    /// server's pages: the same share of the book is sent (`isTextBook`).
+    static func pageNumber(page: Int, pageCount: Int, serverPages: Int, isTextBook: Bool = false) -> Int {
         if pageCount > 0 && page >= pageCount - 1 {
             return serverPages > 0 ? serverPages : pageCount
         }
-        let current = max(page, 0)
+        var current = max(page, 0)
+        if isTextBook && pageCount > 0 && serverPages > 0 { current = current * serverPages / pageCount }
         // The server may count fewer pages than Chunky: not finished before the last one.
         return serverPages > 0 ? min(current, serverPages - 1) : current
     }
@@ -385,7 +404,7 @@ struct KavitaClient: RemoteBrowsing {
 
     /// Sends the page reached to the server. Best effort: reading never waits for it and a
     /// failure is only logged (the next page turn tries again).
-    func pushProgress(chapterID: Int, page: Int, pageCount: Int, connection: Connection) async {
+    func pushProgress(chapterID: Int, page: Int, pageCount: Int, connection: Connection, isTextBook: Bool = false) async {
         do {
             let cacheKey = Self.downloadURL(base: connection.base, chapterID: chapterID).absoluteString
             let info: ChapterInfo
@@ -399,7 +418,8 @@ struct KavitaClient: RemoteBrowsing {
             var request = URLRequest(url: connection.base.appendingPathComponent("api/Reader/progress"))
             request.httpMethod = "POST"
             request.setValue("application/json", forHTTPHeaderField: "Content-Type")
-            let number = Self.pageNumber(page: page, pageCount: pageCount, serverPages: info.pages ?? 0)
+            let number = Self.pageNumber(page: page, pageCount: pageCount, serverPages: info.pages ?? 0,
+                                         isTextBook: isTextBook)
             request.httpBody = Self.progressBody(chapterID: chapterID, pageNumber: number, info: info)
             _ = try await send(request, connection: connection)
         } catch {
@@ -465,7 +485,7 @@ enum KavitaProgressPush {
     private static var pending: [NSManagedObjectID: Task<Void, Never>] = [:]
 
     /// Debounced: a burst of page turns sends one request, with the last page.
-    static func requestPush(_ comic: ComicEntity) {
+    static func requestPush(_ comic: ComicEntity, isTextBook: Bool = false) {
         guard let accountID = comic.sourceAccountID,
               let source = comic.sourceRelativePath,
               let chapterID = KavitaClient.chapterID(fromDownloadURL: source),
@@ -483,7 +503,8 @@ enum KavitaProgressPush {
             try? await Task.sleep(for: .seconds(3))
             guard !Task.isCancelled else { return }
             pending[key] = nil
-            await KavitaClient().pushProgress(chapterID: chapterID, page: page, pageCount: pageCount, connection: connection)
+            await KavitaClient().pushProgress(chapterID: chapterID, page: page, pageCount: pageCount, connection: connection,
+                                             isTextBook: isTextBook)
         }
     }
 }

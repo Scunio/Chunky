@@ -43,7 +43,8 @@ final class ProGatesUITests: XCTestCase {
         let statistics = app.descendants(matching: .any).matching(identifier: "settings.stats").firstMatch
         XCTAssertTrue(statistics.waitForExistence(timeout: 15), app.debugDescription)
         statistics.tap()
-        XCTAssertTrue(app.buttons["pro.restore"].waitForExistence(timeout: 15), app.debugDescription)
+        // The title, not a row: on iPad the last rows are under the fold.
+        XCTAssertTrue(app.navigationBars["Chunky Pro"].waitForExistence(timeout: 15), app.debugDescription)
         app.navigationBars["Chunky Pro"].buttons.firstMatch.tap()
 
         let appearance = app.buttons["Aspetto"]
@@ -53,7 +54,7 @@ final class ProGatesUITests: XCTestCase {
         XCTAssertTrue(locked.waitForExistence(timeout: 15), app.debugDescription)
         for _ in 0..<4 where !locked.isHittable { app.swipeUp() }
         locked.tap()
-        XCTAssertTrue(app.buttons["pro.restore"].waitForExistence(timeout: 15), app.debugDescription)
+        XCTAssertTrue(app.navigationBars["Chunky Pro"].waitForExistence(timeout: 15), app.debugDescription)
     }
 
     /// Buying from a locked row turns that row into a toggle: the purchase screen it pushed

@@ -9,6 +9,8 @@ struct RemoteEntry: Identifiable, Hashable {
     let url: URL
     /// MIME type declared by the catalog for the download link (OPDS `type`), when it has one.
     var mimeType: String? = nil
+    /// A book, not a comic, as far as the server can tell (Kavita's book libraries).
+    var isTextBook: Bool = false
 }
 
 extension RemoteEntry {

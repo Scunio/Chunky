@@ -1,6 +1,5 @@
 import Foundation
 import Testing
-@testable import Chunky
 
 /// The empty Apple TV library offers sample comics (App Review has no NAS to connect): they have
 /// to be real, readable archives, or the button would lead to a broken reader.

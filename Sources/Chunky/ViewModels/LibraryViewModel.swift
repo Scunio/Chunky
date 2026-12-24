@@ -196,6 +196,9 @@ final class LibraryViewModel: ObservableObject {
         // without this every decoded page (~90 MB for a scanned PDF) stayed in memory until the
         // whole batch ended, freezing the iPad.
         autoreleasepool {
+            if format == .epub, let book = (try? TextEPUBBook.open(fileURL: url)) ?? nil {
+                return analysis(of: book)
+            }
             guard let provider = try? ComicPageProviderFactory.makeProvider(for: url, format: format) else {
                 return nil
             }
@@ -1033,6 +1036,14 @@ final class LibraryViewModel: ObservableObject {
             let elapsed = Self.formatted(duration: Date().timeIntervalSince(startedAt))
             DiagnosticLog.log("Completati \(completed) fumetti scaricati da iCloud in \(elapsed)")
         }
+    }
+
+    /// A text book's "pages" are its positions, see `TextPositionMap`.
+    private static func analysis(of book: TextEPUBBook) -> ComicAnalysis {
+        let cover = book.coverPath
+            .flatMap(book.archive.data(at:))
+            .flatMap(ThumbnailGenerator.makeThumbnailData(fromSourceData:))
+        return ComicAnalysis(pageCount: book.positions.count, coverData: cover, metadata: nil)
     }
 
     /// The title is only rewritten if the ComicInfo proposes one different from the file name:

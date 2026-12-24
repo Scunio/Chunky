@@ -8,6 +8,9 @@ enum ComicReadError: LocalizedError {
     case notDownloaded
     case downloadCancelled
     case notAvailableOnThisDevice
+    case protectedByDRM
+    case textBookNeedsPro
+    case textBookNotOnTV
 
     var errorDescription: String? {
         switch self {
@@ -23,6 +26,12 @@ enum ComicReadError: LocalizedError {
             return AppLocalization.localizedString("Download annullato.", comment: "Comic reading error")
         case .notAvailableOnThisDevice:
             return AppLocalization.localizedString("Non disponibile su questo Apple TV. Caricalo da \"Account\".", comment: "Comic reading error")
+        case .protectedByDRM:
+            return AppLocalization.localizedString("Questo libro è protetto da DRM: Chunky non può aprirlo.", comment: "Comic reading error")
+        case .textBookNeedsPro:
+            return AppLocalization.localizedString("Per leggere i libri di testo serve Chunky Pro.", comment: "Comic reading error")
+        case .textBookNotOnTV:
+            return AppLocalization.localizedString("I libri di testo non si possono leggere su Apple TV.", comment: "Comic reading error")
         }
     }
 }

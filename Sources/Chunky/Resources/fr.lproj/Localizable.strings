@@ -908,3 +908,21 @@
 "È un altro account: accedi con quello già collegato, oppure elimina questo e aggiungine uno nuovo." = "C'est un autre compte : connectez-vous avec celui déjà associé, ou supprimez celui-ci et ajoutez-en un nouveau.";
 "%@ si usa su iPhone, iPad e Mac." = "%@ s'utilise sur iPhone, iPad et Mac.";
 "Per collegare %@ serve Chunky Pro, nelle Impostazioni." = "Pour associer %@, il faut Chunky Pro, dans les Réglages.";
+
+// Testo EPUB
+"Questo libro è protetto da DRM: Chunky non può aprirlo." = "Ce livre est protégé par DRM : Chunky ne peut pas l’ouvrir.";
+"Per leggere i libri di testo serve Chunky Pro." = "La lecture de livres en texte nécessite Chunky Pro.";
+"I libri di testo non si possono leggere su Apple TV." = "Les livres en texte ne peuvent pas être lus sur Apple TV.";
+"Fine del libro" = "Fin du livre";
+"Apri %@" = "Ouvrir %@";
+"Indice" = "Table des matières";
+"Posizione %lld di %lld" = "Position %lld sur %lld";
+"Posizione %lld su un altro dispositivo" = "Position %lld sur un autre appareil";
+"Dimensione testo: %lld" = "Taille du texte : %lld";
+"Tema" = "Thème";
+"Chiaro" = "Clair";
+"Scuro" = "Sombre";
+"Margini" = "Marges";
+"Stretti" = "Étroites";
+"Medi" = "Moyennes";
+"Ampi" = "Larges";

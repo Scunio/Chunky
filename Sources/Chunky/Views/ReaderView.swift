@@ -39,6 +39,11 @@ struct ReaderView: View {
     /// Incognito as it was when the open comic was opened: toggling it mid-read changes nothing.
     @State private var isIncognito = IncognitoReading.shared.isOn
     @ObservedObject private var protection = ProtectedComics.shared
+    @ObservedObject private var pro = ProStore.shared
+    #if !os(tvOS)
+    /// Set once the open file turns out to be a text book, which has a reader of its own.
+    @State private var textBook: TextEPUBBook?
+    #endif
     @ReaderDismiss private var dismiss
     #if os(iOS)
     @Environment(\.scenePhase) private var scenePhase
@@ -67,25 +72,10 @@ struct ReaderView: View {
                     .onExitCommand(perform: closeReader)
                     #endif
             } else {
-                ReaderContentView(
-                    comic: activeComic,
-                    libraryComics: libraryComics,
-                    isIncognito: isIncognito,
-                    onSwitchComic: { next in
-                        isIncognito = IncognitoReading.shared.isOn
-                        activeComic = next
-                        activeID = next.id
-                        isAdmitted = false
-                    },
-                    // Same comic on a new row (dedup survivor, location move): no new gate.
-                    onHandOverToSurvivor: { survivor in
-                        activeComic = survivor
-                        activeID = survivor.id
-                    }
-                )
-                // Before `.id`, so it runs again for every comic switched to.
-                .onAppear { isAdmitted = true }
-                .id(activeComic.objectID)
+                reader
+                    // Before `.id`, so it runs again for every comic switched to.
+                    .onAppear { isAdmitted = true }
+                    .id(activeComic.objectID)
             }
         }
         #if os(iOS)
@@ -102,7 +92,7 @@ struct ReaderView: View {
         // Remembered a few seconds after opening, not at once: a comic that crashes the app
         // while loading must not be reopened at every launch.
         .task(id: activeComic.objectID) {
-            guard ProgressRecordingPolicy(isIncognito: isIncognito).remembersOpenComic else {
+            guard ProgressRecordingPolicy(isIncognito: isIncognito).remembersOpenComic, !isLockedTextBook else {
                 OpenReaderMemory.forget()
                 return
             }
@@ -121,6 +111,72 @@ struct ReaderView: View {
                 activeID = activeComic.id
             }
         }
+    }
+
+    @ViewBuilder private var reader: some View {
+        #if os(tvOS)
+        pageReader
+        #else
+        if isLockedTextBook {
+            TextBookPurchaseView(onClose: closeReader)
+        } else if let textBook {
+            TextReaderView(comic: activeComic, book: textBook, libraryComics: libraryComics,
+                           isIncognito: isIncognito, onSwitchComic: switchComic,
+                           onHandOverToSurvivor: handOver)
+        } else {
+            pageReader
+        }
+        #endif
+    }
+
+    private var pageReader: some View {
+        ReaderContentView(
+            comic: activeComic,
+            libraryComics: libraryComics,
+            isIncognito: isIncognito,
+            onSwitchComic: switchComic,
+            onHandOverToSurvivor: handOver,
+            onTextBook: onTextBook
+        )
+    }
+
+    private var onTextBook: ((TextEPUBBook) -> Void)? {
+        #if os(tvOS)
+        nil
+        #else
+        { textBook = $0 }
+        #endif
+    }
+
+    /// A text book without Chunky Pro: known on opening the file, or before downloading it.
+    private var isLockedTextBook: Bool {
+        #if os(tvOS)
+        false
+        #else
+        guard !pro.isPro else { return false }
+        if textBook != nil { return true }
+        return !activeComic.isDeleted && activeComic.isRemotePlaceholder
+            && TextBookSources.contains(activeComic.sourceRelativePath)
+        #endif
+    }
+
+    private func switchComic(_ next: ComicEntity) {
+        isIncognito = IncognitoReading.shared.isOn
+        show(next)
+        isAdmitted = false
+    }
+
+    /// Same comic on a new row (dedup survivor, location move): no new gate.
+    private func handOver(_ survivor: ComicEntity) {
+        show(survivor)
+    }
+
+    private func show(_ next: ComicEntity) {
+        #if !os(tvOS)
+        textBook = nil
+        #endif
+        activeComic = next
+        activeID = next.id
     }
 
     private func closeReader() {
@@ -149,6 +205,8 @@ struct ReaderContentView: View {
     /// The open row was replaced by another row for the same comic (see `handleOpenComicDeleted`):
     /// unlike `onSwitchComic`, the protected-comic gate doesn't ask again.
     var onHandOverToSurvivor: ((ComicEntity) -> Void)?
+    /// See `ReaderView+TextBook.swift`.
+    var onTextBook: ((TextEPUBBook) -> Void)?
     @Environment(\.managedObjectContext) private var context
     @ReaderDismiss private var dismiss
     @Environment(\.scenePhase) private var scenePhase
@@ -273,7 +331,7 @@ struct ReaderContentView: View {
     @State private var pendingProgressSave: DispatchWorkItem?
     @State private var lastProgressSave = Date.distantPast
     private static let progressSaveInterval: TimeInterval = 5
-    @State private var loadError: String?
+    @State var loadError: String?
     /// Progress (0...1) of the iCloud download of the comic being opened, nil if no download
     /// is in progress: the comic can always be opened, it's the opening itself that downloads it.
     @State private var downloadProgress: Double?
@@ -281,7 +339,7 @@ struct ReaderContentView: View {
     @State var downloadItem: DownloadItem?
     /// A load is in progress (iCloud download and/or opening the archive): see
     /// `loadComic`.
-    @State private var isLoadingComic = false
+    @State var isLoadingComic = false
     #if os(tvOS)
     // Without an explicit focus target, tvOS defaults focus to some header button (the
     // system requires *something* focused) and the page never receives .onMoveCommand —
@@ -1259,22 +1317,9 @@ struct ReaderContentView: View {
             (note.userInfo?[key] as? Set<NSManagedObject>)?.contains { $0.objectID == comic.objectID } == true
         }
         guard deleted else { return }
-        var survivor: ComicEntity?
-        // Moved between iCloud Drive and the device (`ComicEntity.recreate`): same `id`, new row.
-        if let uuid = openedComicUUID {
-            let request = ComicEntity.fetchRequest()
-            request.predicate = NSPredicate(format: "id == %@ AND sourceAccountID == nil", uuid as CVarArg)
-            survivor = ((try? context.fetch(request)) ?? []).first { $0.objectID != comic.objectID && !$0.isDeleted }
-        }
-        if survivor == nil, let path = openedLibraryPath {
-            let request = ComicEntity.fetchRequest()
-            request.predicate = NSCompoundPredicate(andPredicateWithSubpredicates: [
-                NSPredicate(format: "relativePath == %@ AND sourceAccountID == nil", path),
-                ComicEntity.kindPredicate(storedOnDevice: openedStoredOnDevice)
-            ])
-            survivor = ComicEntity.survivor(of: ((try? context.fetch(request)) ?? []).filter { $0.objectID != comic.objectID })
-        }
-        guard let survivor else { return }
+        guard let survivor = ComicEntity.replacement(
+            of: comic, id: openedComicUUID, libraryPath: openedLibraryPath, storedOnDevice: openedStoredOnDevice, in: context
+        ) else { return }
         pendingProgressSave?.cancel()
         pendingProgressSave = nil
         if recordingPolicy.savesProgress, let local = localProgress, local.date > (survivor.dateLastOpened ?? .distantPast) {
@@ -1413,6 +1458,10 @@ struct ReaderContentView: View {
         #endif
         DispatchQueue.global(qos: .userInitiated).async {
             do {
+                if format == .epub, let book = try TextEPUBBook.open(fileURL: url) {
+                    DispatchQueue.main.async { showTextBook(book) }
+                    return
+                }
                 let loaded = isInLinkedFolder
                     ? try ComicPageProviderFactory.makeFolderReadingProvider(for: url, format: format)
                     : try ComicPageProviderFactory.makeProvider(for: url, format: format)

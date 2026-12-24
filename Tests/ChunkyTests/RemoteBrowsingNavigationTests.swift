@@ -1,6 +1,5 @@
 import Foundation
 import Testing
-@testable import Chunky
 
 /// Reported by a tester with comics on a NAS: subfolders not sorted by name, the account always
 /// reopening at the top of the share, and no way to start from a subfolder.

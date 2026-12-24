@@ -171,6 +171,8 @@ enum RemoteAccountScanner {
             } else {
                 let sourcePath = entry.url.absoluteString
                 tally.seenPaths.insert(sourcePath)
+                // Before skipping known files: rows registered earlier must be known too.
+                if entry.isTextBook { TextBookSources.insert(sourcePath) }
                 guard !existingPaths.contains(sourcePath) else { continue }
                 if account.kind == .folder {
                     // Listed here, analyzed after the walk (see `analyzeFolderPlaceholders`).
@@ -201,6 +203,7 @@ enum RemoteAccountScanner {
         guard let format = ComicFormat(fileExtension: (entry.title as NSString).pathExtension) else { return nil }
         guard let accountID = account.id else { return nil }
         let sourcePath = entry.url.absoluteString
+        if entry.isTextBook { TextBookSources.insert(sourcePath) }
 
         // Another pass (or the same account scanned again concurrently) may have just registered
         // this same remote file — re-check right before the write to avoid a duplicate.

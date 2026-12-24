@@ -1,6 +1,5 @@
 import CoreData
 import Testing
-@testable import Chunky
 
 /// "Chapter 5" comes right after "Chapter 4", not "Chapter 40": the reader's "next comic" is the
 /// one that follows in these lists.

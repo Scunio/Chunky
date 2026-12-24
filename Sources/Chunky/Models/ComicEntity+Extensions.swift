@@ -43,7 +43,7 @@ enum ComicFormat: String {
     case pdf
     /// TAR archive of images (`.cbt`, or a plain `.tar`).
     case cbt
-    /// Fixed-layout comic EPUB.
+    /// EPUB: a comic of one image per page, or a text book (see `TextEPUBBook`).
     case epub
     /// 7-Zip archive of images.
     case cb7

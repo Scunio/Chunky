@@ -1,7 +1,6 @@
 import Combine
 import CoreData
 import Testing
-@testable import Chunky
 
 /// Reading changes `lastReadPage` and `dateLastOpened` on every page turn: refetching and
 /// republishing the whole library each time keeps the main thread (and the store) busy for

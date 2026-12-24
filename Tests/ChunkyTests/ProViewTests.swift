@@ -2,8 +2,8 @@ import XCTest
 
 final class ProViewTests: XCTestCase {
     func testBenefitsByPlatform() {
-        XCTAssertEqual(ProFeature.available(on: .iOS), [.unlimitedServers, .imageQuality, .statistics, .widgets])
-        XCTAssertEqual(ProFeature.available(on: .macOS), [.unlimitedServers, .imageQuality, .statistics])
+        XCTAssertEqual(ProFeature.available(on: .iOS), [.unlimitedServers, .imageQuality, .statistics, .widgets, .textEPUB])
+        XCTAssertEqual(ProFeature.available(on: .macOS), [.unlimitedServers, .imageQuality, .statistics, .textEPUB])
         XCTAssertEqual(ProFeature.available(on: .tvOS), [.unlimitedServers, .imageQuality])
     }
 

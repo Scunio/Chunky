@@ -6,9 +6,8 @@ import ZIPFoundation
 /// spine item is either an image or a small XHTML page wrapping one (`<img src>` or SVG
 /// `<image href>`). The pages are those images, in that order.
 ///
-/// Text EPUBs (novels) have no page images: they are refused as unsupported rather than shown
-/// as a handful of illustrations. DRM-protected EPUBs can't be read either way (the images are
-/// encrypted) and fail as unreadable.
+/// Text EPUBs (novels) are not comics: they are refused as unsupported here, illustrations and
+/// all, and read by `TextEPUBBook` instead. DRM-protected EPUBs can't be read either way.
 final class EPUBPageProvider: ComicPageProvider {
     private let archive: Archive
     private let pages: [Entry]
@@ -34,11 +33,12 @@ final class EPUBPageProvider: ComicPageProvider {
             return data
         }
 
+        guard !TextEPUBBook.isTextBook(read: read) else { throw ComicReadError.unsupportedFormat }
         var orderedPaths = Self.spineImagePaths(read: read)
         // A readable package whose pages show no images is a text book, not a comic. Only
         // without a usable package (an image folder zipped and renamed .epub) do the images in
         // name order stand in, like a CBZ.
-        if orderedPaths.isEmpty, !Self.isTextBook(read: read) {
+        if orderedPaths.isEmpty, !Self.hasHTMLSpine(read: read) {
             orderedPaths = files.keys
                 .filter { Self.imageExtensions.contains(($0 as NSString).pathExtension.lowercased()) }
                 .sorted { $0.localizedStandardCompare($1) == .orderedAscending }
@@ -70,12 +70,7 @@ final class EPUBPageProvider: ComicPageProvider {
 
     /// The page images in spine order, as archive paths. Empty if the package can't be read.
     static func spineImagePaths(read: (String) -> Data?) -> [String] {
-        guard let container = read("META-INF/container.xml"),
-              let opfPath = PackageParser.rootfile(in: container),
-              let opf = read(opfPath),
-              let package = PackageParser.package(in: opf)
-        else { return [] }
-        let opfDirectory = (opfPath as NSString).deletingLastPathComponent
+        guard let (package, opfDirectory) = package(read: read) else { return [] }
 
         var result: [String] = []
         for idref in package.spine {
@@ -128,25 +123,46 @@ final class EPUBPageProvider: ComicPageProvider {
         return parts.joined(separator: "/")
     }
 
-    private static func isTextBook(read: (String) -> Data?) -> Bool {
+    private static func hasHTMLSpine(read: (String) -> Data?) -> Bool {
+        guard let package = package(read: read)?.package else { return false }
+        return package.spine.contains { package.manifest[$0]?.mediaType.contains("html") == true }
+    }
+
+    /// The package document and the folder it sits in, which its links are relative to.
+    static func package(read: (String) -> Data?) -> (package: Package, directory: String)? {
         guard let container = read("META-INF/container.xml"),
               let opfPath = PackageParser.rootfile(in: container),
               let opf = read(opfPath),
               let package = PackageParser.package(in: opf)
-        else { return false }
-        return package.spine.contains { package.manifest[$0]?.mediaType.contains("html") == true }
+        else { return nil }
+        return (package, (opfPath as NSString).deletingLastPathComponent)
     }
 
     struct Package {
-        struct Item { let href: String; let mediaType: String }
+        struct Item {
+            let href: String
+            let mediaType: String
+            var properties: Set<String> = []
+        }
         var manifest: [String: Item] = [:]
         var spine: [String] = []
+        /// Spine entries marked `linear="no"`: notes and the like, outside the reading flow.
+        var nonLinear: Set<String> = []
+        /// The EPUB 2 table of contents (`<spine toc>`), a manifest id.
+        var tocID: String?
+        /// The EPUB 2 cover (`<meta name="cover">`), a manifest id.
+        var coverID: String?
+        var isPrePaginated = false
+        var title: String?
     }
 
-    /// Minimal OPF/container reader: only the elements needed for the reading order.
+    /// Minimal OPF/container reader: only the elements Chunky needs.
     private final class PackageParser: NSObject, XMLParserDelegate {
         private var rootfile: String?
         private var package = Package()
+        /// Text of the element being read, when its content matters.
+        private var text: String?
+        private var isLayoutMeta = false
 
         static func rootfile(in data: Data) -> String? {
             let delegate = PackageParser()
@@ -175,13 +191,43 @@ final class EPUBPageProvider: ComicPageProvider {
                 if rootfile == nil { rootfile = attributes["full-path"] }
             case "item":
                 if let id = attributes["id"], let href = attributes["href"] {
-                    package.manifest[id] = Package.Item(href: href, mediaType: attributes["media-type"] ?? "")
+                    let properties = attributes["properties"]?.split(whereSeparator: \.isWhitespace).map(String.init) ?? []
+                    package.manifest[id] = Package.Item(href: href, mediaType: attributes["media-type"] ?? "",
+                                                        properties: Set(properties))
                 }
+            case "spine":
+                package.tocID = attributes["toc"]
             case "itemref":
-                if let idref = attributes["idref"] { package.spine.append(idref) }
+                if let idref = attributes["idref"] {
+                    package.spine.append(idref)
+                    if attributes["linear"] == "no" { package.nonLinear.insert(idref) }
+                }
+            case "meta":
+                if attributes["name"] == "cover" { package.coverID = attributes["content"] }
+                if attributes["property"] == "rendition:layout" {
+                    isLayoutMeta = true
+                    text = ""
+                }
+            case "title":
+                if package.title == nil { text = "" }
             default:
                 break
             }
+        }
+
+        func parser(_ parser: XMLParser, foundCharacters string: String) {
+            text?.append(string)
+        }
+
+        func parser(_ parser: XMLParser, didEndElement elementName: String, namespaceURI: String?, qualifiedName qName: String?) {
+            guard let value = text?.trimmingCharacters(in: .whitespacesAndNewlines) else { return }
+            if isLayoutMeta {
+                package.isPrePaginated = value == "pre-paginated"
+                isLayoutMeta = false
+            } else if !value.isEmpty {
+                package.title = value
+            }
+            text = nil
         }
     }
 }
