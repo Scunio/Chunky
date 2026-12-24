@@ -37,12 +37,29 @@ enum AppColorSchemeMode: String, CaseIterable, Identifiable {
 final class AppTheme: ObservableObject {
     static let shared = AppTheme()
 
-    @AppStorage("theme.backgroundHex") var backgroundHex: String = ""
-    @AppStorage("theme.textHex") var textHex: String = ""
-    @AppStorage("theme.accentHex") var accentHex: String = ""
-    @AppStorage("theme.pageTintHex") var pageTintHex: String = ""
-    @AppStorage("theme.pageTintOpacity") var pageTintOpacity: Double = 0.25
-    @AppStorage("theme.colorSchemeMode") var colorSchemeModeRawValue: String = AppColorSchemeMode.automatic.rawValue
+    // `@Published`, not `@AppStorage`: with a dot in the key, `@AppStorage` inside an
+    // `ObservableObject` announces a change on every write to `UserDefaults`, whatever the key.
+    // The whole library then redrew every couple of seconds, and an open menu jumped back to
+    // the top. The keys stay as they are: they hold the colors people already chose.
+    @Published var backgroundHex: String = UserDefaults.standard.string(forKey: "theme.backgroundHex") ?? "" {
+        didSet { UserDefaults.standard.set(backgroundHex, forKey: "theme.backgroundHex") }
+    }
+    @Published var textHex: String = UserDefaults.standard.string(forKey: "theme.textHex") ?? "" {
+        didSet { UserDefaults.standard.set(textHex, forKey: "theme.textHex") }
+    }
+    @Published var accentHex: String = UserDefaults.standard.string(forKey: "theme.accentHex") ?? "" {
+        didSet { UserDefaults.standard.set(accentHex, forKey: "theme.accentHex") }
+    }
+    @Published var pageTintHex: String = UserDefaults.standard.string(forKey: "theme.pageTintHex") ?? "" {
+        didSet { UserDefaults.standard.set(pageTintHex, forKey: "theme.pageTintHex") }
+    }
+    @Published var pageTintOpacity: Double = UserDefaults.standard.object(forKey: "theme.pageTintOpacity") as? Double ?? 0.25 {
+        didSet { UserDefaults.standard.set(pageTintOpacity, forKey: "theme.pageTintOpacity") }
+    }
+    @Published var colorSchemeModeRawValue: String = UserDefaults.standard.string(forKey: "theme.colorSchemeMode")
+        ?? AppColorSchemeMode.automatic.rawValue {
+        didSet { UserDefaults.standard.set(colorSchemeModeRawValue, forKey: "theme.colorSchemeMode") }
+    }
 
     var background: Color? { Color(hex: backgroundHex) }
     var text: Color? { Color(hex: textHex) }
