@@ -9,6 +9,7 @@ struct ChunkyCommands: Commands {
     @FocusedValue(\.libraryActions) private var libraryActions: LibraryCommandActions?
     @FocusedValue(\.readerActions) private var readerActions: ReaderCommandActions?
     @Environment(\.openWindow) private var openWindow
+    @ObservedObject private var incognito = IncognitoReading.shared
 
     var body: some Commands {
         // Preferences is a `Window("Impostazioni", id: "settings")` instead of the system
@@ -121,6 +122,12 @@ struct ChunkyCommands: Commands {
         }
 
         CommandMenu("Libreria") {
+            // Applies to comics opened from now on, not to reader windows already open.
+            Toggle("Lettura in incognito", isOn: $incognito.isOn)
+                .keyboardShortcut("n", modifiers: [.command, .option])
+
+            Divider()
+
             Toggle("Raggruppa per serie", isOn: libraryActions?.isGroupedBySeries ?? .constant(true))
                 .disabled(libraryActions == nil)
 

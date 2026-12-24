@@ -120,11 +120,15 @@ struct LibraryMoreMenu: View {
     var groupStyle: Binding<LibraryGroupStyle>?
     let onServers: () -> Void
     let onDownloads: () -> Void
+    @ObservedObject private var incognito = IncognitoReading.shared
 
     var body: some View {
         Menu {
             Button(action: onSelect) {
                 Label("Seleziona", systemImage: "checkmark.circle")
+            }
+            Toggle(isOn: $incognito.isOn) {
+                Label("Lettura in incognito", systemImage: "eye.slash")
             }
             Section("Vista") {
                 Picker("Ordina", selection: $displayMode) {

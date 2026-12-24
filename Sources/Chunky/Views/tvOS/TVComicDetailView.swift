@@ -19,6 +19,7 @@ struct TVComicDetailView: View {
     @State private var isConfirmingDelete = false
     @ObservedObject private var protection = ProtectedComics.shared
     @State private var protectionRequest: ProtectionRequest?
+    @ObservedObject private var incognito = IncognitoReading.shared
 
     /// Same rule as the "In lettura" tab (`TVNowReadingTabView.lastReadComic`): opened at least
     /// once and not finished — page 1 included, so going back to page 1 doesn't read as "never opened".
@@ -65,22 +66,36 @@ struct TVComicDetailView: View {
                 // `.card` sizes its pill tightly around the label with no padding of its own —
                 // a bare `Button(String, action:)` reads as cramped, text nearly touching the
                 // edges (confirmed on-device). Real padding on the label gives it breathing room.
-                Button(action: comic.isFinished ? restartFromBeginning : onRead) {
-                    Text(primaryActionTitle)
-                        .font(.headline)
-                        .padding(.horizontal, 32)
-                        .padding(.vertical, 14)
+                // Incognito sits beside "Leggi" rather than in the row below, which is already full.
+                HStack(spacing: 24) {
+                    // Restarting a finished comic rewrites its saved page: not in incognito.
+                    Button(action: comic.isFinished && !incognito.isOn ? restartFromBeginning : onRead) {
+                        Text(primaryActionTitle)
+                            .font(.headline)
+                            .padding(.horizontal, 32)
+                            .padding(.vertical, 14)
+                    }
+                    .buttonStyle(.card)
+                    .focused($isPrimaryActionFocused)
+                    .accessibilityIdentifier("comicDetail.primaryAction")
+
+                    Button { incognito.isOn.toggle() } label: {
+                        Label(incognito.isOn ? "Incognito attivo" : "Incognito disattivato",
+                              systemImage: incognito.isOn ? "eye.slash.fill" : "eye")
+                            .font(.callout)
+                            .padding(.horizontal, 24)
+                            .padding(.vertical, 14)
+                    }
+                    .buttonStyle(.card)
+                    .accessibilityIdentifier("comicDetail.incognito")
                 }
-                .buttonStyle(.card)
-                .focused($isPrimaryActionFocused)
-                .accessibilityIdentifier("comicDetail.primaryAction")
                 .padding(.top, 8)
 
                 // Secondary actions: until now only reachable from the grid tile's long-press
                 // context menu (and deletion not at all from here), which nothing on screen
                 // hinted at.
                 HStack(alignment: .top, spacing: 24) {
-                    if hasStartedReading && comic.lastReadPage > 0 {
+                    if hasStartedReading && comic.lastReadPage > 0 && !incognito.isOn {
                         secondaryButton("Ricomincia dall'inizio", systemImage: "arrow.counterclockwise", action: restartFromBeginning)
                     }
                     secondaryButton(
@@ -146,7 +161,7 @@ struct TVComicDetailView: View {
     }
 
     private var primaryActionTitle: LocalizedStringKey {
-        if comic.isFinished { return "Ricomincia dall'inizio" }
+        if comic.isFinished { return incognito.isOn ? "Leggi" : "Ricomincia dall'inizio" }
         return hasStartedReading ? "Riprendi" : "Leggi"
     }
 

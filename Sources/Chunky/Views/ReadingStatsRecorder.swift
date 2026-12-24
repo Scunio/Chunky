@@ -7,9 +7,12 @@ struct ReadingStatsRecorder: ViewModifier {
     let currentPage: Int
     /// Pages one forward step shows (2 for a double-page spread).
     let pageStep: Int
+    let policy: ProgressRecordingPolicy
     @Environment(\.scenePhase) private var scenePhase
     @State private var furthestPage: Int?
     @State private var wasFinishedWhenOpened: Bool?
+
+    private var session: ReadingStatsSession { ReadingStatsSession(stats: .shared, policy: policy) }
 
     func body(content: Content) -> some View {
         content
@@ -17,12 +20,12 @@ struct ReadingStatsRecorder: ViewModifier {
                 if wasFinishedWhenOpened == nil { wasFinishedWhenOpened = comic.isFinished }
                 // The saved page is where reading resumes: moving there isn't reading.
                 if furthestPage == nil { furthestPage = Int(comic.lastReadPage) }
-                ReadingStats.shared.sessionStarted()
+                session.started()
             }
             .onDisappear {
-                ReadingStats.shared.sessionEnded()
+                session.ended()
                 if wasFinishedWhenOpened == false, comic.isFinished {
-                    ReadingStats.shared.comicFinished()
+                    session.comicFinished()
                     wasFinishedWhenOpened = true
                 }
             }
@@ -30,13 +33,13 @@ struct ReadingStatsRecorder: ViewModifier {
                 guard let furthest = furthestPage, newValue > furthest else { return }
                 // A jump with the slider reads one step, not the whole distance.
                 let read = min(newValue - furthest, max(pageStep, 1))
-                for _ in 0..<read { ReadingStats.shared.pageRead() }
+                for _ in 0..<read { session.pageRead() }
                 furthestPage = newValue
             }
             .onChange(of: scenePhase) { _, phase in
                 switch phase {
-                case .active: ReadingStats.shared.sessionStarted()
-                case .background: ReadingStats.shared.sessionEnded()
+                case .active: session.started()
+                case .background: session.ended()
                 default: break
                 }
             }

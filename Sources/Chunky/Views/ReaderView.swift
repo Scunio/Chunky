@@ -36,6 +36,8 @@ struct ReaderView: View {
     /// info sheet must not throw the reader back to the gate. Cleared on every re-lock and on
     /// every switch to another comic.
     @State private var isAdmitted = false
+    /// Incognito as it was when the open comic was opened: toggling it mid-read changes nothing.
+    @State private var isIncognito = IncognitoReading.shared.isOn
     @ObservedObject private var protection = ProtectedComics.shared
     @ReaderDismiss private var dismiss
     #if os(iOS)
@@ -68,7 +70,9 @@ struct ReaderView: View {
                 ReaderContentView(
                     comic: activeComic,
                     libraryComics: libraryComics,
+                    isIncognito: isIncognito,
                     onSwitchComic: { next in
+                        isIncognito = IncognitoReading.shared.isOn
                         activeComic = next
                         activeID = next.id
                         isAdmitted = false
@@ -98,6 +102,10 @@ struct ReaderView: View {
         // Remembered a few seconds after opening, not at once: a comic that crashes the app
         // while loading must not be reopened at every launch.
         .task(id: activeComic.objectID) {
+            guard ProgressRecordingPolicy(isIncognito: isIncognito).remembersOpenComic else {
+                OpenReaderMemory.forget()
+                return
+            }
             try? await Task.sleep(for: .seconds(3))
             guard !Task.isCancelled else { return }
             OpenReaderMemory.remember(activeComic)
@@ -135,6 +143,8 @@ struct ReaderContentView: View {
     /// List (in the same order shown in the library) used to propose "the next comic" once
     /// reading is finished. Empty if the reader is opened without a library context.
     var libraryComics: [ComicEntity] = []
+    /// Captured by `ReaderView` when the comic was opened, see `recordingPolicy`.
+    let isIncognito: Bool
     let onSwitchComic: (ComicEntity) -> Void
     /// The open row was replaced by another row for the same comic (see `handleOpenComicDeleted`):
     /// unlike `onSwitchComic`, the protected-comic gate doesn't ask again.
@@ -719,7 +729,8 @@ struct ReaderContentView: View {
             if wasFinishedWhenOpened == nil { wasFinishedWhenOpened = comic.isFinished }
             loadComic()
         }
-        .modifier(ReadingStatsRecorder(comic: comic, currentPage: currentPage, pageStep: pagination(pageCount: Int(comic.pageCount)).pageStep))
+        .modifier(ReadingStatsRecorder(comic: comic, currentPage: currentPage,
+                                       pageStep: pagination(pageCount: Int(comic.pageCount)).pageStep, policy: recordingPolicy))
         .onDisappear {
             // Guaranteed flush of the throttled progress save: exiting right after a
             // page turn must not lose it (or leave it only in memory).
@@ -745,28 +756,7 @@ struct ReaderContentView: View {
             #endif
             if let anchor = singlePageAnchor, anchor.spreadStart != newValue, anchor.page != newValue { singlePageAnchor = nil }
             guard let provider = provider, provider.pageCount > 0 else { return }
-            #if os(tvOS)
-            // `currentPage` is the spread's *first* page: in double page the last spread
-            // (n-2, n-1) never reached `pageCount - 1`, so `isFinished` stayed false and the
-            // detail screen kept saying "In lettura" for a comic read to the end. Record the
-            // last page actually on screen instead; restoring realigns to the spread start.
-            let shownPage = pagination(pageCount: provider.pageCount).showsSecondPage(from: newValue) ? newValue + 1 : newValue
-            comic.lastReadPage = Int32(min(max(shownPage, 0), provider.pageCount - 1))
-            #else
-            comic.lastReadPage = Int32(min(max(newValue, 0), provider.pageCount - 1))
-            #endif
-            let now = Date()
-            comic.dateLastOpened = now
-            localProgress = (comic.lastReadPage, now)
-            scheduleProgressSave(page: Int(comic.lastReadPage))
-            // Cross-device progress for remote-library comics (no-op for local ones):
-            // `Task { @MainActor in }` because `onChange` is a synchronous context.
-            Task { @MainActor in
-                RemoteProgressSync.requestPush(comic)
-                // Komga accounts also get the page on the server itself.
-                KomgaProgressPush.requestPush(comic)
-                JellyfinProgressPush.requestPush(comic)
-            }
+            recordProgress(page: newValue, pageCount: provider.pageCount)
             // The user got there on their own: a pending remote banner for the same
             // page is now redundant.
             if pendingRemotePage == newValue {
@@ -1205,6 +1195,7 @@ struct ReaderContentView: View {
     /// one this reader recorded, so it is undone instead of offered as "go back".
     private func handleRemotePageChange(_ newRemote: Int) {
         // A deleted row reads back as page 0: that's not a remote page, see `handleOpenComicDeleted`.
+        guard recordingPolicy.followsRemoteProgress else { return }
         guard comic.managedObjectContext != nil, !comic.isDeleted else { return }
         guard let provider, provider.pageCount > 0 else { return }
         if let local = localProgress, let incoming = comic.dateLastOpened,
@@ -1253,7 +1244,7 @@ struct ReaderContentView: View {
         guard let survivor else { return }
         pendingProgressSave?.cancel()
         pendingProgressSave = nil
-        if let local = localProgress, local.date > (survivor.dateLastOpened ?? .distantPast) {
+        if recordingPolicy.savesProgress, let local = localProgress, local.date > (survivor.dateLastOpened ?? .distantPast) {
             survivor.lastReadPage = local.page
             survivor.dateLastOpened = local.date
             try? context.save()
@@ -1537,6 +1528,7 @@ extension ReaderContentView {
     /// the system sheet appears over the library, not over a page being dismissed.
     fileprivate func askForReviewIfJustFinished() {
         #if !os(tvOS)
+        guard recordingPolicy.asksForReview else { return }
         guard wasFinishedWhenOpened == false, comic.isFinished, !ParentalLock.shared.isLocked else { return }
         var prompter = ReviewPrompter()
         guard prompter.comicFinished() else { return }

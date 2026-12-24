@@ -17,6 +17,8 @@ private extension View {
 #endif
 
 struct ComicCell: View {
+    /// Restarting a comic rewrites its saved page: not offered in incognito.
+    @ObservedObject private var incognito = IncognitoReading.shared
     let comic: ComicEntity
     #if os(iOS)
     @Environment(\.readerZoomNamespace) private var zoomNamespace
@@ -166,7 +168,7 @@ struct ComicCell: View {
                         Label("Apri", systemImage: "book")
                     }
                 }
-                if comic.lastReadPage > 0 {
+                if comic.lastReadPage > 0 && !incognito.isOn {
                     Button {
                         restartComicFromBeginning(comic)
                         Task { @MainActor in RemoteProgressSync.requestPush(comic) }

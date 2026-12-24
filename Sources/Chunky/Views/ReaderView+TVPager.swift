@@ -124,6 +124,7 @@ extension ReaderContentView {
 
     /// Right on the last spread = finished, even if no page turn recorded it (resumed already on the last spread).
     func markFinishedIfNeeded(pageCount: Int) {
+        guard recordingPolicy.savesProgress else { return }
         let last = Int32(max(pageCount - 1, 0))
         guard comic.lastReadPage < last else { return }
         comic.lastReadPage = last

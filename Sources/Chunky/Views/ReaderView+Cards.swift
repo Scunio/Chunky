@@ -204,7 +204,7 @@ extension ReaderContentView {
     @ViewBuilder private var finishStats: some View {
         let minutes = max(ReadingStats.shared.data.totalSeconds - statsSecondsAtOpen, 0) / 60
         let streak = ReadingStats.shared.data.streak(today: Date())
-        if minutes > 0 || streak > 1 {
+        if recordingPolicy.recordsStats && (minutes > 0 || streak > 1) {
             HStack(spacing: 24) {
                 if minutes > 0 {
                     finishFigure(systemImage: "clock", value: minutes < 60 ? "\(minutes) min" : "\(minutes / 60) h \(minutes % 60) min",
@@ -235,7 +235,8 @@ extension ReaderContentView {
         guard let series = comic.seriesName, !series.isEmpty else { return pages }
         let inSeries = libraryComics.filter { $0.seriesName == series }
         guard inSeries.count > 1 else { return pages }
-        let read = inSeries.filter { $0.objectID == comic.objectID || $0.isFinished }.count
+        // Reaching this card counts the open comic as read, except in incognito.
+        let read = inSeries.filter { ($0.objectID == comic.objectID && recordingPolicy.savesProgress) || $0.isFinished }.count
         let progress = AppLocalization.format(
             "%@: %lld di %lld letti", comment: "End of comic summary: series progress",
             arguments: [series, read, inSeries.count]

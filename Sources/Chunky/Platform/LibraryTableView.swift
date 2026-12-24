@@ -5,6 +5,8 @@ import SwiftUI
 /// macOS only — `Table` has no full equivalent on iOS/iPadOS in this SDK, and the grid
 /// remains the natural idiom there anyway.
 struct LibraryTableView: View {
+    /// Restarting a comic rewrites its saved page: not offered in incognito.
+    @ObservedObject private var incognito = IncognitoReading.shared
     let comics: [ComicEntity]
     /// Passato da `LibraryView` (unica osservatrice di `ICloudDownloadTracker` per la
     /// libreria): la tabella legge il Set senza sottoscriversi al singleton per riga.
@@ -118,7 +120,7 @@ struct LibraryTableView: View {
         Button(action: { onSelect(comic) }) {
             Label("Apri", systemImage: "book")
         }
-        if comic.lastReadPage > 0 {
+        if comic.lastReadPage > 0 && !incognito.isOn {
             Button {
                 restartComicFromBeginning(comic)
                 Task { @MainActor in RemoteProgressSync.requestPush(comic) }

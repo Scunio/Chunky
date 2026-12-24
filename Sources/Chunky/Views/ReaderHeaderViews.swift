@@ -79,6 +79,15 @@ extension ReaderContentView {
             // left is the page counter/slider as a floating HUD over the bottom of the page,
             // like QuickTime's controls: it never takes layout space, so showing or hiding it
             // (click in the middle, or the pointer going idle) doesn't resize the page.
+            if isIncognito {
+                IncognitoBadge()
+                    .font(.headline)
+                    .foregroundColor(chromeForeground)
+                    .padding(8)
+                    .background(chromeBackground, in: Capsule())
+                    .frame(maxWidth: .infinity, alignment: .trailing)
+                    .padding(12)
+            }
             Spacer()
             footer
                 .onHover { isPointerOverMacFooter = $0 }
@@ -257,10 +266,13 @@ extension ReaderContentView {
             // already knows what they opened) — sized down so it reads as a secondary label
             // instead of competing for attention with the two real controls flanking it.
             tvOSFloatingPill {
-                Text(comic.title ?? "")
-                    .font(.subheadline)
-                    .foregroundColor(chromeForeground.opacity(0.75))
-                    .lineLimit(1)
+                HStack(spacing: 12) {
+                    if isIncognito { IncognitoBadge() }
+                    Text(comic.title ?? "")
+                        .lineLimit(1)
+                }
+                .font(.subheadline)
+                .foregroundColor(chromeForeground.opacity(0.75))
             }
             Spacer()
             // `headerTrailingActions` (→ `expandedTrailingActions`) renders empty when the
@@ -296,15 +308,19 @@ extension ReaderContentView {
                 Spacer(minLength: 0)
                 // Comic info (go-to-page/favorites/reading direction) also on a long press
                 // on the title, as before.
-                Text(comic.title ?? "")
+                HStack(spacing: 6) {
+                    if isIncognito { IncognitoBadge() }
+                    Text(comic.title ?? "")
+                        .lineLimit(1)
+                }
                     .font(.footnote.weight(.semibold))
-                    .lineLimit(1)
                     .padding(.horizontal, 14)
                     .frame(minHeight: 32)
                     .readerGlassCapsule()
                     // A plain tap: the long press it used to need was never found.
                     .contentShape(Capsule())
                     .onTapGesture { isInfoPresented = true }
+                    .accessibilityElement(children: .combine)
                     .accessibilityAddTraits(.isButton)
                     .accessibilityHint(Text("Info fumetto"))
                     .accessibilityAction { isInfoPresented = true }
