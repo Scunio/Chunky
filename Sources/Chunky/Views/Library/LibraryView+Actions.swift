@@ -38,7 +38,7 @@ extension LibraryView {
                 selectedIDs.insert(comic.objectID)
             }
         } else {
-            openComic(comic, zoomFromCover: true)
+            openComic(comic)
         }
         #endif
     }
@@ -47,9 +47,7 @@ extension LibraryView {
     /// `fullScreenCover`, on tvOS it pushes the detail screen (whose button opens the reader
     /// overlay), on Mac it opens an independent window (see `ComicID`,
     /// `ReaderWindowContainer`).
-    /// `zoomFromCover`: the tap was on this comic's own cover in the grid (iOS: the reader grows
-    /// out of it).
-    func openComic(_ comic: ComicEntity, zoomFromCover: Bool = false) {
+    func openComic(_ comic: ComicEntity) {
         #if os(macOS)
         guard let id = ComicID(comic) else {
             // In practice this shouldn't happen (insertion saves the entity synchronously
@@ -64,7 +62,6 @@ extension LibraryView {
         detailComic = comic
         #else
         reader.libraryComics = readingOrder
-        reader.zoomsFromCover = zoomFromCover
         selectedComic = comic
         #endif
     }
@@ -89,7 +86,6 @@ extension LibraryView {
             return
         }
         reader.libraryComics = readingOrder
-        reader.zoomsFromCover = false
         selectedComic = comic
     }
     #endif

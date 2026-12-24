@@ -143,7 +143,7 @@ extension LibraryView {
             .fullScreenCover(item: Binding(get: { rootReader == nil ? localReader.comic : nil },
                                            set: { localReader.comic = $0 })) { comic in
                 ReaderView(comic: comic, libraryComics: localReader.libraryComics)
-                    .readerZoomDestination(id: comic.objectID, in: localReader.zoomsFromCover ? (rootReaderZoom ?? localReaderZoom) : nil)
+                    .readerZoomDestination(id: comic.objectID, in: rootReaderZoom ?? localReaderZoom)
             }
             #elseif os(tvOS)
             .navigationDestination(item: $detailComic) { comic in

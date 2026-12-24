@@ -13,11 +13,6 @@ final class ReaderPresenter {
     var comic: ComicEntity?
     /// What "Continuare con:" walks through: the library as shown when the comic was opened.
     var libraryComics: [ComicEntity] = []
-    /// True only when the comic was opened by tapping its own cover in the grid: that is the
-    /// only case where the cover is on screen to zoom out of. Reopening the last comic at
-    /// launch, or opening from a card, has no such cover (or not yet in place): the zoom would
-    /// start from the middle of the screen and slide to the cover.
-    var zoomsFromCover = false
 }
 
 private struct RootReaderPresenterKey: EnvironmentKey {
@@ -55,7 +50,9 @@ extension View {
         }
     }
 
-    /// The reader grows out of the cover marked with the same id (iOS 18 and later).
+    /// The reader grows out of the cover marked with the same id (iOS 18 and later). Applied to
+    /// every opening, also without that cover on screen (the zoom then starts from the middle):
+    /// the drag that closes the reader belongs to this transition.
     @ViewBuilder
     func readerZoomDestination<ID: Hashable>(id: ID, in namespace: Namespace.ID?) -> some View {
         if #available(iOS 18.0, *), let namespace {
@@ -77,7 +74,7 @@ struct ReaderPresentation: ViewModifier {
             .environment(\.readerZoomNamespace, readerZoom)
             .fullScreenCover(item: $presenter.comic) { comic in
                 ReaderView(comic: comic, libraryComics: presenter.libraryComics)
-                    .readerZoomDestination(id: comic.objectID, in: presenter.zoomsFromCover ? readerZoom : nil)
+                    .readerZoomDestination(id: comic.objectID, in: readerZoom)
             }
     }
 }
