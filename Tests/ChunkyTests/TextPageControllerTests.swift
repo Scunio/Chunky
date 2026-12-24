@@ -14,11 +14,12 @@ struct TextPageControllerTests {
         func add() { lock.withLock { hosts.append("connessione") } }
     }
 
-    private func waitUntil(_ condition: () -> Bool) async throws {
+    /// `line` and `state` say which wait gave up, and on what: on CI that is all there is to see.
+    private func waitUntil(line: Int = #line, state: () -> String = { "" }, _ condition: () -> Bool) async throws {
         for _ in 0..<600 where !condition() {
             try await Task.sleep(for: .milliseconds(50))
         }
-        try #require(condition())
+        try #require(condition(), "attesa alla riga \(line) \(state())")
     }
 
     private func chapter(_ name: String, paragraphs: Int, extra: String = "") -> (String, String) {
@@ -53,11 +54,13 @@ struct TextPageControllerTests {
         var turns: [Int] = []
         controller.onTurn = { turns.append($0) }
         let size = CGSize(width: 320, height: 480)
+        let state = { "capitolo \(controller.chapter) pagina \(controller.page)/\(controller.pages) "
+            + "posizione \(controller.position) caricamento \(controller.isLoading) giri \(turns)" }
         controller.webView.frame = CGRect(origin: .zero, size: size)
         let css = TextReaderStyle().css(width: 320, height: 480, systemIsDark: false)
         controller.apply(size: size, css: css)
         controller.open(position: 0)
-        try await waitUntil { !controller.isLoading }
+        try await waitUntil(state: state) { !controller.isLoading }
 
         #expect(controller.pages > 3)
         #expect(controller.page == 0)
@@ -66,16 +69,16 @@ struct TextPageControllerTests {
         #expect(title == "uno")
 
         controller.next()
-        try await waitUntil { turns.count == 1 }
+        try await waitUntil(state: state) { turns.count == 1 }
         #expect(controller.page == 1)
 
         // To the end of the book, chapter change included.
         var steps = 0
         while steps < 100 {
-            try await waitUntil { !controller.isLoading }
+            try await waitUntil(state: state) { !controller.isLoading }
             let before = turns.count
             guard controller.next() else { break }
-            try await waitUntil { turns.count > before }
+            try await waitUntil(state: state) { turns.count > before }
             steps += 1
         }
         #expect(controller.chapter == 1)
@@ -87,7 +90,7 @@ struct TextPageControllerTests {
         let middle = book.positions.count * 3 / 4
         let recorded = turns.count
         controller.open(position: middle)
-        try await waitUntil { !controller.isLoading }
+        try await waitUntil(state: state) { !controller.isLoading }
         #expect(controller.chapter == 1)
         #expect(controller.position == middle)
         #expect(controller.page > 0)
@@ -96,19 +99,19 @@ struct TextPageControllerTests {
         // A bigger font: same place, more pages.
         let pages = controller.pages
         controller.apply(size: size, css: TextReaderStyle(fontSize: 30).css(width: 320, height: 480, systemIsDark: false))
-        try await waitUntil { !controller.isLoading && controller.pages > pages }
+        try await waitUntil(state: state) { !controller.isLoading && controller.pages > pages }
         #expect(controller.position == middle)
 
         // Backwards into the first chapter lands on its last page.
         controller.open(position: 0)
-        try await waitUntil { !controller.isLoading }
+        try await waitUntil(state: state) { !controller.isLoading }
         controller.next()
-        try await waitUntil { controller.page == 1 }
+        try await waitUntil(state: state) { controller.page == 1 }
         controller.jump(to: TextEPUBBook.ContentsEntry(id: 0, title: "due", chapter: 1, fragment: "titolo", level: 0))
-        try await waitUntil { !controller.isLoading && controller.chapter == 1 }
+        try await waitUntil(state: state) { !controller.isLoading && controller.chapter == 1 }
         #expect(controller.page == 0)
         controller.previous()
-        try await waitUntil { !controller.isLoading && controller.chapter == 0 }
+        try await waitUntil(state: state) { !controller.isLoading && controller.chapter == 0 }
         #expect(controller.page == controller.pages - 1)
 
         #expect(connections.isUntouched)
