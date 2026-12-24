@@ -896,3 +896,15 @@
 "Ricerca non riuscita. Riprova." = "Zoeken mislukt. Probeer het opnieuw.";
 "Collega ad AniList…" = "Aan AniList koppelen…";
 "Collegamento AniList…" = "AniList-koppeling…";
+"Collega Dropbox" = "Dropbox koppelen";
+"Collega OneDrive" = "OneDrive koppelen";
+"I fumetti nel tuo Dropbox" = "De strips in je Dropbox";
+"I fumetti nel tuo OneDrive" = "De strips in je OneDrive";
+"Accesso a %@ necessario: modifica l'account e accedi di nuovo." = "Aanmelden bij %@ nodig: wijzig het account en meld je opnieuw aan.";
+"Questa versione di Chunky non può collegarsi a %@." = "Deze versie van Chunky kan geen verbinding maken met %@.";
+"Accedi" = "Aanmelden";
+"Accesso effettuato" = "Aangemeld";
+"L'accesso avviene nella pagina del servizio. Chunky può solo leggere i tuoi file." = "Je meldt je aan op de pagina van de dienst. Chunky kan je bestanden alleen lezen.";
+"È un altro account: accedi con quello già collegato, oppure elimina questo e aggiungine uno nuovo." = "Dit is een ander account: meld je aan met het al gekoppelde account, of verwijder dit en voeg een nieuw toe.";
+"%@ si usa su iPhone, iPad e Mac." = "%@ gebruik je op iPhone, iPad en Mac.";
+"Per collegare %@ serve Chunky Pro, nelle Impostazioni." = "Om %@ te koppelen heb je Chunky Pro nodig, in Instellingen.";

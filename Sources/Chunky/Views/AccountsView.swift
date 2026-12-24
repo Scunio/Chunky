@@ -2,10 +2,10 @@ import SwiftUI
 import CoreData
 import UniformTypeIdentifiers
 
-/// Service listed under "Add account": tapping it opens the system file picker, where
-/// Dropbox/Google Drive/OneDrive show up automatically if the respective apps are installed
-/// — there's no direct OAuth integration, and no in-app purchase system that would require
-/// distinguishing "PRO" services from free ones.
+/// Service listed under "Import from file": tapping it opens the system file picker, where
+/// Dropbox/Google Drive/OneDrive show up automatically if the respective apps are installed.
+/// Always free. "Collega Dropbox" and "Collega OneDrive" are another thing: accounts Chunky
+/// signs in to itself (`CloudProvider`), which need Pro to add.
 private struct OpenRemoteService {
     let name: String
     let systemImage: String
@@ -210,7 +210,7 @@ struct AccountsView: View {
         Menu {
             ForEach(RemoteAccountKind.addOrder) { kind in
                 Button { startAdding(kind) } label: {
-                    Label(kind.label, systemImage: kind.systemImage)
+                    Label(kind.addTitle, systemImage: kind.systemImage)
                 }
             }
             Divider()
@@ -313,7 +313,7 @@ struct AccountsView: View {
                         Button(action: { startAdding(kind) }) {
                             Label {
                                 VStack(alignment: .leading, spacing: 2) {
-                                    Text(kind.label)
+                                    Text(kind.addTitle)
                                     Text(kind.addSubtitle)
                                         .font(.footnote)
                                         .foregroundColor(.secondary)
@@ -453,7 +453,7 @@ struct AccountsView: View {
                                 kind: kind,
                                 isAllowed: ServerLimitPolicy.canAdd(kind, existing: accounts.map(\.kind), isPro: pro.isPro)
                             )) {
-                                rowLabel(kind.label, systemImage: kind.systemImage)
+                                rowLabel(kind.addTitle, systemImage: kind.systemImage)
                             }
                             .tvOSRowBackground()
                         }
@@ -492,8 +492,16 @@ struct AccountsView: View {
 
     /// Stato ultima scansione: errore (rosso) o data (grigia).
     private func accountStatus(for account: RemoteAccountEntity) -> (text: String, isError: Bool) {
+        #if os(tvOS)
+        if let provider = account.kind.cloudProvider {
+            return (CloudError.unavailableOnAppleTV(provider).localizedDescription, true)
+        }
+        #endif
         // Before the scan status: that one may come from the device where the account works.
         if account.needsPasswordOnThisDevice {
+            if let provider = account.kind.cloudProvider {
+                return (CloudError.signInAgain(provider).localizedDescription, true)
+            }
             if account.kind == .kavita {
                 return (AppLocalization.localizedString(
                     "Chiave API richiesta su questo dispositivo: modifica l'account per inserirla.",

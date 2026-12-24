@@ -81,7 +81,8 @@ struct AddAccountView: View {
         self.onDeleted = onDeleted
         _name = State(initialValue: account.name ?? "")
         _username = State(initialValue: account.username ?? "")
-        _password = State(initialValue: account.password ?? "")
+        // A cloud account's secret is a token `CloudAccountView` never shows or writes back.
+        _password = State(initialValue: kind.cloudProvider == nil ? account.password ?? "" : "")
         _syncKeyOverride = State(initialValue: account.id.map(RemoteProgressSync.syncKeyOverride(forAccountID:)) ?? "")
         _autoScanEnabled = State(initialValue: account.autoScanEnabled)
         _smartFoldersEnabled = State(initialValue: account.smartFoldersEnabled)
@@ -125,6 +126,15 @@ struct AddAccountView: View {
 
     @ViewBuilder
     var body: some View {
+        if let provider = kind.cloudProvider {
+            CloudAccountView(provider: provider, editing: editingAccount, onSaved: onSaved, onDeleted: onDeleted)
+        } else {
+            addressBody
+        }
+    }
+
+    @ViewBuilder
+    private var addressBody: some View {
         #if os(tvOS)
         mainBody
         #else
@@ -218,7 +228,7 @@ struct AddAccountView: View {
                 port: Int32(smbPort.trimmingCharacters(in: .whitespacesAndNewlines)) ?? 445,
                 rootPath: share, username: trimmedUser.isEmpty ? nil : trimmedUser
             )
-        case .folder:
+        case .folder, .dropbox, .onedrive:
             return nil
         case .webdav, .opds, .komga, .jellyfin, .kavita:
             // Kavita's user name comes from the server: unknown until the first save.

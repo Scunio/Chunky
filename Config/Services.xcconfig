@@ -12,5 +12,10 @@ CHUNKY_PRO_ON_SALE = NO
 // lo imposta. Nessun client secret, né qui né altrove.
 ANILIST_CLIENT_ID =
 
+// Chiave pubblica dell'app Dropbox e client ID pubblico di OneDrive (Microsoft Entra): vuoti
+// (quindi funzione nascosta) finché il file locale non li imposta.
+DROPBOX_APP_KEY =
+ONEDRIVE_CLIENT_ID =
+
 // Valori locali (chiavi dei servizi): dopo, così vincono. Vedi Services.local.xcconfig.example.
 #include? "Services.local.xcconfig"

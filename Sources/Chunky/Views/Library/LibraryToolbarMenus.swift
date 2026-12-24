@@ -56,7 +56,7 @@ struct LibraryAddMenu: View {
                 // The same names as everywhere else (`RemoteAccountKind.label`).
                 ForEach(RemoteAccountKind.addOrder.filter { $0 != .folder }) { kind in
                     Button { onAddServer(kind) } label: {
-                        Label(kind.label, systemImage: kind.systemImage)
+                        Label(kind.addTitle, systemImage: kind.systemImage)
                     }
                 }
             }

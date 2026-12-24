@@ -185,7 +185,8 @@ struct LibraryView: View {
     var folderGroupableAccount: RemoteAccountEntity? {
         guard case .source(let id?) = effectiveSelection,
               let account = account(withID: id),
-              account.kind != .opds
+              // Cloud files are known by ID: their URL has no folder to group by.
+              account.kind != .opds, account.kind.cloudProvider == nil
         else { return nil }
         return account
     }

@@ -896,3 +896,15 @@
 "Ricerca non riuscita. Riprova." = "La búsqueda ha fallado. Inténtalo de nuevo.";
 "Collega ad AniList…" = "Vincular con AniList…";
 "Collegamento AniList…" = "Vínculo con AniList…";
+"Collega Dropbox" = "Conectar Dropbox";
+"Collega OneDrive" = "Conectar OneDrive";
+"I fumetti nel tuo Dropbox" = "Los cómics de tu Dropbox";
+"I fumetti nel tuo OneDrive" = "Los cómics de tu OneDrive";
+"Accesso a %@ necessario: modifica l'account e accedi di nuovo." = "Hay que iniciar sesión en %@: edita la cuenta y vuelve a iniciar sesión.";
+"Questa versione di Chunky non può collegarsi a %@." = "Esta versión de Chunky no puede conectarse a %@.";
+"Accedi" = "Iniciar sesión";
+"Accesso effettuato" = "Sesión iniciada";
+"L'accesso avviene nella pagina del servizio. Chunky può solo leggere i tuoi file." = "El inicio de sesión se hace en la página del servicio. Chunky solo puede leer tus archivos.";
+"È un altro account: accedi con quello già collegato, oppure elimina questo e aggiungine uno nuovo." = "Es otra cuenta: inicia sesión con la que ya está conectada, o elimina esta y añade una nueva.";
+"%@ si usa su iPhone, iPad e Mac." = "%@ se usa en iPhone, iPad y Mac.";
+"Per collegare %@ serve Chunky Pro, nelle Impostazioni." = "Para conectar %@ necesitas Chunky Pro, en Ajustes.";

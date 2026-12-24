@@ -267,7 +267,8 @@ struct KavitaAccountTests {
 
     @Test func everyKindCanBeAddedAndHasItsTexts() {
         // The folder has no "add" button on tvOS.
-        let offered = RemoteAccountKind.allCases.filter { kind in
+        // The cloud drives are offered only with an ID, which the test bundle hasn't.
+        let offered = RemoteAccountKind.allCases.filter { $0.cloudProvider == nil }.filter { kind in
             #if os(tvOS)
             kind != .folder
             #else

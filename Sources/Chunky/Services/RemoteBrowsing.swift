@@ -310,6 +310,7 @@ extension Error {
                 break
             }
         }
+        if let cloud = self as? CloudError { return cloud.localizedDescription }
         return AppLocalization.userFacingError(self)
     }
 
@@ -331,6 +332,8 @@ enum RemoteBrowsingFactory {
         case .komga: return KomgaClient()
         case .jellyfin: return JellyfinClient()
         case .kavita: return KavitaClient()
+        case .dropbox: return DropboxClient()
+        case .onedrive: return OneDriveClient()
         case .folder: return FolderSource()
         }
     }

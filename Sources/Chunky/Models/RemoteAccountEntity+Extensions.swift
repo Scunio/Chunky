@@ -8,6 +8,9 @@ enum RemoteAccountKind: String, CaseIterable, Identifiable {
     case komga
     case jellyfin
     case kavita
+    /// Cloud drives with a sign-in of their own (see `CloudProvider`).
+    case dropbox
+    case onedrive
     /// A folder on this device (a USB drive, an SD card, a Files folder): its comics are read
     /// where they are, never copied. See `FolderSource`.
     case folder
@@ -22,17 +25,44 @@ enum RemoteAccountKind: String, CaseIterable, Identifiable {
         case .komga: AppLocalization.localizedString("Komga", comment: "Remote account type")
         case .jellyfin: AppLocalization.localizedString("Jellyfin", comment: "Remote account type")
         case .kavita: AppLocalization.localizedString("Kavita", comment: "Remote account type")
+        case .dropbox: "Dropbox"
+        case .onedrive: "OneDrive"
         case .folder: AppLocalization.localizedString("Cartella o chiavetta", comment: "Remote account type")
         }
     }
 
-    /// Order of the "add" buttons: the most common first.
-    #if os(tvOS)
-    static let addOrder: [RemoteAccountKind] = [.smb, .komga, .kavita, .jellyfin, .opds, .webdav]
-    #else
-    /// The folder last: it's not a server, but it's added and browsed the same way.
-    static let addOrder: [RemoteAccountKind] = [.smb, .komga, .kavita, .jellyfin, .opds, .webdav, .folder]
-    #endif
+    var cloudProvider: CloudProvider? {
+        switch self {
+        case .dropbox: .dropbox
+        case .onedrive: .onedrive
+        default: nil
+        }
+    }
+
+    /// The "add" button's text. "Collega …" sets the cloud accounts apart from the file picker
+    /// shortcuts of the same name.
+    var addTitle: String {
+        switch self {
+        case .dropbox: AppLocalization.localizedString("Collega Dropbox", comment: "Add account button")
+        case .onedrive: AppLocalization.localizedString("Collega OneDrive", comment: "Add account button")
+        default: label
+        }
+    }
+
+    /// Order of the "add" buttons: the most common first. A cloud drive is there only when this
+    /// build has its ID.
+    static var addOrder: [RemoteAccountKind] { addOrder(configuration: .current) }
+
+    static func addOrder(configuration: CloudConfiguration) -> [RemoteAccountKind] {
+        let servers: [RemoteAccountKind] = [.smb, .komga, .kavita, .jellyfin, .opds, .webdav]
+        let clouds = configuration.providers.map(\.kind)
+        #if os(tvOS)
+        return servers + clouds
+        #else
+        // The folder last: it's not a server, but it's added and browsed the same way.
+        return servers + clouds + [.folder]
+        #endif
+    }
 
     /// One line under each "add" button, to tell them apart.
     var addSubtitle: String {
@@ -43,6 +73,8 @@ enum RemoteAccountKind: String, CaseIterable, Identifiable {
         case .webdav: AppLocalization.localizedString("Nextcloud, server WebDAV", comment: "Add account subtitle")
         case .jellyfin: AppLocalization.localizedString("Server Jellyfin: librerie di libri", comment: "Add account subtitle")
         case .kavita: AppLocalization.localizedString("Server Kavita: serie e avanzamento", comment: "Add account subtitle")
+        case .dropbox: AppLocalization.localizedString("I fumetti nel tuo Dropbox", comment: "Add account subtitle")
+        case .onedrive: AppLocalization.localizedString("I fumetti nel tuo OneDrive", comment: "Add account subtitle")
         case .folder: AppLocalization.localizedString("Leggi senza copiare da USB, scheda SD o cartella", comment: "Add account subtitle")
         }
     }
@@ -55,6 +87,8 @@ enum RemoteAccountKind: String, CaseIterable, Identifiable {
         case .komga: "square.stack.3d.up"
         case .jellyfin: "play.square.stack"
         case .kavita: "books.vertical.circle"
+        case .dropbox: "shippingbox"
+        case .onedrive: "cloud"
         case .folder: "externaldrive"
         }
     }

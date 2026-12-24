@@ -79,6 +79,9 @@ xcodebuild archive \
   -allowProvisioningUpdates \
   CURRENT_PROJECT_VERSION="$BUILD_NUMBER"
 
+echo "==> Servizi online in questa build"
+Scripts/configured-services.sh "$ARCHIVE_PATH/Products/Applications/Chunky.app"
+
 echo "==> Esporto e carico su App Store Connect"
 rm -rf "$EXPORT_PATH"
 xcodebuild -exportArchive \

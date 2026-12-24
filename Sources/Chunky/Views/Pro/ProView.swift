@@ -188,6 +188,12 @@ struct ProView: View {
 private struct ProFeatureRow: View {
     let feature: ProFeature
 
+    /// Only the drives this build can sign in to.
+    private static var cloudTitle: LocalizedStringKey {
+        let providers = CloudConfiguration.current.providers
+        return providers.count == 1 ? LocalizedStringKey(providers[0].name) : "Dropbox e OneDrive"
+    }
+
     private var content: (title: LocalizedStringKey, subtitle: LocalizedStringKey, image: String) {
         switch feature {
         case .unlimitedServers: ("Server illimitati", "Collega tutti i server che vuoi.", "server.rack")
@@ -196,7 +202,7 @@ private struct ProFeatureRow: View {
         case .widgets: ("Altri widget", "Più widget per la schermata Home.", "square.grid.2x2")
         case .appIcons: ("Icone dell'app", "Scegli l'icona che preferisci.", "app.badge")
         case .trackers: ("Liste di lettura online", "Aggiorna da sé i tuoi progressi.", "checklist")
-        case .cloudAccounts: ("Dropbox e OneDrive", "La tua libreria direttamente dal cloud.", "cloud")
+        case .cloudAccounts: (Self.cloudTitle, "La tua libreria direttamente dal cloud.", "cloud")
         case .textEPUB: ("EPUB di testo", "Leggi anche i libri, non solo i fumetti.", "textformat")
         }
     }

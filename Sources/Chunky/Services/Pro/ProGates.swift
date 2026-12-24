@@ -4,12 +4,14 @@ import Foundation
 // The decisions behind each Pro gate. All of them ask `isPro`, never whether Pro is on sale:
 // while it isn't, `ProStore.isPro` is true and nothing is gated.
 
-/// Free: one server. Only *creating* one is gated: editing, browsing, scanning, downloading and
+/// Free: one server, and no cloud drive. Only *creating* one is gated: editing, browsing, scanning, downloading and
 /// the accounts arriving through iCloud never are.
 enum ServerLimitPolicy {
     /// Linked folders (`.folder`) are not servers: always free, never counted.
     static func canAdd(_ kind: RemoteAccountKind, existing: [RemoteAccountKind], isPro: Bool) -> Bool {
-        isPro || kind == .folder || existing.allSatisfy { $0 == .folder }
+        // Cloud drives are Pro even as the first account.
+        if kind.cloudProvider != nil { return isPro }
+        return isPro || kind == .folder || existing.allSatisfy { $0 == .folder }
     }
 
     /// The same, against the accounts in the library right now.

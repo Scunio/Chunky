@@ -2,6 +2,7 @@
 // Chiavi dei servizi: file locale, non va in git. Nessun client secret qui.
 ANILIST_CLIENT_ID =
 DROPBOX_APP_KEY =
+ONEDRIVE_CLIENT_ID =
 
 // Solo per provare l'acquisto di Chunky Pro in locale. Senza toccare la configurazione basta
 // l'argomento di lancio -chunkyProSimulate free|pro|early. Per gli acquisti veri (con
