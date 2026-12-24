@@ -16,7 +16,8 @@ struct TextPageControllerTests {
 
     /// `line` and `state` say which wait gave up, and on what: on CI that is all there is to see.
     private func waitUntil(line: Int = #line, state: () -> String = { "" }, _ condition: () -> Bool) async throws {
-        for _ in 0..<600 where !condition() {
+        // Generous: the first web view of a cold simulator on CI takes far longer than here.
+        for _ in 0..<3600 where !condition() {
             try await Task.sleep(for: .milliseconds(50))
         }
         try #require(condition(), "attesa alla riga \(line) \(state())")
@@ -55,12 +56,14 @@ struct TextPageControllerTests {
         controller.onTurn = { turns.append($0) }
         let size = CGSize(width: 320, height: 480)
         let state = { "capitolo \(controller.chapter) pagina \(controller.page)/\(controller.pages) "
-            + "posizione \(controller.position) caricamento \(controller.isLoading) giri \(turns)" }
+            + "fase \(controller.stage) posizione \(controller.position) caricamento \(controller.isLoading) giri \(turns)" }
         controller.webView.frame = CGRect(origin: .zero, size: size)
         let css = TextReaderStyle().css(width: 320, height: 480, systemIsDark: false)
         controller.apply(size: size, css: css)
+        let started = Date()
         controller.open(position: 0)
         try await waitUntil(state: state) { !controller.isLoading }
+        print("EPUB: primo capitolo in \(Date().timeIntervalSince(started)) s")
 
         #expect(controller.pages > 3)
         #expect(controller.page == 0)

@@ -33,6 +33,8 @@ final class TextPageController: NSObject, ObservableObject, WKNavigationDelegate
     /// Called when the reader turns the page or jumps, never on opening or on a new layout.
     var onTurn: ((Int) -> Void)?
 
+    /// The last step of a load that was started: says where a load that never ends stopped.
+    private(set) var stage = "fermo"
     private var layout = Layout()
     /// What stays on screen through a change of size or font. Only the reader's own moves set it.
     private var anchor: (chapter: Int, target: Target) = (0, .fraction(0))
@@ -142,6 +144,7 @@ final class TextPageController: NSObject, ObservableObject, WKNavigationDelegate
     }
 
     private func load(byReader: Bool, generation current: Int) async {
+        stage = "regole"
         await prepareRules()
         guard current == generation else { return }
         let target = anchor
@@ -150,6 +153,7 @@ final class TextPageController: NSObject, ObservableObject, WKNavigationDelegate
             finishNavigation()
             // Until the new one is in, the web view holds no chapter in particular.
             loadedChapter = nil
+            stage = "navigazione"
             await withCheckedContinuation { continuation in
                 navigation = (webView.load(URLRequest(url: url)), continuation)
             }
@@ -157,7 +161,9 @@ final class TextPageController: NSObject, ObservableObject, WKNavigationDelegate
             loadedChapter = target.chapter
         }
         let width = Int(layout.size.width)
+        stage = "impaginazione"
         let count = await call("return await chunky.layout(css, width)", ["css": layout.css, "width": width]) as? Int ?? 1
+        stage = "posizionamento"
         var newPage = 0
         switch target.target {
         case .fraction(let fraction):
