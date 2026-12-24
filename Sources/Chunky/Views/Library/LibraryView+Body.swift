@@ -225,6 +225,9 @@ extension LibraryView {
                 case .downloads:
                     NavigationStack { DownloadsView().toolbarDoneButton { librarySheet = nil } }
                         .sheetSized()
+                case .pro:
+                    NavigationStack { ProView().toolbarDoneButton { librarySheet = nil } }
+                        .sheetSized()
                 }
             }
             #endif

@@ -13,11 +13,13 @@ struct LibraryHeaderCard: View {
     let onShowAll: () -> Void
     @AppStorage(LibraryHeaderCardStyle.storageKey) private var styleRaw = LibraryHeaderCardStyle.classic.rawValue
 
-    private var style: LibraryHeaderCardStyle { LibraryHeaderCardStyle(rawValue: styleRaw) ?? .classic }
+    @ObservedObject private var pro = ProStore.shared
+
+    private var style: LibraryHeaderCardStyle { .effective(rawValue: styleRaw, isPro: pro.isPro) }
 
     /// Whether the card has anything to show: a comic in progress, or the streak.
-    static func isVisible(for comics: [ComicEntity], styleRaw: String) -> Bool {
-        let style = LibraryHeaderCardStyle(rawValue: styleRaw) ?? .classic
+    static func isVisible(for comics: [ComicEntity], styleRaw: String, isPro: Bool) -> Bool {
+        let style = LibraryHeaderCardStyle.effective(rawValue: styleRaw, isPro: isPro)
         guard style != .hidden else { return false }
         return style.worksWithoutComicInProgress || ContinueReadingCard.featured(in: comics) != nil
     }
@@ -72,12 +74,14 @@ struct LibraryHeaderCard: View {
 /// menu on a parent never sees the long press, the button takes it.
 struct LibraryHeaderCardStyleMenu: ViewModifier {
     @AppStorage(LibraryHeaderCardStyle.storageKey) private var styleRaw = LibraryHeaderCardStyle.classic.rawValue
+    @ObservedObject private var pro = ProStore.shared
 
     func body(content: Content) -> some View {
         content.contextMenu {
             Picker("Scheda in alto", selection: $styleRaw) {
                 ForEach(LibraryHeaderCardStyle.allCases) { style in
-                    Label(style.label, systemImage: style.systemImage).tag(style.rawValue)
+                    Label { style.pickerTitle(isPro: pro.isPro) } icon: { Image(systemName: style.systemImage) }
+                        .tag(style.rawValue)
                 }
             }
             .pickerStyle(.inline)

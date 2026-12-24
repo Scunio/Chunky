@@ -11,12 +11,15 @@ enum LibrarySheet: Identifiable {
     case webUpload
     case addServer(RemoteAccountKind)
     case downloads
+    /// Past the free server limit.
+    case pro
 
     var id: String {
         switch self {
         case .webUpload: "webUpload"
         case .addServer(let kind): "addServer-\(kind.rawValue)"
         case .downloads: "downloads"
+        case .pro: "pro"
         }
     }
 }

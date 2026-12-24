@@ -43,13 +43,17 @@ struct ReadingSnapshot: Codable, Equatable {
     var days: [Day] = []
     /// Longest run of reading days ever.
     var longestStreak = 0
+    /// Whether the widgets that need Chunky Pro may show their content.
+    var isPro = true
 
-    init(items: [Item] = [], upNext: [Item] = [], recent: [Item] = [], days: [Day] = [], longestStreak: Int = 0) {
+    init(items: [Item] = [], upNext: [Item] = [], recent: [Item] = [], days: [Day] = [], longestStreak: Int = 0,
+         isPro: Bool = true) {
         self.items = items
         self.upNext = upNext
         self.recent = recent
         self.days = days
         self.longestStreak = longestStreak
+        self.isPro = isPro
     }
 
     /// Older snapshots only have `items`: the rest falls back to empty.
@@ -60,6 +64,8 @@ struct ReadingSnapshot: Codable, Equatable {
         recent = try container.decodeIfPresent([Item].self, forKey: .recent) ?? []
         days = try container.decodeIfPresent([Day].self, forKey: .days) ?? []
         longestStreak = try container.decodeIfPresent(Int.self, forKey: .longestStreak) ?? 0
+        // Missing until the updated app has written once: nobody is locked in between.
+        isPro = try container.decodeIfPresent(Bool.self, forKey: .isPro) ?? true
     }
 
     /// Consecutive reading days ending `today` — or yesterday, so the streak doesn't look
@@ -88,6 +94,15 @@ struct ReadingSnapshot: Codable, Equatable {
             guard let date = calendar.date(byAdding: .day, value: -offset, to: start) else { return nil }
             return byDay[date] ?? Day(date: date, pages: 0, seconds: 0)
         }
+    }
+
+    enum Widget: CaseIterable {
+        case continueReading, streak, weeklyActivity, shelf
+    }
+
+    /// "Continua a leggere" is free; the others show the "Chunky Pro" state without it.
+    func isLocked(_ widget: Widget) -> Bool {
+        !isPro && widget != .continueReading
     }
 
     /// Every comic the snapshot mentions (each one may have a cover file).

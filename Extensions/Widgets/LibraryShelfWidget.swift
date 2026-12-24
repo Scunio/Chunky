@@ -19,6 +19,14 @@ struct LibraryShelfView: View {
     let snapshot: ReadingSnapshot
 
     var body: some View {
+        if snapshot.isLocked(.shelf) {
+            WidgetProState()
+        } else {
+            shelf
+        }
+    }
+
+    @ViewBuilder private var shelf: some View {
         let perRow = 4
         let rows = family == .systemLarge ? 2 : 1
         let items = Array(snapshot.recent.prefix(perRow * rows))

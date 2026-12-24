@@ -99,4 +99,25 @@ struct ReadingSnapshotStatsTests {
         #expect(decoded == snapshot)
         #expect(decoded.allItems.count == 2)
     }
+
+    @Test func snapshotWrittenBeforeProIsNotLocked() throws {
+        let old = try #require(#"{"items":[],"longestStreak":3}"#.data(using: .utf8))
+        let snapshot = try JSONDecoder().decode(ReadingSnapshot.self, from: old)
+        #expect(snapshot.isPro)
+        #expect(ReadingSnapshot.Widget.allCases.allSatisfy { !snapshot.isLocked($0) })
+    }
+
+    @Test func withoutProOnlyContinueReadingStaysOpen() throws {
+        let free = try JSONDecoder().decode(ReadingSnapshot.self, from: JSONEncoder().encode(ReadingSnapshot(isPro: false)))
+        #expect(!free.isPro)
+        #expect(ReadingSnapshot.Widget.allCases.filter { !free.isLocked($0) } == [.continueReading])
+    }
+
+    @MainActor
+    @Test(arguments: [false, true])
+    func appLockEmptiesTheSnapshotButKeepsPro(isPro: Bool) {
+        let snapshot = ReadingSnapshotWriter.snapshot(for: [], stats: ReadingStatsData(), appLockEnabled: true,
+                                                      isPro: isPro) { _ in false }
+        #expect(snapshot == ReadingSnapshot(isPro: isPro))
+    }
 }

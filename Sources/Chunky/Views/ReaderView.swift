@@ -234,8 +234,14 @@ struct ReaderContentView: View {
     // Duplicate the keys also read by `PageView`: needed here to invalidate the cache when
     // they change (see `.onChange` further below), not for the processing itself.
     @AppStorage("autoCropEnabled") var isAutoCropEnabled = false
-    @AppStorage("upscalingEnabled") var isUpscalingEnabled = false
-    @AppStorage("autoTintContrastEnabled") var isAutoTintContrastEnabled = false
+    @AppStorage("upscalingEnabled") private var storedUpscaling = false
+    @AppStorage("autoTintContrastEnabled") private var storedTintContrast = false
+    @ObservedObject var pro = ProStore.shared
+    var isUpscalingEnabled: Bool { imageOptions.upscaling }
+    var isAutoTintContrastEnabled: Bool { imageOptions.autoTintContrast }
+    private var imageOptions: EffectiveImageOptions {
+        EffectiveImageOptions(isPro: pro.isPro, storedUpscaling: storedUpscaling, storedTintContrast: storedTintContrast)
+    }
     /// Index of the "main" page (the first one, leftmost in LTR) of the current spread.
     @State var currentPage: Int = 0
     /// The exact page the reader was on before a switch to double page snapped `currentPage` back to the

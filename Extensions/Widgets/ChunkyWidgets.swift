@@ -107,6 +107,33 @@ struct WidgetEmptyState: View {
     }
 }
 
+/// What a Pro widget shows without Pro; a tap opens the app, like anywhere else on a widget.
+struct WidgetProState: View {
+    @Environment(\.widgetFamily) private var family
+
+    var body: some View {
+        switch family {
+        case .accessoryCircular:
+            Image(systemName: "star.circle").font(.title2)
+        case .accessoryRectangular, .accessoryInline:
+            Label { Text(verbatim: "Chunky Pro") } icon: { Image(systemName: "star.circle") }
+        default:
+            VStack(spacing: 8) {
+                Image(systemName: "star.circle")
+                    .font(.title)
+                Text(verbatim: "Chunky Pro")
+                    .font(.headline)
+                    .foregroundStyle(.white)
+                Text("Sblocca in Chunky")
+                    .font(.footnote)
+                    .multilineTextAlignment(.center)
+            }
+            .foregroundStyle(WidgetStyle.secondary)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+        }
+    }
+}
+
 extension ReadingSnapshot.Item {
     var percent: Int { Int((progress * 100).rounded()) }
 }

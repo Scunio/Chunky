@@ -169,6 +169,7 @@ struct SettingsView: View {
     @AppStorage("includeInBackup") private var isIncludedInBackup = true
     #endif
 
+    @ObservedObject private var pro = ProStore.shared
     @Environment(\.managedObjectContext) private var context
     @State private var pendingDirection: ReadingDirection?
     @State private var isShowingOnboarding = false
@@ -273,9 +274,16 @@ struct SettingsView: View {
     @ViewBuilder private var statsSection: some View {
         #if !os(tvOS)
         Section {
-            NavigationLink(destination: ReadingStatsView()) {
-                Label("Statistiche di lettura", systemImage: "flame")
+            NavigationLink(destination: ReadingStatsGate()) {
+                HStack {
+                    Label("Statistiche di lettura", systemImage: "flame")
+                    if !StatisticsGate.isShown(isPro: pro.isPro) {
+                        Spacer()
+                        ProBadge()
+                    }
+                }
             }
+            .accessibilityIdentifier("settings.stats")
         }
         #endif
     }
@@ -433,10 +441,10 @@ struct SettingsView: View {
             Toggle(isOn: $isAutoCropEnabled) {
                 infoLabel("Ritaglia bordi bianchi", subtitle: "Toglie i margini bianchi per pagine più grandi.", info: nil)
             }
-            Toggle(isOn: $isAutoTintContrastEnabled) {
+            ProGatedToggle(isOn: $isAutoTintContrastEnabled) {
                 infoLabel("Tinta e contrasto automatici", subtitle: "Ravviva le pagine ingiallite e l'inchiostro sbiadito.", info: nil)
             }
-            Toggle(isOn: $isUpscalingEnabled) {
+            ProGatedToggle(isOn: $isUpscalingEnabled) {
                 infoLabel("Upscaling pagine a bassa risoluzione", subtitle: "Pagine piccole più nitide, con un filtro di qualità.", info: nil)
             }
         }
@@ -463,7 +471,7 @@ struct SettingsView: View {
             #if os(iOS)
             Picker("Scheda in alto", selection: $headerCardStyleRaw) {
                 ForEach(LibraryHeaderCardStyle.allCases) { style in
-                    Text(style.label).tag(style.rawValue)
+                    style.pickerTitle(isPro: pro.isPro).tag(style.rawValue)
                 }
             }
             #endif

@@ -30,6 +30,14 @@ struct ReadingStreakView: View {
     }
 
     @ViewBuilder private var content: some View {
+        if entry.snapshot.isLocked(.streak) {
+            WidgetProState()
+        } else {
+            streakContent
+        }
+    }
+
+    @ViewBuilder private var streakContent: some View {
         switch family {
         case .accessoryCircular:
             VStack(spacing: 0) {
@@ -114,6 +122,14 @@ struct WeeklyActivityView: View {
     private var week: [ReadingSnapshot.Day] { entry.snapshot.week(endingOn: entry.date) }
 
     var body: some View {
+        if entry.snapshot.isLocked(.weeklyActivity) {
+            WidgetProState()
+        } else {
+            activity
+        }
+    }
+
+    @ViewBuilder private var activity: some View {
         let week = week
         let pages = week.reduce(0) { $0 + $1.pages }
         let minutes = week.reduce(0) { $0 + $1.seconds } / 60

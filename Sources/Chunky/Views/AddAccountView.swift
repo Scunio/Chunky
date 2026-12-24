@@ -804,6 +804,15 @@ struct AddAccountView: View {
         // In modifica il kind è bloccato: usa quello dell'account esistente anche
         // se lo @State fosse rimasto su un altro valore.
         let effectiveKind = isEditing ? (editingAccount?.kind ?? kind) : kind
+        // Last check before creating, for both save paths: an account may have arrived since the
+        // form was opened, or the kind may have changed in it. Editing is never gated.
+        if !isEditing, !ServerLimitPolicy.canAdd(effectiveKind, in: context) {
+            validationError = AppLocalization.localizedString(
+                "Con Chunky gratuito puoi collegare un solo server. Per aggiungerne altri serve Chunky Pro, nelle Impostazioni.",
+                comment: "Free server limit reached"
+            )
+            return
+        }
         if effectiveKind == .smb {
             saveSMB(trimmedName: trimmedName)
             return

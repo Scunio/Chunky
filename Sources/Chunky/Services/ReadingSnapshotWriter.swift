@@ -44,8 +44,9 @@ enum ReadingSnapshotWriter {
     /// The whole snapshot: comics in progress, the next issues, the latest additions and the
     /// reading stats. With the app lock on it's empty; protected comics never appear.
     static func snapshot(for comics: [ComicEntity], stats: ReadingStatsData, now: Date = Date(),
-                         appLockEnabled: Bool, isProtected: (ComicEntity) -> Bool) -> ReadingSnapshot {
-        guard !appLockEnabled else { return ReadingSnapshot() }
+                         appLockEnabled: Bool, isPro: Bool = true,
+                         isProtected: (ComicEntity) -> Bool) -> ReadingSnapshot {
+        guard !appLockEnabled else { return ReadingSnapshot(isPro: isPro) }
         let visible = comics.filter { !isProtected($0) }
         let list = ReadingList.build(visible.enumerated().map { index, comic in
             ReadingList.Item(id: index, title: comic.title ?? "", series: comic.seriesName,
@@ -65,7 +66,8 @@ enum ReadingSnapshotWriter {
             upNext: upNext,
             recent: recent,
             days: days,
-            longestStreak: stats.longestStreak()
+            longestStreak: stats.longestStreak(),
+            isPro: isPro
         )
     }
 
@@ -74,7 +76,8 @@ enum ReadingSnapshotWriter {
         guard !CommandLine.arguments.contains("--uitesting"), let folder = ReadingSnapshot.folder else { return }
         let protection = ProtectedComics.shared
         let snapshot = snapshot(for: comics, stats: ReadingStats.shared.data,
-                                appLockEnabled: ParentalLock.shared.isEnabled) { protection.isProtected($0) }
+                                appLockEnabled: ParentalLock.shared.isEnabled,
+                                isPro: ProStore.shared.isPro) { protection.isProtected($0) }
         guard let encoded = try? JSONEncoder().encode(snapshot) else { return }
         let signature = encoded.base64EncodedString()
         guard defaults.string(forKey: signatureKey) != signature else { return }

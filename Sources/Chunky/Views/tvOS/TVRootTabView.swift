@@ -213,7 +213,7 @@ private struct TVSettingsView: View {
 /// Wraps a screen pushed from a tvOS tab root so Menu pops it explicitly instead of relying on
 /// the system's inferred pop-vs-exit-app decision (see tvOS-design-patterns.md, "Hidden nav bar
 /// at every level of a pushed stack breaks Menu's pop").
-private struct TVPopsOnMenu<Content: View>: View {
+struct TVPopsOnMenu<Content: View>: View {
     @Environment(\.dismiss) private var dismiss
     @ViewBuilder var content: Content
 
@@ -273,8 +273,8 @@ private struct TVReaderSettingsView: View {
 
                 Section(footer: Text("Il ritaglio bordi rimuove automaticamente i margini bianchi delle scansioni. L'upscaling migliora le pagine a bassa risoluzione.")) {
                     Toggle("Ritaglia bordi bianchi", isOn: $isAutoCropEnabled)
-                    Toggle("Tinta e contrasto automatici", isOn: $isAutoTintContrastEnabled)
-                    Toggle("Upscaling pagine a bassa risoluzione", isOn: $isUpscalingEnabled)
+                    ProGatedToggle(isOn: $isAutoTintContrastEnabled) { Text("Tinta e contrasto automatici") }
+                    ProGatedToggle(isOn: $isUpscalingEnabled) { Text("Upscaling pagine a bassa risoluzione") }
                 }
             }
         }

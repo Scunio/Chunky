@@ -32,6 +32,8 @@ struct LibraryView: View {
 
     @EnvironmentObject var viewModel: LibraryViewModel
     @ObservedObject var theme = AppTheme.shared
+    /// The header card depends on it.
+    @ObservedObject var pro = ProStore.shared
     /// Unica osservazione di `ICloudDownloadTracker` per tutta la libreria: se ogni cella
     /// osservasse il singleton, ogni update di `NSMetadataQuery` invaliderebbe tutte le
     /// celle (vedi `ComicCell.isPendingDownload`, calcolato qui e passato giù come Bool).

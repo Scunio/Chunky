@@ -170,8 +170,14 @@ private struct SpreadPairView: View {
 
     @ObservedObject private var theme = AppTheme.shared
     @AppStorage("autoCropEnabled") private var isAutoCropEnabled = false
-    @AppStorage("upscalingEnabled") private var isUpscalingEnabled = false
-    @AppStorage("autoTintContrastEnabled") private var isAutoTintContrastEnabled = false
+    @AppStorage("upscalingEnabled") private var storedUpscaling = false
+    @AppStorage("autoTintContrastEnabled") private var storedTintContrast = false
+    @ObservedObject private var pro = ProStore.shared
+    private var imageOptions: EffectiveImageOptions {
+        EffectiveImageOptions(isPro: pro.isPro, storedUpscaling: storedUpscaling, storedTintContrast: storedTintContrast)
+    }
+    private var isUpscalingEnabled: Bool { imageOptions.upscaling }
+    private var isAutoTintContrastEnabled: Bool { imageOptions.autoTintContrast }
     @State private var leadingImage: PlatformImage?
     @State private var trailingImage: PlatformImage?
     @State private var leadingFailed = false
@@ -343,8 +349,14 @@ private struct PageView: View {
     var transform: PageTransform = .none
     @ObservedObject private var theme = AppTheme.shared
     @AppStorage("autoCropEnabled") private var isAutoCropEnabled = false
-    @AppStorage("upscalingEnabled") private var isUpscalingEnabled = false
-    @AppStorage("autoTintContrastEnabled") private var isAutoTintContrastEnabled = false
+    @AppStorage("upscalingEnabled") private var storedUpscaling = false
+    @AppStorage("autoTintContrastEnabled") private var storedTintContrast = false
+    @ObservedObject private var pro = ProStore.shared
+    private var imageOptions: EffectiveImageOptions {
+        EffectiveImageOptions(isPro: pro.isPro, storedUpscaling: storedUpscaling, storedTintContrast: storedTintContrast)
+    }
+    private var isUpscalingEnabled: Bool { imageOptions.upscaling }
+    private var isAutoTintContrastEnabled: Bool { imageOptions.autoTintContrast }
     @AppStorage("singlePageZoomMode") private var singlePageZoomMode = PageZoomMode.fitPage
     @AppStorage("doublePageZoomMode") private var doublePageZoomMode = PageZoomMode.fitPage
     @State private var image: PlatformImage?

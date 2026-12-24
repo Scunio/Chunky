@@ -121,10 +121,14 @@ struct SpotlightLibrarySync: ViewModifier {
     let comics: [ComicEntity]
     let open: (ComicEntity) -> Void
     @ObservedObject private var request = SpotlightOpenRequest.shared
+    @ObservedObject private var pro = ProStore.shared
 
     func body(content: Content) -> some View {
         content
             .task(id: comics.count) { syncAll() }
+            // Bought, refunded or first checked: the widgets follow. `onChange` runs after the new
+            // value is in place, unlike a publisher of `status`.
+            .onChange(of: pro.isPro) { _, _ in syncAll() }
             // Renames, series changes, progress, protection and the app lock don't change the
             // count: re-check after any save or settings change, debounced (cheap when nothing
             // moved).

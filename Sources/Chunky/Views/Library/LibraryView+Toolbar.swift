@@ -154,7 +154,7 @@ extension LibraryView {
             onImportFiles: { importsFolder = false; isShowingFileImporter = true },
             onImportFolder: { importsFolder = true; isShowingFileImporter = true },
             onWebUpload: { librarySheet = .webUpload },
-            onAddServer: { librarySheet = .addServer($0) }
+            onAddServer: { librarySheet = ServerLimitPolicy.canAdd($0, in: context) ? .addServer($0) : .pro }
         )
     }
     #endif

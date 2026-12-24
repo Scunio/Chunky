@@ -39,10 +39,13 @@ struct AccountsView: View {
     private enum AccountSheet: Identifiable {
         case add(RemoteAccountKind)
         case edit(RemoteAccountEntity)
+        /// Past the free server limit.
+        case pro
         var id: String {
             switch self {
             case .add(let kind): return "add-\(kind.rawValue)"
             case .edit(let account): return account.objectID.uriRepresentation().absoluteString
+            case .pro: return "pro"
             }
         }
     }
@@ -56,6 +59,7 @@ struct AccountsView: View {
     /// (see `tvOSSplitView`) always shows "Aggiungi account" as its own category instead.
     @State private var isAddingAccount = false
     #if os(tvOS)
+    @ObservedObject private var pro = ProStore.shared
     /// "Modifica" from a row's context menu: pushed programmatically (`navigationDestination`)
     /// — a `NavigationLink` inside a `.contextMenu` doesn't reliably push on tvOS, the menu is
     /// dismissed before the link's own navigation runs.
@@ -102,6 +106,13 @@ struct AccountsView: View {
                     AddAccountView(initialKind: kind)
                 case .edit(let account):
                     AddAccountView(editing: account)
+                case .pro:
+                    #if !os(tvOS)
+                    NavigationStack { ProView().toolbarDoneButton { activeSheet = nil } }
+                        .sheetSized()
+                    #else
+                    ProDestination()
+                    #endif
                 }
             }
         // No system file picker on tvOS: the buttons that set `activeImporter` are hidden
@@ -198,7 +209,7 @@ struct AccountsView: View {
     private var macAddAccountMenu: some View {
         Menu {
             ForEach(RemoteAccountKind.addOrder) { kind in
-                Button { activeSheet = .add(kind) } label: {
+                Button { startAdding(kind) } label: {
                     Label(kind.label, systemImage: kind.systemImage)
                 }
             }
@@ -299,7 +310,7 @@ struct AccountsView: View {
             if isAddingAccount || accounts.isEmpty {
                 Section(header: Text("Aggiungi account")) {
                     ForEach(RemoteAccountKind.addOrder) { kind in
-                        Button(action: { activeSheet = .add(kind) }) {
+                        Button(action: { startAdding(kind) }) {
                             Label {
                                 VStack(alignment: .leading, spacing: 2) {
                                     Text(kind.label)
@@ -438,7 +449,10 @@ struct AccountsView: View {
 
                     Section {
                         ForEach(RemoteAccountKind.addOrder) { kind in
-                            NavigationLink(destination: AddAccountView(initialKind: kind)) {
+                            NavigationLink(destination: AddAccountGate(
+                                kind: kind,
+                                isAllowed: ServerLimitPolicy.canAdd(kind, existing: accounts.map(\.kind), isPro: pro.isPro)
+                            )) {
                                 rowLabel(kind.label, systemImage: kind.systemImage)
                             }
                             .tvOSRowBackground()
@@ -531,6 +545,10 @@ struct AccountsView: View {
             Image(systemName: account.kind.systemImage)
         }
         #endif
+    }
+
+    private func startAdding(_ kind: RemoteAccountKind) {
+        activeSheet = ServerLimitPolicy.canAdd(kind, in: context) ? .add(kind) : .pro
     }
 
     private var addAccountToggleButton: some View {

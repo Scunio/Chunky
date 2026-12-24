@@ -74,7 +74,7 @@ extension LibraryView {
                 // Only on the plain library: not while searching, selecting, or inside a
                 // filter/series/source view, where a comic from elsewhere would be out of place.
                 if effectiveSelection == .all, searchText.isEmpty, !isEditing,
-                   LibraryHeaderCard.isVisible(for: filtered, styleRaw: headerCardStyleRaw) {
+                   LibraryHeaderCard.isVisible(for: filtered, styleRaw: headerCardStyleRaw, isPro: pro.isPro) {
                     LibraryHeaderCard(
                         comics: filtered,
                         otherCount: LibrarySources.filter(Array(comics), selection: .reading, includeRemoteInAll: true).count - 1,

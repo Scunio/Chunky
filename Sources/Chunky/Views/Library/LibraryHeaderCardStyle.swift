@@ -42,6 +42,18 @@ enum LibraryHeaderCardStyle: String, CaseIterable, Identifiable {
         }
     }
 
+    /// The card actually shown: the streak is statistics, so without Pro the classic card takes
+    /// its place. The stored preference is kept.
+    static func effective(rawValue: String, isPro: Bool) -> Self {
+        let style = Self(rawValue: rawValue) ?? .classic
+        return style == .streak && !StatisticsGate.isShown(isPro: isPro, on: .iOS) ? .classic : style
+    }
+
+    /// The name in the pickers, marking the style that needs Pro.
+    func pickerTitle(isPro: Bool) -> Text {
+        self == Self.effective(rawValue: rawValue, isPro: isPro) ? Text(label) : Text(label) + Text(verbatim: " · Pro")
+    }
+
     /// Whether the card shows something with no comic in progress (the streak does).
     var worksWithoutComicInProgress: Bool { self == .streak }
 }

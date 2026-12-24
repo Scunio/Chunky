@@ -204,7 +204,7 @@ extension ReaderContentView {
     @ViewBuilder private var finishStats: some View {
         let minutes = max(ReadingStats.shared.data.totalSeconds - statsSecondsAtOpen, 0) / 60
         let streak = ReadingStats.shared.data.streak(today: Date())
-        if recordingPolicy.recordsStats && (minutes > 0 || streak > 1) {
+        if recordingPolicy.recordsStats && StatisticsGate.isShown(isPro: pro.isPro) && (minutes > 0 || streak > 1) {
             HStack(spacing: 24) {
                 if minutes > 0 {
                     finishFigure(systemImage: "clock", value: minutes < 60 ? "\(minutes) min" : "\(minutes / 60) h \(minutes % 60) min",

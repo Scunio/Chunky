@@ -103,7 +103,7 @@ struct MacSettingsView: View {
         case .reading: ReadingSettingsTab()
         case .navigation: NavigationSettingsTab()
         case .appearance: ColorThemeView()
-        case .imageQuality: ImageQualitySettingsTab()
+        case .imageQuality: ImageQualitySettingsTab(openPro: { selection = .pro })
         case .parentalLock: ParentalLockSettingsTab()
         case .library: LibrarySettingsTab()
         case .diagnostics: DiagnosticsSettingsTab()
@@ -212,6 +212,7 @@ private struct NavigationSettingsTab: View {
 }
 
 private struct ImageQualitySettingsTab: View {
+    let openPro: () -> Void
     @AppStorage("autoCropEnabled") private var isAutoCropEnabled = false
     @AppStorage("upscalingEnabled") private var isUpscalingEnabled = false
     @AppStorage("autoTintContrastEnabled") private var isAutoTintContrastEnabled = false
@@ -224,10 +225,10 @@ private struct ImageQualitySettingsTab: View {
                 Toggle(isOn: $isAutoCropEnabled) {
                     infoLabel("Ritaglia bordi bianchi", subtitle: "Toglie i margini bianchi per pagine più grandi.", info: nil)
                 }
-                Toggle(isOn: $isAutoTintContrastEnabled) {
+                ProGatedToggle(isOn: $isAutoTintContrastEnabled, openPro: openPro) {
                     infoLabel("Tinta e contrasto automatici", subtitle: "Ravviva le pagine ingiallite e l'inchiostro sbiadito.", info: nil)
                 }
-                Toggle(isOn: $isUpscalingEnabled) {
+                ProGatedToggle(isOn: $isUpscalingEnabled, openPro: openPro) {
                     infoLabel("Upscaling pagine a bassa risoluzione", subtitle: "Pagine piccole più nitide, con un filtro di qualità.", info: nil)
                 }
             }
@@ -336,7 +337,7 @@ private struct InfoSettingsTab: View {
         .sheet(isPresented: $isShowingOnboarding) { OnboardingView() }
         .sheet(isPresented: $isShowingStats) {
             NavigationStack {
-                ReadingStatsView()
+                ReadingStatsGate()
                     .toolbarDoneButton { isShowingStats = false }
             }
             .frame(minWidth: 460, minHeight: 560)
