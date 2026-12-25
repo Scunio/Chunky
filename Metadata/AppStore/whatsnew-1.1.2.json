@@ -1,0 +1,29 @@
+{
+  "ios": {
+    "it": "• Chunky Pro: nuova schermata di acquisto in stile fumetto.\n• PDF protetti da password: ora Chunky la chiede e la ricorda.\n• Corretto: le pagine PDF ritagliate o ruotate si vedono come previsto.",
+    "en-US": "• Chunky Pro: a new comic-style purchase screen.\n• Password-protected PDFs: Chunky now asks for the password and remembers it.\n• Fixed: cropped or rotated PDF pages are now shown as intended.",
+    "es-ES": "• Chunky Pro: nueva pantalla de compra con estilo de cómic.\n• PDF protegidos con contraseña: ahora Chunky la pide y la recuerda.\n• Corregido: las páginas PDF recortadas o giradas se ven como deben.",
+    "de-DE": "• Chunky Pro: neuer Kaufbildschirm im Comic-Stil.\n• Passwortgeschützte PDFs: Chunky fragt jetzt nach dem Passwort und merkt es sich.\n• Behoben: Zugeschnittene oder gedrehte PDF-Seiten werden jetzt richtig angezeigt.",
+    "fr-FR": "• Chunky Pro : nouvel écran d’achat façon BD.\n• PDF protégés par mot de passe : Chunky le demande désormais et le mémorise.\n• Corrigé : les pages PDF recadrées ou pivotées s’affichent correctement.",
+    "nl-NL": "• Chunky Pro: een nieuw aankoopscherm in stripstijl.\n• Met een wachtwoord beveiligde pdf’s: Chunky vraagt er nu om en onthoudt het.\n• Opgelost: bijgesneden of gedraaide pdf-pagina’s worden nu goed weergegeven.",
+    "pt-PT": "• Chunky Pro: novo ecrã de compra ao estilo de banda desenhada.\n• PDF protegidos por palavra-passe: o Chunky agora pede-a e memoriza-a.\n• Corrigido: as páginas PDF recortadas ou rodadas são mostradas corretamente."
+  },
+  "macos": {
+    "it": "• PDF protetti da password: ora Chunky la chiede e la ricorda.\n• Corretto: le pagine PDF ritagliate o ruotate si vedono come previsto.",
+    "en-US": "• Password-protected PDFs: Chunky now asks for the password and remembers it.\n• Fixed: cropped or rotated PDF pages are now shown as intended.",
+    "es-ES": "• PDF protegidos con contraseña: ahora Chunky la pide y la recuerda.\n• Corregido: las páginas PDF recortadas o giradas se ven como deben.",
+    "de-DE": "• Passwortgeschützte PDFs: Chunky fragt jetzt nach dem Passwort und merkt es sich.\n• Behoben: Zugeschnittene oder gedrehte PDF-Seiten werden jetzt richtig angezeigt.",
+    "fr-FR": "• PDF protégés par mot de passe : Chunky le demande désormais et le mémorise.\n• Corrigé : les pages PDF recadrées ou pivotées s’affichent correctement.",
+    "nl-NL": "• Met een wachtwoord beveiligde pdf’s: Chunky vraagt er nu om en onthoudt het.\n• Opgelost: bijgesneden of gedraaide pdf-pagina’s worden nu goed weergegeven.",
+    "pt-PT": "• PDF protegidos por palavra-passe: o Chunky agora pede-a e memoriza-a.\n• Corrigido: as páginas PDF recortadas ou rodadas são mostradas corretamente."
+  },
+  "tvos": {
+    "it": "• Novità: su Apple TV ora si leggono i PDF.\n• PDF protetti da password: ora Chunky la chiede e la ricorda.",
+    "en-US": "• New: you can now read PDFs on Apple TV.\n• Password-protected PDFs: Chunky now asks for the password and remembers it.",
+    "es-ES": "• Novedad: ahora puedes leer PDF en Apple TV.\n• PDF protegidos con contraseña: ahora Chunky la pide y la recuerda.",
+    "de-DE": "• Neu: Auf Apple TV kannst du jetzt PDFs lesen.\n• Passwortgeschützte PDFs: Chunky fragt jetzt nach dem Passwort und merkt es sich.",
+    "fr-FR": "• Nouveau : vous pouvez désormais lire les PDF sur Apple TV.\n• PDF protégés par mot de passe : Chunky le demande désormais et le mémorise.",
+    "nl-NL": "• Nieuw: je kunt nu pdf’s lezen op Apple TV.\n• Met een wachtwoord beveiligde pdf’s: Chunky vraagt er nu om en onthoudt het.",
+    "pt-PT": "• Novidade: já podes ler PDF na Apple TV.\n• PDF protegidos por palavra-passe: o Chunky agora pede-a e memoriza-a."
+  }
+}
