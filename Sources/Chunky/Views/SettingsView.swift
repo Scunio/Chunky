@@ -435,6 +435,7 @@ struct SettingsView: View {
         Section {
             NavigationLink("Colori e sfondo pagina", destination: ColorThemeView())
             #if os(iOS)
+            NavigationLink("Icona dell'app", destination: AppIconView())
             Toggle(isOn: $isCoverTintEnabled) {
                 infoLabel("Colori dalla copertina", subtitle: "I controlli del lettore prendono il colore della copertina.", info: nil)
             }

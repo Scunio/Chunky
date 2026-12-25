@@ -236,6 +236,8 @@ targets:
       - target: ChunkyWidgets_iOS
     settings:
       base:
+        # Icone alternative (Impostazioni > Aspetto > Icona dell'app), vedi `AppIconChoice`.
+        ASSETCATALOG_COMPILER_ALTERNATE_APPICON_NAMES: "AppIcon-Night AppIcon-Manga AppIcon-Retro AppIcon-Neon AppIcon-Gold AppIcon-Burst"
         TARGETED_DEVICE_FAMILY: "1,2"
         MARKETING_VERSION: "1.1.0"
 
