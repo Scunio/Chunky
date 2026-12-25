@@ -67,7 +67,17 @@ struct ComicCoverView: View {
             // ticked off a list: no need to read the badge to understand the status.
             // Solo opacità, niente `.saturation`: desaturare costa un passaggio offscreen
             // per cella a ogni frame su macOS, l'opacità da sola comunica già "finito".
+            #if os(iOS)
+            // A veil of the background color, not opacity: the context menu lifts this same
+            // cover, and a see-through one showed the covers underneath through itself.
+            .overlay {
+                RoundedRectangle(cornerRadius: 8)
+                    .fill(.background)
+                    .opacity(comic.isFinished ? 0.45 : 0)
+            }
+            #else
             .opacity(comic.isFinished ? 0.55 : 1)
+            #endif
             // The badges spring in and out (star, checkmark) and the reading bar grows to its
             // new value, instead of the cover changing between one frame and the next.
             .overlay(progressBar.animation(Self.badgeAnimation, value: comic.readingProgress), alignment: .bottom)
