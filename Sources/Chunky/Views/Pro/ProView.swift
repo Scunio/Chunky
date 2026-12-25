@@ -41,6 +41,9 @@ struct ProView: View {
     private var screen: some View {
         #if os(tvOS)
         TVPanel(title: "Chunky Pro") { EmptyView() } content: { form }
+        #elseif os(iOS)
+        ProPaywallView(state: state, isWorking: isWorking, buy: buy, restore: restore,
+                       retry: { Task { await store.loadOffer() } })
         #else
         form.navigationTitle("Chunky Pro")
         #endif
@@ -185,7 +188,7 @@ struct ProView: View {
     }
 }
 
-private struct ProFeatureRow: View {
+struct ProFeatureRow: View {
     let feature: ProFeature
 
     /// Only the drives this build can sign in to.
@@ -194,7 +197,7 @@ private struct ProFeatureRow: View {
         return providers.count == 1 ? LocalizedStringKey(providers[0].name) : "Dropbox e OneDrive"
     }
 
-    private var content: (title: LocalizedStringKey, subtitle: LocalizedStringKey, image: String) {
+    var content: (title: LocalizedStringKey, subtitle: LocalizedStringKey, image: String) {
         switch feature {
         case .unlimitedServers: ("Server illimitati", "Collega tutti i server che vuoi.", "server.rack")
         case .imageQuality: ("Qualità immagine", "Upscaling, tinta e contrasto automatici.", "wand.and.stars")
