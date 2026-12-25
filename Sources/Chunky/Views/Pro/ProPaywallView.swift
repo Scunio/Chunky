@@ -17,7 +17,7 @@ struct ProPaywallView: View {
     var body: some View {
         ScrollView {
             VStack(spacing: 14) {
-                iconFan
+                ProIconFan()
                 header
                 benefits
             }
@@ -36,34 +36,6 @@ struct ProPaywallView: View {
     }
 
     // MARK: - Top
-
-    /// The app's own icon in front, the Pro ones fanned out behind it.
-    private var iconFan: some View {
-        let sides: [(AppIconChoice, AppIconChoice)] = [(.night, .manga), (.retro, .neon), (.gold, .burst)]
-        return ZStack {
-            ForEach(Array(sides.enumerated().reversed()), id: \.offset) { step, pair in
-                let distance = CGFloat(step + 1)
-                ForEach([(pair.0, -1.0), (pair.1, 1.0)], id: \.0) { choice, side in
-                    icon(choice, size: 92 - distance * 12)
-                        .rotationEffect(.degrees(side * distance * 7))
-                        .offset(x: side * (18 + distance * 40), y: distance * distance * 4)
-                }
-            }
-            icon(.classic, size: 96)
-        }
-        .frame(height: 124)
-        .accessibilityHidden(true)
-    }
-
-    private func icon(_ choice: AppIconChoice, size: CGFloat) -> some View {
-        let shape = RoundedRectangle(cornerRadius: size * 0.22, style: .continuous)
-        return Image(choice.previewName)
-            .resizable()
-            .frame(width: size, height: size)
-            .clipShape(shape)
-            .overlay(shape.stroke(.black, lineWidth: 2.5))
-            .shadow(color: .black.opacity(0.5), radius: 8, y: 5)
-    }
 
     private var header: some View {
         VStack(spacing: 8) {
@@ -233,6 +205,53 @@ struct ProPaywallView: View {
         case .failed: Text("Qualcosa non ha funzionato. Riprova.")
         case .nothingToRestore: Text("Nessun acquisto da ripristinare.")
         }
+    }
+}
+
+/// The app's own icon in front, the Pro ones fanned out behind it: the fan opens when the screen
+/// appears, then the icons keep floating, one after the other. Still with Reduce Motion.
+private struct ProIconFan: View {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var isOpen = false
+
+    private let sides: [(AppIconChoice, AppIconChoice)] = [(.night, .manga), (.retro, .neon), (.gold, .burst)]
+
+    var body: some View {
+        TimelineView(.animation(paused: reduceMotion)) { timeline in
+            let time = reduceMotion ? 0 : timeline.date.timeIntervalSinceReferenceDate
+            ZStack {
+                ForEach(Array(sides.enumerated().reversed()), id: \.offset) { step, pair in
+                    let distance = CGFloat(step + 1)
+                    ForEach([(pair.0, -1.0), (pair.1, 1.0)], id: \.0) { choice, side in
+                        // Its place from the left decides when the wave reaches it.
+                        let wave = sin(time * 2 - side * Double(distance) * 0.8)
+                        let open: CGFloat = isOpen || reduceMotion ? 1 : 0
+                        icon(choice, size: 92 - distance * 12)
+                            .rotationEffect(.degrees((side * distance * 7 + wave * 3) * open))
+                            .offset(x: side * (18 + distance * 40) * open,
+                                    y: distance * distance * 4 * open + wave * 5)
+                    }
+                }
+                icon(.classic, size: 96)
+                    .scaleEffect(1 + 0.025 * sin(time * 2))
+                    .offset(y: sin(time * 2) * 4)
+            }
+        }
+        .frame(height: 132)
+        .onAppear {
+            withAnimation(.spring(response: 0.7, dampingFraction: 0.6).delay(0.25)) { isOpen = true }
+        }
+        .accessibilityHidden(true)
+    }
+
+    private func icon(_ choice: AppIconChoice, size: CGFloat) -> some View {
+        let shape = RoundedRectangle(cornerRadius: size * 0.22, style: .continuous)
+        return Image(choice.previewName)
+            .resizable()
+            .frame(width: size, height: size)
+            .clipShape(shape)
+            .overlay(shape.stroke(.black, lineWidth: 2.5))
+            .shadow(color: .black.opacity(0.5), radius: 8, y: 5)
     }
 }
 #endif
