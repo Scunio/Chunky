@@ -332,6 +332,7 @@ struct ReaderContentView: View {
     @State private var lastProgressSave = Date.distantPast
     private static let progressSaveInterval: TimeInterval = 5
     @State var loadError: String?
+    @State private var needsPDFPassword = false
     /// Progress (0...1) of the iCloud download of the comic being opened, nil if no download
     /// is in progress: the comic can always be opened, it's the opening itself that downloads it.
     @State private var downloadProgress: Double?
@@ -650,13 +651,22 @@ struct ReaderContentView: View {
                 #endif
             } else if let loadError = loadError {
                 VStack(spacing: 12) {
-                    Image(systemName: "exclamationmark.triangle")
-                        .font(.largeTitle)
-                        .foregroundColor(.yellow)
-                    Text(loadError)
-                        .foregroundColor(chromeForeground)
-                        .multilineTextAlignment(.center)
-                        .padding(.horizontal, 32)
+                    if needsPDFPassword {
+                        PDFPasswordPrompt(url: comic.fileURL, textColor: chromeForeground) {
+                            needsPDFPassword = false
+                            comic.fillMissingCover()
+                            self.loadError = nil
+                            loadComic()
+                        }
+                    } else {
+                        Image(systemName: "exclamationmark.triangle")
+                            .font(.largeTitle)
+                            .foregroundColor(.yellow)
+                        Text(loadError)
+                            .foregroundColor(chromeForeground)
+                            .multilineTextAlignment(.center)
+                            .padding(.horizontal, 32)
+                    }
                     #if os(tvOS)
                     // tvOSPager isn't mounted in this state, so its .onExitCommand never attaches.
                     Button("Libreria") { exitReader() }
@@ -1498,6 +1508,7 @@ struct ReaderContentView: View {
             } catch {
                 DispatchQueue.main.async {
                     isLoadingComic = false
+                    if case ComicReadError.passwordRequired = error { needsPDFPassword = true }
                     loadError = AppLocalization.userFacingError(error)
                 }
             }

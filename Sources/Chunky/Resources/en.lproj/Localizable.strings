@@ -934,3 +934,6 @@
 "Esploso" = "Burst";
 "Manga" = "Manga";
 "Più Chunky, per sempre" = "More Chunky, forever";
+"Questo PDF è protetto da password." = "This PDF is password protected.";
+"Password errata." = "Wrong password.";
+"Impossibile salvare la password." = "The password couldn't be saved.";

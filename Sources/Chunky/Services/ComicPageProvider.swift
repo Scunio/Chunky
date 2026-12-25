@@ -11,6 +11,7 @@ enum ComicReadError: LocalizedError {
     case protectedByDRM
     case textBookNeedsPro
     case textBookNotOnTV
+    case passwordRequired
 
     var errorDescription: String? {
         switch self {
@@ -32,6 +33,8 @@ enum ComicReadError: LocalizedError {
             return AppLocalization.localizedString("Per leggere i libri di testo serve Chunky Pro.", comment: "Comic reading error")
         case .textBookNotOnTV:
             return AppLocalization.localizedString("I libri di testo non si possono leggere su Apple TV.", comment: "Comic reading error")
+        case .passwordRequired:
+            return AppLocalization.localizedString("Questo PDF è protetto da password.", comment: "Comic reading error")
         }
     }
 }

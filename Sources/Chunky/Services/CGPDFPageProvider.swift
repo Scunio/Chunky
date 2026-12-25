@@ -13,12 +13,15 @@ final class CGPDFPageProvider: ComicPageProvider {
 
     var pageCount: Int { document.numberOfPages }
 
-    init(fileURL: URL) throws {
-        guard Self.looksComplete(fileURL), let document = CGPDFDocument(fileURL as CFURL) else { throw ComicReadError.corruptArchive }
+    init(fileURL: URL, password: String? = nil) throws {
+        guard Self.looksComplete(fileURL),
+              let opened = PDFCrashGuard.run(fileURL, { CGPDFDocument(fileURL as CFURL) }),
+              let document = opened
+        else { throw ComicReadError.corruptArchive }
         // Many "protected" PDFs only restrict printing and open with an empty password.
-        // There is nowhere to type any other.
         if document.isEncrypted, !document.isUnlocked, !document.unlockWithPassword("") {
-            throw ComicReadError.corruptArchive
+            guard let password = password ?? PDFPasswords.password(for: fileURL), document.unlockWithPassword(password)
+            else { throw ComicReadError.passwordRequired }
         }
         guard document.numberOfPages > 0 else { throw ComicReadError.corruptArchive }
         self.document = document
@@ -39,7 +42,9 @@ final class CGPDFPageProvider: ComicPageProvider {
         guard let marker = tail.range(of: "startxref", options: .backwards),
               let offset = UInt64(tail[marker.upperBound...].drop(while: \.isWhitespace).prefix(while: \.isNumber)),
               offset > 0, offset < size else { return false }
-        // A table starts with "xref", a compressed one is an object: "12 0 obj".
+        // A table starts with "xref" and has a "trailer" before the end; a compressed one is an
+        // object: "12 0 obj".
+        if text(at: offset, count: 32).drop(while: \.isWhitespace).hasPrefix("xref"), !tail.contains("trailer") { return false }
         return text(at: offset, count: 32).range(of: #"^\s*(xref|\d+\s+\d+\s+obj)"#, options: .regularExpression) != nil
     }
 

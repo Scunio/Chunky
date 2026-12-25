@@ -66,6 +66,31 @@ struct CGPDFPageProviderTests {
         #expect(throws: ComicReadError.self) { try CGPDFPageProvider(fileURL: half) }
     }
 
+    @Test("The right password opens a protected file")
+    func password() throws {
+        let locked = try makePDF(size: CGSize(width: 20, height: 30), password: "segreta")
+        #expect(try CGPDFPageProvider(fileURL: locked, password: "segreta").pageCount == 1)
+        #expect(throws: ComicReadError.passwordRequired) { try CGPDFPageProvider(fileURL: locked, password: "altra") }
+        #if !os(tvOS)
+        #expect(try PDFPageProvider(fileURL: locked, password: "segreta").pageCount == 1)
+        #expect(throws: ComicReadError.passwordRequired) { try PDFPageProvider(fileURL: locked) }
+        #endif
+    }
+
+    @Test("A file that never came back from opening is not opened again")
+    func crashGuard() throws {
+        let url = try makePDF(size: CGSize(width: 20, height: 30))
+        let defaults = try #require(UserDefaults(suiteName: UUID().uuidString))
+        #expect(PDFCrashGuard.run(url, defaults: defaults) { 1 } == 1)
+        #expect(PDFCrashGuard.run(url, defaults: defaults) { 2 } == 2)
+        // What a crash leaves behind: the attempt counted before opening.
+        let entry = try #require(PDFCrashGuard.entry(for: url))
+        defaults.set([entry: 1], forKey: PDFCrashGuard.defaultsKey)
+        #expect(PDFCrashGuard.run(url, defaults: defaults) { 3 } == 3)
+        defaults.set([entry: 2], forKey: PDFCrashGuard.defaultsKey)
+        #expect(PDFCrashGuard.run(url, defaults: defaults) { 4 } == nil)
+    }
+
     /// Red (the red channel) of the pixel at a fraction of the image, from its top left corner.
     private func red(of image: PlatformImage, x: CGFloat, y: CGFloat) throws -> UInt8 {
         #if os(macOS)

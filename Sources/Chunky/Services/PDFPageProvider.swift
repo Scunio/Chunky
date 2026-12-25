@@ -11,9 +11,13 @@ final class PDFPageProvider: ComicPageProvider {
 
     var pageCount: Int { document.pageCount }
 
-    init(fileURL: URL) throws {
+    init(fileURL: URL, password: String? = nil) throws {
         guard let document = PDFDocument(url: fileURL) else {
             throw ComicReadError.corruptArchive
+        }
+        if document.isLocked {
+            guard let password = password ?? PDFPasswords.password(for: fileURL), document.unlock(withPassword: password)
+            else { throw ComicReadError.passwordRequired }
         }
         self.document = document
     }
