@@ -30,9 +30,7 @@ enum UITestSeed {
     static let remoteLaunchArgument = "--uitesting-seed-remote"
     static let remoteAccountName = "NAS di prova"
 
-    /// PDFKit doesn't exist on tvOS devices (see `ComicPageProviderFactory`): a `.pdf` fixture
-    /// there would sit on disk forever unread, never registered into the library. `.cbz` (a
-    /// zip of PNGs) is the one format every platform can actually open.
+    /// `.cbz` (a zip of PNGs) on Apple TV, where the UI tests were written against it.
     private static var fixtureExtension: String {
         #if os(tvOS)
         "cbz"

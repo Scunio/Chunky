@@ -88,7 +88,7 @@ enum ComicPageProviderFactory {
         case .pdf:
             #if os(tvOS)
             // PDFKit doesn't exist on tvOS devices (only appears to resolve on the Simulator SDK).
-            throw ComicReadError.unsupportedFormat
+            return try CGPDFPageProvider(fileURL: url)
             #else
             return try PDFPageProvider(fileURL: url)
             #endif
