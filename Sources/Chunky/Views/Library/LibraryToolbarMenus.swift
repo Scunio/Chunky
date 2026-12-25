@@ -28,7 +28,12 @@ enum LibrarySheet: Identifiable {
 }
 
 /// "+": files, a browser on the same Wi-Fi, a folder of images, or a server to connect.
-struct LibraryAddMenu: View {
+///
+/// `Equatable`, and always equal: its entries never change, and each time the library
+/// redraws it (an iCloud download, a cover arriving) the open menu jumps back to the top.
+struct LibraryAddMenu: View, Equatable {
+    static func == (lhs: LibraryAddMenu, rhs: LibraryAddMenu) -> Bool { true }
+
     let onImportFiles: () -> Void
     let onImportFolder: () -> Void
     let onWebUpload: () -> Void

@@ -156,6 +156,7 @@ extension LibraryView {
             onWebUpload: { librarySheet = .webUpload },
             onAddServer: { librarySheet = ServerLimitPolicy.canAdd($0, in: context) ? .addServer($0) : .pro }
         )
+        .equatable()
     }
     #endif
 
