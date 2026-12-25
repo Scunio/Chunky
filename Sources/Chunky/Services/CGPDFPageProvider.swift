@@ -68,7 +68,8 @@ final class CGPDFPageProvider: ComicPageProvider {
 
     /// The page as it's meant to be seen: a quarter turn swaps its sides.
     private func displaySize(of page: CGPDFPage) -> CGSize {
-        let box = page.getBoxRect(.mediaBox)
+        // The crop box is the part meant to be seen; it's the media box when there is none.
+        let box = page.getBoxRect(.cropBox).intersection(page.getBoxRect(.mediaBox))
         return page.rotationAngle % 180 == 0 ? box.size : CGSize(width: box.height, height: box.width)
     }
 
@@ -88,7 +89,7 @@ final class CGPDFPageProvider: ComicPageProvider {
         context.fill(CGRect(x: 0, y: 0, width: width, height: height))
         // Scaled here: `getDrawingTransform` handles rotation and origin but never enlarges.
         context.scaleBy(x: scale, y: scale)
-        context.concatenate(page.getDrawingTransform(.mediaBox, rect: CGRect(origin: .zero, size: size),
+        context.concatenate(page.getDrawingTransform(.cropBox, rect: CGRect(origin: .zero, size: size),
                                                      rotate: 0, preserveAspectRatio: true))
         context.drawPDFPage(page)
         guard let image = context.makeImage() else { throw ComicReadError.corruptArchive }

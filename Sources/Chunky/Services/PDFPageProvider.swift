@@ -27,7 +27,8 @@ final class PDFPageProvider: ComicPageProvider {
     /// result. On PDFs made only of scans `page.string` is empty and we fall back to OCR.
     func textLines(atPage index: Int) throws -> [RecognizedTextLine]? {
         guard let page = document.page(at: index) else { throw ComicReadError.pageOutOfRange }
-        let bounds = page.bounds(for: .mediaBox)
+        guard page.rotation % 360 == 0 else { return nil }
+        let bounds = page.bounds(for: .cropBox)
         guard bounds.width > 0, bounds.height > 0,
               let selection = page.selection(for: bounds) else { return nil }
 
@@ -53,7 +54,13 @@ final class PDFPageProvider: ComicPageProvider {
 
     /// The page box `render` draws into.
     func pagePixelSize(atPage index: Int) throws -> CGSize? {
-        document.page(at: index)?.bounds(for: .mediaBox).size
+        document.page(at: index).map(Self.displaySize(of:))
+    }
+
+    /// The crop box as it's meant to be seen: `bounds` ignores the rotation `draw` applies.
+    private static func displaySize(of page: PDFPage) -> CGSize {
+        let size = page.bounds(for: .cropBox).size
+        return page.rotation % 180 == 0 ? size : CGSize(width: size.height, height: size.width)
     }
 
     func image(atPage index: Int) throws -> PlatformImage {
@@ -62,17 +69,17 @@ final class PDFPageProvider: ComicPageProvider {
 
     /// A scanned page rendered at reading size is a ~90 MB bitmap: far too much to make a cover.
     func coverImage(atPage index: Int, maxDimension: CGFloat) throws -> PlatformImage {
-        try render(atPage: index) { bounds in min(2.0, maxDimension / max(bounds.width, bounds.height, 1)) }
+        try render(atPage: index) { size in min(2.0, maxDimension / max(size.width, size.height, 1)) }
     }
 
-    private func render(atPage index: Int, scale scaleFor: (CGRect) -> CGFloat) throws -> PlatformImage {
+    private func render(atPage index: Int, scale scaleFor: (CGSize) -> CGFloat) throws -> PlatformImage {
         guard let page = document.page(at: index) else {
             throw ComicReadError.pageOutOfRange
         }
-        let bounds = page.bounds(for: .mediaBox)
-        let scale = scaleFor(bounds)
-        let width = Int((bounds.width * scale).rounded())
-        let height = Int((bounds.height * scale).rounded())
+        let size = Self.displaySize(of: page)
+        let scale = scaleFor(size)
+        let width = Int((size.width * scale).rounded())
+        let height = Int((size.height * scale).rounded())
         guard width > 0, height > 0 else { throw ComicReadError.corruptArchive }
 
         // A shared bitmap CGContext in place of UIGraphicsImageRenderer (iOS) and
@@ -99,7 +106,7 @@ final class PDFPageProvider: ComicPageProvider {
         context.setFillColor(gray: 1, alpha: 1)
         context.fill(CGRect(x: 0, y: 0, width: width, height: height))
         context.scaleBy(x: scale, y: scale)
-        page.draw(with: .mediaBox, to: context)
+        page.draw(with: .cropBox, to: context)
 
         guard let cgImage = context.makeImage() else {
             throw ComicReadError.corruptArchive

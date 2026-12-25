@@ -122,13 +122,29 @@ struct CGPDFPageProviderTests {
         #expect(try red(of: shifted, x: 0.75, y: 0.5) > 215)
     }
 
+    @Test("Only the crop box is shown, turned as the page asks")
+    func cropAndRotation() throws {
+        // A 200x300 page cropped to its black left half.
+        let url = try handmadePDF(box: "0 0 200 300", rotate: 90, fill: "0 0 100 300", crop: "0 0 100 300")
+        var providers: [ComicPageProvider] = [try CGPDFPageProvider(fileURL: url)]
+        #if !os(tvOS)
+        providers.append(try PDFPageProvider(fileURL: url))
+        #endif
+        for provider in providers {
+            #expect(try provider.pagePixelSize(atPage: 0) == CGSize(width: 300, height: 100))
+            let image = try provider.image(atPage: 0)
+            #expect(try red(of: image, x: 0.1, y: 0.1) < 40)
+            #expect(try red(of: image, x: 0.9, y: 0.9) < 40)
+        }
+    }
+
     /// `CGContext` can't write rotated pages: a one page PDF written by hand.
-    private func handmadePDF(box: String, rotate: Int, fill: String) throws -> URL {
+    private func handmadePDF(box: String, rotate: Int, fill: String, crop: String? = nil) throws -> URL {
         let stream = "0 g \(fill) re f"
         let objects = [
             "<< /Type /Catalog /Pages 2 0 R >>",
             "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
-            "<< /Type /Page /Parent 2 0 R /MediaBox [\(box)] /Rotate \(rotate) /Contents 4 0 R >>",
+            "<< /Type /Page /Parent 2 0 R /MediaBox [\(box)] /CropBox [\(crop ?? box)] /Rotate \(rotate) /Contents 4 0 R >>",
             "<< /Length \(stream.utf8.count) >>\nstream\n\(stream)\nendstream"
         ]
         var pdf = "%PDF-1.4\n"
