@@ -234,6 +234,13 @@ struct TextReaderView: View {
     /// A swipe or a tap on a side turns the page, a tap in the middle hides the controls.
     private func handleTouch(_ drag: DragGesture.Value, width: CGFloat) {
         let distance = drag.translation.width
+        // The system's drag down that closes a comic never starts over this gesture: close here.
+        if abs(drag.translation.height) > max(40, abs(distance)) {
+            #if os(iOS)
+            if drag.translation.height > 120 { exit() }
+            #endif
+            return
+        }
         if abs(distance) > 40 {
             if distance < 0 { forward() } else { controller.previous() }
         } else if drag.location.x < width * 0.3 {
