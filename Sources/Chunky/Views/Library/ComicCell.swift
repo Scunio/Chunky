@@ -19,7 +19,9 @@ private extension View {
 struct ComicCell: View {
     /// Restarting a comic rewrites its saved page: not offered in incognito.
     @ObservedObject private var incognito = IncognitoReading.shared
-    let comic: ComicEntity
+    /// Observed so the context menu follows the comic: "Segna come letto" stayed there
+    /// after it had been marked read.
+    @ObservedObject var comic: ComicEntity
     #if os(iOS)
     @Environment(\.readerZoomNamespace) private var zoomNamespace
     #endif

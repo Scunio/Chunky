@@ -119,12 +119,28 @@ extension LibraryView {
     }
 
     func confirmDeleteComic() {
-        if let comicToDelete {
-            selectedIDs.remove(comicToDelete.objectID)
-            viewModel.delete(comicToDelete, from: context)
+        if let comic = comicToDelete {
+            selectedIDs.remove(comic.objectID)
+            vanishThenDelete([comic])
             deleteFeedbackTick += 1
         }
         cancelDeleteComic()
+    }
+
+    /// The covers leave first, while their comics still exist: a deleted comic has no cover
+    /// or title left, and its cell turned into an empty "Senza titolo" box as it faded. Then
+    /// the comics go and the grid closes up.
+    private func vanishThenDelete(_ comics: [ComicEntity]) {
+        withAnimation(.easeIn(duration: 0.2)) {
+            vanishingIDs.formUnion(comics.map(\.objectID))
+        } completion: {
+            // One animation for the whole batch: the grid closes up once, not once per comic.
+            withAnimation(SafeComicResults.changeAnimation) {
+                for comic in comics where !comic.isDeleted && comic.managedObjectContext != nil {
+                    viewModel.delete(comic, from: context)
+                }
+            }
+        }
     }
 
     func cancelDeleteComic() {
@@ -137,15 +153,12 @@ extension LibraryView {
     }
 
     func performDeleteSelected() {
-        // One animation for the whole batch: the covers leave together and the grid closes
-        // up once, not once per comic.
+        let comics = filteredComics.filter { selectedIDs.contains($0.objectID) }
         withAnimation(SafeComicResults.changeAnimation) {
-            for comic in filteredComics where selectedIDs.contains(comic.objectID) {
-                viewModel.delete(comic, from: context)
-            }
             selectedIDs.removeAll()
             isEditing = false
         }
+        vanishThenDelete(comics)
         deleteFeedbackTick += 1
     }
 }

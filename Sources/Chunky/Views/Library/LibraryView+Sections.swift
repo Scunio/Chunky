@@ -186,6 +186,8 @@ extension LibraryView {
                 #endif
             }
         )
+        .scaleEffect(vanishingIDs.contains(comic.objectID) ? 0.8 : 1)
+        .opacity(vanishingIDs.contains(comic.objectID) ? 0 : 1)
         .transition(Self.cellTransition)
     }
 

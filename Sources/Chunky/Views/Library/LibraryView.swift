@@ -102,6 +102,8 @@ struct LibraryView: View {
     @State var isEditing = false
     @State var selectedIDs: Set<NSManagedObjectID> = []
     @State var comicToDelete: ComicEntity?
+    /// Covers on their way out: already faded, their comics about to be deleted.
+    @State var vanishingIDs: Set<NSManagedObjectID> = []
     /// iOS: the confirmation for `comicToDelete` hangs off its own cover (see `ComicCell`), not
     /// off the whole library. Since iOS 26 a confirmation dialog is a popover pointing at the
     /// view it's attached to: attached here it popped up at the top of the screen, over the
