@@ -16,6 +16,16 @@ private extension View {
 }
 #endif
 
+#if os(iOS)
+/// The 2:3 cover at the top of a grid cell, without the title under it.
+private struct CoverOnlyShape: Shape {
+    func path(in rect: CGRect) -> Path {
+        let cover = CGRect(x: rect.minX, y: rect.minY, width: rect.width, height: min(rect.height, rect.width * 1.5))
+        return RoundedRectangle(cornerRadius: 8).path(in: cover)
+    }
+}
+#endif
+
 struct ComicCell: View {
     /// Restarting a comic rewrites its saved page: not offered in incognito.
     @ObservedObject private var incognito = IncognitoReading.shared
@@ -119,6 +129,11 @@ struct ComicCell: View {
                 #endif
                 .overlay(selectionBadge, alignment: .topLeading)
                 .contentShape(Rectangle())
+                #if os(iOS)
+                // Only the cover lifts: the title has no background of its own, and
+                // lifted with it was printed across the cover underneath.
+                .contentShape(.contextMenuPreview, CoverOnlyShape())
+                #endif
                 .contextMenu { cellMenu }
         }
         .buttonStyle(.plain)
