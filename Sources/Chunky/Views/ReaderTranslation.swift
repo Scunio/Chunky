@@ -25,8 +25,12 @@ extension ReaderContentView {
         let known = textIndex?.lines[page]
         isPreparingTranslation = true
         Task.detached(priority: .userInitiated) {
-            let lines = known ?? Self.recognizedLines(provider: provider, page: page)
-            let text = PageTextParagraphs.paragraphs(from: lines, rightToLeft: rightToLeft).joined(separator: "\n\n")
+            var paragraphs = await Self.eastAsianParagraphs(provider: provider, page: page)
+            if paragraphs == nil {
+                let lines = known ?? Self.recognizedLines(provider: provider, page: page)
+                paragraphs = PageTextParagraphs.paragraphs(from: lines, rightToLeft: rightToLeft)
+            }
+            let text = (paragraphs ?? []).joined(separator: "\n\n")
             await MainActor.run {
                 isPreparingTranslation = false
                 if text.isEmpty {
@@ -37,6 +41,18 @@ extension ReaderContentView {
                 }
             }
         }
+    }
+
+    /// `nil` for a PDF with its own text layer, before iOS and macOS 26, and for other scripts.
+    nonisolated private static func eastAsianParagraphs(provider: ComicPageProvider, page: Int) async -> [String]? {
+        #if os(tvOS)
+        return nil
+        #else
+        guard #available(iOS 26.0, macOS 26.0, *),
+              (try? provider.textLines(atPage: page))?.isEmpty ?? true,
+              let image = try? provider.image(atPage: page), let cgImage = image.cgImageRepresentation else { return nil }
+        return await EastAsianPageText.recognize(in: cgImage)
+        #endif
     }
 
     nonisolated private static func recognizedLines(provider: ComicPageProvider, page: Int) -> [RecognizedTextLine] {
