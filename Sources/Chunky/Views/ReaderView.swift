@@ -906,6 +906,10 @@ struct ReaderContentView: View {
         #elseif os(macOS)
         .sheet(isPresented: $isThumbnailGridPresented) { thumbnailGrid.sheetSized() }
         #endif
+        #if os(iOS)
+        // While zoomed only the back button closes: a downward drag moves around the page.
+        .background(ReaderDismissDragBlock(isBlocked: isZoomed))
+        #endif
         .modifier(PageTranslationPresenter(
             isPresented: $isTranslationPresented,
             text: translationText,
