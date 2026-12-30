@@ -388,6 +388,12 @@ struct ReaderContentView: View {
     @State var chromeAutoHideWorkItem: DispatchWorkItem?
     #endif
     @State var isControlsVisible = true
+    #if os(iOS)
+    /// The padlock: title and page bar stay hidden, for every comic, until it is opened again.
+    @AppStorage("readerControlsLocked") var isControlsLocked = false
+    @State var isUnlockButtonVisible = false
+    @State var unlockButtonHideWork: DispatchWorkItem?
+    #endif
     @State var isSharePresented = false
     @State private var shareImage: PlatformImage?
     @State var pendingNextComic: ComicEntity?
@@ -737,6 +743,12 @@ struct ReaderContentView: View {
                 #endif
             }
 
+            #if os(iOS)
+            if isControlsLocked && isUnlockButtonVisible {
+                unlockButton
+            }
+            #endif
+
             if isEndCardVisible {
                 nextComicConfirmation(pendingNextComic)
                     .clearOfCamera()
@@ -806,6 +818,9 @@ struct ReaderContentView: View {
         .defaultFocus($readerFocus, .pager)
         #endif
         .onAppear {
+            #if os(iOS)
+            if isControlsLocked { isControlsVisible = false }
+            #endif
             if wasFinishedWhenOpened == nil { wasFinishedWhenOpened = comic.isFinished }
             loadComic()
         }
@@ -1224,6 +1239,12 @@ struct ReaderContentView: View {
     }
 
     func toggleControls() {
+        #if os(iOS)
+        if isControlsLocked {
+            showUnlockButton(!isUnlockButtonVisible)
+            return
+        }
+        #endif
         withAnimation(.easeInOut(duration: 0.22)) {
             isControlsVisible.toggle()
             // The strip goes away with the controls, and doesn't come back on its own.

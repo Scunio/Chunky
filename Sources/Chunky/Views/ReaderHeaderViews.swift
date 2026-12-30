@@ -450,6 +450,7 @@ extension ReaderContentView {
             // iPad: only bookmarks and the reading mode stay in the capsule; the rest (crop, page
             // layout, appearance, search, translation, info) is in the "..." menu, as on iPhone.
             // Novità/Ora in lettura/Account left the reader: they're library destinations.
+            controlsLockButton
             bookmarkMenuButton
             readerModeMenuButton
             Menu {
@@ -529,6 +530,7 @@ extension ReaderContentView {
         Group {
             if horizontalSizeClass == .compact {
                 HStack(spacing: 0) {
+                    controlsLockButton
                     bookmarkToggleButton
                     Menu {
                         // How to read (mode, direction, appearance), then what to do with the page,

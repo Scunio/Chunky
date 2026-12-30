@@ -937,3 +937,5 @@
 "Questo PDF è protetto da password." = "Ce PDF est protégé par un mot de passe.";
 "Password errata." = "Mot de passe incorrect.";
 "Impossibile salvare la password." = "Impossible d’enregistrer le mot de passe.";
+"Blocca controlli" = "Verrouiller les commandes";
+"Sblocca controlli" = "Déverrouiller les commandes";

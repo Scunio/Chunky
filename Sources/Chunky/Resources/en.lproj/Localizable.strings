@@ -937,3 +937,5 @@
 "Questo PDF è protetto da password." = "This PDF is password protected.";
 "Password errata." = "Wrong password.";
 "Impossibile salvare la password." = "The password couldn't be saved.";
+"Blocca controlli" = "Lock controls";
+"Sblocca controlli" = "Unlock controls";

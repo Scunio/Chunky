@@ -82,7 +82,9 @@ extension ReaderContentView {
     }
 
     /// Top exclusion: the header when visible, and the remote-page banner (it sits below the header).
-    private var pageTopExclusion: CGFloat { max(isControlsVisible ? headerHeight : 0, remoteBannerBottom) }
+    private var pageTopExclusion: CGFloat {
+        max(isControlsVisible ? headerHeight : 0, remoteBannerBottom, unlockButtonBottom)
+    }
 
     /// Same options `tapZonesOrControlsToggle` builds for `PageTapZones`, handed down to the
     /// zoom coordinators too — see `PageSpreadView.tapZoneOptions`.

@@ -937,3 +937,5 @@
 "Questo PDF è protetto da password." = "Deze pdf is met een wachtwoord beveiligd.";
 "Password errata." = "Onjuist wachtwoord.";
 "Impossibile salvare la password." = "Het wachtwoord kan niet worden bewaard.";
+"Blocca controlli" = "Bediening vergrendelen";
+"Sblocca controlli" = "Bediening ontgrendelen";
