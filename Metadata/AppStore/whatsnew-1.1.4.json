@@ -1,0 +1,11 @@
+{
+  "ios": {
+    "it": "• Nuovo lucchetto nel lettore: tiene nascosti titolo e barra delle pagine finché non lo riapri.",
+    "en-US": "• New padlock in the reader: keeps the title and page bar hidden until you unlock it.",
+    "es-ES": "• Nuevo candado en el lector: oculta el título y la barra de páginas hasta que lo desbloquees.",
+    "de-DE": "• Neues Schloss im Leser: Titel und Seitenleiste bleiben ausgeblendet, bis du es wieder öffnest.",
+    "fr-FR": "• Nouveau cadenas dans le lecteur : le titre et la barre des pages restent masqués jusqu’au déverrouillage.",
+    "nl-NL": "• Nieuw hangslot in de lezer: titel en paginabalk blijven verborgen tot je het weer opent.",
+    "pt-PT": "• Novo cadeado no leitor: mantém o título e a barra de páginas ocultos até o desbloqueares."
+  }
+}
