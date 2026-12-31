@@ -1,0 +1,11 @@
+{
+  "ios": {
+    "it": "• Corretto: con lo spazio iCloud pieno, Chunky non ritenta più di continuo di salvare i progressi, consumando batteria.",
+    "en-US": "• Fixed: when iCloud storage is full, Chunky no longer keeps retrying to save your progress and draining the battery.",
+    "es-ES": "• Corregido: con iCloud lleno, Chunky ya no reintenta sin parar guardar tu progreso ni gasta batería por ello.",
+    "de-DE": "• Behoben: Bei vollem iCloud-Speicher versucht Chunky nicht mehr ständig, den Lesefortschritt zu sichern und verbraucht dabei keinen Akku mehr.",
+    "fr-FR": "• Corrigé : quand iCloud est plein, Chunky ne réessaie plus sans cesse d’enregistrer votre progression, ce qui vidait la batterie.",
+    "nl-NL": "• Opgelost: als je iCloud-opslag vol is, blijft Chunky niet meer proberen je voortgang te bewaren en zo de batterij leegtrekken.",
+    "pt-PT": "• Corrigido: com o iCloud cheio, o Chunky já não tenta continuamente guardar o teu progresso nem gasta bateria com isso."
+  }
+}
