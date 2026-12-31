@@ -77,6 +77,7 @@ struct ICloudStatusSections: View {
                 footer: Text("Invia subito i progressi di lettura di questo dispositivo e scarica quelli degli altri.")
             ) {
                 Button("Sincronizza ora") {
+                    RemoteProgressSync.resumePush()
                     RemoteProgressSync.flushPush()
                     RemoteProgressSync.fetchAndApply(in: context, force: true)
                 }

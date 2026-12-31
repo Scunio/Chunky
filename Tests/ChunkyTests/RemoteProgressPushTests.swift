@@ -1,3 +1,4 @@
+import CloudKit
 import Testing
 
 /// Recognition of our CloudKit progress push. Payloads mirror CloudKit's wire format for a
@@ -26,5 +27,35 @@ struct RemoteProgressPushTests {
 
     @Test func ignoresNonCloudKitPayload() {
         #expect(!RemoteProgressSync.isProgressPush(["aps": ["content-available": 1]]))
+    }
+}
+
+/// When a push that couldn't be saved is tried again.
+struct RemoteProgressRetryPolicyTests {
+    @Test func fullOrSignedOutICloudWaitsForTheUser() {
+        #expect(RemoteProgressRetryPolicy.needsUser(.quotaExceeded))
+        #expect(RemoteProgressRetryPolicy.needsUser(.notAuthenticated))
+        #expect(!RemoteProgressRetryPolicy.needsUser(.networkFailure))
+        #expect(!RemoteProgressRetryPolicy.needsUser(.networkUnavailable))
+    }
+
+    @Test func suspensionLastsUntilResumeAndIsReportedOnce() {
+        var policy = RemoteProgressRetryPolicy()
+        let first = policy.suspend()
+        let second = policy.suspend()
+        #expect(first)
+        #expect(!second)
+        #expect(policy.isSuspended)
+        policy.resume()
+        #expect(!policy.isSuspended)
+    }
+
+    @Test func networkRetriesWaitLongerUpToTheLimit() {
+        var policy = RemoteProgressRetryPolicy()
+        let delays = (0..<8).map { _ in policy.nextRetryDelay() }
+        #expect(delays == [45, 90, 180, 360, 720, 900, 900, 900])
+        policy.succeeded()
+        let afterSuccess = policy.nextRetryDelay()
+        #expect(afterSuccess == 45)
     }
 }

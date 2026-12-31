@@ -278,6 +278,14 @@ enum RemoteProgressSync {
         requestPush(comics)
     }
 
+    /// Lets pushes try again after they were suspended (iCloud full or signed out, see
+    /// `RemoteProgressRetryPolicy`) and restarts the retry delays. Only for moments when the cause
+    /// may be gone: the app comes back to the foreground, the account changes, the user asks to
+    /// sync. Sends nothing by itself: follow with `flushPush`.
+    static func resumePush() {
+        Engine.resumePush()
+    }
+
     /// Pushes anything debounced immediately (best-effort, async). Called on exit and
     /// backgrounding so the last pages are never left only in memory.
     static func flushPush(completion: (() -> Void)? = nil) {
@@ -412,9 +420,10 @@ enum RemoteProgressSync {
         nonisolated(unsafe) private static var latest: [String: RemoteProgressSync.Snapshot] = [:]
         nonisolated(unsafe) private static var scheduled: [String: DispatchWorkItem] = [:]
         nonisolated(unsafe) private static var lastPush: [String: Date] = [:]
+        /// Guarded by `lock`, like the rest.
+        nonisolated(unsafe) private static var retryPolicy = RemoteProgressRetryPolicy()
         /// A retry of the pushes that found no network is already scheduled (see `deferPush`).
-        nonisolated(unsafe) private static var retryScheduled = false
-        private static let deferredRetryDelay: TimeInterval = 45
+        nonisolated(unsafe) private static var retryWork: DispatchWorkItem?
         nonisolated(unsafe) private static var lastFetch = Date.distantPast
         private static let pushDebounce: TimeInterval = 10
         private static let fetchThrottle: TimeInterval = 60
@@ -474,7 +483,10 @@ enum RemoteProgressSync {
             guard cloudKitUsable else { return }
             lock.lock()
             latest[snapshot.recordName] = snapshot
-            if Date().timeIntervalSince(lastPush[snapshot.recordName] ?? .distantPast) >= pushDebounce {
+            // Suspended: it only waits in `latest` for `resumePush`.
+            if retryPolicy.isSuspended {
+                lock.unlock()
+            } else if Date().timeIntervalSince(lastPush[snapshot.recordName] ?? .distantPast) >= pushDebounce {
                 lastPush[snapshot.recordName] = Date()
                 scheduled[snapshot.recordName]?.cancel()
                 scheduled[snapshot.recordName] = nil
@@ -503,6 +515,11 @@ enum RemoteProgressSync {
         static func flush(completion: (() -> Void)? = nil) {
             guard cloudKitUsable else { completion?(); return }
             lock.lock()
+            guard !retryPolicy.isSuspended else {
+                lock.unlock()
+                completion?()
+                return
+            }
             let snaps = latest
             latest = [:]
             for (_, work) in scheduled { work.cancel() }
@@ -535,34 +552,64 @@ enum RemoteProgressSync {
             }
         }
 
-        /// Puts a snapshot that found no network back in the queue and retries after a while: the
-        /// pages read offline must reach the other devices as soon as the network is back, not
-        /// only when the next page turn pushes again (which, after the last page, never comes).
-        /// A newer snapshot for the same record (the user kept reading) is not replaced.
-        private static func deferPush(_ snapshot: RemoteProgressSync.Snapshot) {
+        /// Puts a snapshot that couldn't be saved back in the queue: the pages read offline must
+        /// reach the other devices as soon as possible, not only when the next page turn pushes
+        /// again (which, after the last page, never comes). Without network it retries by itself,
+        /// each time after a longer wait; with iCloud full or signed out it stops until
+        /// `resumePush`. A newer snapshot for the same record (the user kept reading) is not replaced.
+        private static func deferPush(_ snapshot: RemoteProgressSync.Snapshot, after code: CKError.Code) {
             lock.lock()
             if let queued = latest[snapshot.recordName], queued.updatedAt >= snapshot.updatedAt {
                 // A newer one is already waiting.
             } else {
                 latest[snapshot.recordName] = snapshot
             }
-            let shouldSchedule = !retryScheduled
-            retryScheduled = true
-            lock.unlock()
-            guard shouldSchedule else { return }
-            queue.asyncAfter(deadline: .now() + deferredRetryDelay) {
+            if RemoteProgressRetryPolicy.needsUser(code) {
+                let isNew = retryPolicy.suspend()
+                lock.unlock()
+                // Logged once: every push already on its way fails the same way.
+                if isNew {
+                    DiagnosticLog.log("RemoteProgress push sospesi (\(code.rawValue)): si riprova alla riapertura")
+                }
+                return
+            }
+            guard retryWork == nil, !retryPolicy.isSuspended else {
+                lock.unlock()
+                return
+            }
+            let delay = retryPolicy.nextRetryDelay()
+            let work = DispatchWorkItem {
                 lock.lock()
-                retryScheduled = false
+                retryWork = nil
                 lock.unlock()
                 flush()
             }
+            retryWork = work
+            lock.unlock()
+            DiagnosticLog.log("RemoteProgress push rinviato (\(code.rawValue)): nuovo tentativo tra \(Int(delay)) s")
+            queue.asyncAfter(deadline: .now() + delay, execute: work)
+        }
+
+        static func resumePush() {
+            lock.lock()
+            // A long wait already scheduled would hold back the next retry despite the restart.
+            retryWork?.cancel()
+            retryWork = nil
+            retryPolicy.resume()
+            lock.unlock()
+        }
+
+        private static func pushSucceeded() {
+            lock.lock()
+            retryPolicy.succeeded()
+            lock.unlock()
         }
 
         /// Pops the latest snapshot for one record and pushes it (no-op if a flush
         /// already consumed it).
         private static func pushLatest(_ recordName: String) {
             lock.lock()
-            let snapshot = latest.removeValue(forKey: recordName)
+            let snapshot = retryPolicy.isSuspended ? nil : latest.removeValue(forKey: recordName)
             lock.unlock()
             guard let snapshot else { return }
             push(snapshot)
@@ -576,7 +623,7 @@ enum RemoteProgressSync {
                 switch result {
                 case .success(let existing):
                     guard let existing else {
-                        saveRecord(newRecord(id: recordID, from: snapshot), done: done, deferred: { deferPush(snapshot) }) { push(snapshot, done: done) }
+                        saveRecord(newRecord(id: recordID, from: snapshot), done: done, deferred: { deferPush(snapshot, after: $0) }) { push(snapshot, done: done) }
                         return
                     }
                     guard snapshot.updatedAt > (existing["updatedAt"] as? Date ?? .distantPast) else {
@@ -584,9 +631,9 @@ enum RemoteProgressSync {
                         return // Remote is newer (or our own echo): nothing to do.
                     }
                     fill(record: existing, from: snapshot)
-                    saveRecord(existing, done: done, deferred: { deferPush(snapshot) }) { push(snapshot, done: done) }
+                    saveRecord(existing, done: done, deferred: { deferPush(snapshot, after: $0) }) { push(snapshot, done: done) }
                 case .failure(let error):
-                    handlePushError(error, done: done, deferred: { deferPush(snapshot) }) { push(snapshot, done: done) }
+                    handlePushError(error, done: done, deferred: { deferPush(snapshot, after: $0) }) { push(snapshot, done: done) }
                 }
             }
         }
@@ -645,7 +692,7 @@ enum RemoteProgressSync {
         /// Same exactly-once routing for saves: `.serverRecordChanged` surfaces per
         /// record (not just overall), which is precisely the conflict signal the
         /// `.ifServerRecordUnchanged` policy below is chosen to produce.
-        private static func saveRecord(_ record: CKRecord, done: @escaping () -> Void, deferred: @escaping () -> Void = {}, retryZoneNotFound retry: @escaping () -> Void) {
+        private static func saveRecord(_ record: CKRecord, done: @escaping () -> Void, deferred: @escaping (CKError.Code) -> Void = { _ in }, retryZoneNotFound retry: @escaping () -> Void) {
             let operation = CKModifyRecordsOperation(recordsToSave: [record], recordIDsToDelete: nil)
             operation.qualityOfService = progressQoS
             // Explicit conflict detection (not blind last-write): concurrent pushes from
@@ -661,6 +708,7 @@ enum RemoteProgressSync {
                 if case .failure(let error) = result {
                     handleSaveError(error, record: record, done: done, deferred: deferred, retryZoneNotFound: retry)
                 } else {
+                    pushSucceeded()
                     done()
                 }
             }
@@ -679,7 +727,7 @@ enum RemoteProgressSync {
             database.add(operation)
         }
 
-        private static func handleSaveError(_ error: Error, record: CKRecord, done: @escaping () -> Void, deferred: @escaping () -> Void, retryZoneNotFound retry: @escaping () -> Void) {
+        private static func handleSaveError(_ error: Error, record: CKRecord, done: @escaping () -> Void, deferred: @escaping (CKError.Code) -> Void, retryZoneNotFound retry: @escaping () -> Void) {
             guard let ckError = error as? CKError else {
                 DiagnosticLog.log("RemoteProgress push fallito: \(error.localizedDescription)")
                 done()
@@ -706,8 +754,7 @@ enum RemoteProgressSync {
             case .zoneNotFound:
                 createZone(onFailure: done, completion: retry)
             case .notAuthenticated, .networkFailure, .networkUnavailable, .quotaExceeded:
-                DiagnosticLog.log("RemoteProgress push rinviato (\(ckError.code.rawValue))")
-                deferred()
+                deferred(ckError.code)
                 done()
             default:
                 DiagnosticLog.log("RemoteProgress push fallito: \(ckError.localizedDescription)")
@@ -729,7 +776,7 @@ enum RemoteProgressSync {
             database.add(operation)
         }
 
-        private static func handlePushError(_ error: Error, done: @escaping () -> Void, deferred: @escaping () -> Void, retryZoneNotFound retry: @escaping () -> Void) {
+        private static func handlePushError(_ error: Error, done: @escaping () -> Void, deferred: @escaping (CKError.Code) -> Void, retryZoneNotFound retry: @escaping () -> Void) {
             guard let ckError = error as? CKError else {
                 DiagnosticLog.log("RemoteProgress push fallito: \(error.localizedDescription)")
                 done()
@@ -739,8 +786,7 @@ enum RemoteProgressSync {
             case .zoneNotFound:
                 createZone(onFailure: done, completion: retry)
             case .notAuthenticated, .networkFailure, .networkUnavailable, .quotaExceeded:
-                DiagnosticLog.log("RemoteProgress push rinviato (\(ckError.code.rawValue))")
-                deferred()
+                deferred(ckError.code)
                 done()
             default:
                 DiagnosticLog.log("RemoteProgress push fallito: \(ckError.localizedDescription)")
@@ -911,6 +957,8 @@ enum RemoteProgressSync {
                 #if !os(tvOS)
                 ensureSubscription()
                 #endif
+                resumePush()
+                flush()
             }
         }
 
@@ -1247,5 +1295,43 @@ enum RemoteProgressSync {
                 RemoteProgressSync.requestPush(comics)
             }
         }
+    }
+}
+
+/// When a push that couldn't be saved is tried again. Pure, so it's unit-tested.
+///
+/// A missing network comes back by itself: retry, waiting longer each time. A full or signed-out
+/// iCloud doesn't, until the user does something: retrying on a timer only drains the battery, so
+/// pushes stay suspended until `resume`.
+struct RemoteProgressRetryPolicy {
+    static let firstDelay: TimeInterval = 45
+    static let maxDelay: TimeInterval = 900
+
+    private(set) var isSuspended = false
+    private var retries = 0
+
+    static func needsUser(_ code: CKError.Code) -> Bool {
+        code == .quotaExceeded || code == .notAuthenticated
+    }
+
+    /// True the first time only.
+    mutating func suspend() -> Bool {
+        defer { isSuspended = true }
+        return !isSuspended
+    }
+
+    mutating func nextRetryDelay() -> TimeInterval {
+        let delay = min(Self.firstDelay * pow(2, Double(retries)), Self.maxDelay)
+        if delay < Self.maxDelay { retries += 1 }
+        return delay
+    }
+
+    mutating func succeeded() {
+        retries = 0
+    }
+
+    mutating func resume() {
+        isSuspended = false
+        retries = 0
     }
 }

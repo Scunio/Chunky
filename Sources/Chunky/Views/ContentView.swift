@@ -165,6 +165,8 @@ struct ContentView: View {
             // another one (the window stays "active"), so the fetch above never ran on return:
             // progress made on the iPhone only arrived with the 3-minute rescan.
             .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
+                RemoteProgressSync.resumePush()
+                RemoteProgressSync.flushPush()
                 RemoteProgressSync.fetchAndApply(in: context)
             }
             #endif
@@ -179,6 +181,7 @@ struct ContentView: View {
                 // Pages read while there was no network go out first, then the other devices' progress
                 // comes in (an unsent local page is newer than the server's, so order is harmless,
                 // but this way the server is current as early as possible).
+                RemoteProgressSync.resumePush()
                 RemoteProgressSync.flushPush()
                 RemoteProgressSync.pushRecentProgress(in: context)
                 // Progress made on other devices while away (throttled internally).
