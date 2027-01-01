@@ -192,54 +192,62 @@ actor PageImageCache {
         return processed
     }
 
-    /// Processes ahead of time the pages within `radius` of `index`, skipping those already in cache
-    /// with the same options.
+    /// Processes ahead of time the pages within `radius` of `index`, nearest first.
     func prefetch(around index: Int, radius: Int, pageCount: Int, options: ProcessingOptions) async {
-        startObservingMemoryWarningsIfNeeded()
-        guard pageCount > 0 else { return }
-        let lower = max(0, index - radius)
-        let upper = min(pageCount - 1, index + radius)
-        guard lower <= upper else { return }
-        for candidate in lower...upper {
-            // `.task(id: currentPage)` in ReaderView cancels the previous batch on every
-            // page change, but an actor doesn't interrupt an already-running call on its own:
-            // without this check, flipping through pages quickly would queue up multiple 5-page
-            // batches each for positions already passed, which would still end up being
-            // processed before the `image(at:)` request for the page actually reached.
-            guard !Task.isCancelled else { return }
-            if let existing = entries[Key(index: candidate, transform: options.transform)], existing.options == options { continue }
-            guard let processed = process(index: candidate, options: options) else { continue }
-            store(index: candidate, image: processed, options: options)
-            // An actor serializes calls: without yielding here, a 5-page
-            // prefetch would keep the `image(at:)` request for the page the user
-            // just landed on queued for the entire duration of the batch, instead of the few
-            // milliseconds of a single page already ready.
-            await Task.yield()
-        }
+        let offsets = [0] + (radius > 0 ? (1...radius).flatMap { [$0, -$0] } : [])
+        await prefetch(offsets.map { index + $0 }.filter { $0 >= 0 && $0 < pageCount }.map { ($0, options) })
     }
 
-    #if os(macOS) || os(iOS)
-    /// Processes ahead of time exactly the given pages, in the given order (the caller
-    /// sorts them by distance from the current page, forward first), each with its own
-    /// options — in double page a paired page and a lone one are laid out at different sizes,
-    /// so their upscaling target (part of the cache key) differs too.
+    /// Processes ahead of time the given pages, in the given order (the caller sorts them by
+    /// distance from the current page, forward first), each with its own options — in double
+    /// page a paired page and a lone one are laid out at different sizes, so their upscaling
+    /// target (part of the cache key) differs too.
+    ///
+    /// It stops where the byte budget ends: a page never makes room for one listed after it.
+    /// Going on would evict the nearest pages for farther ones, and the next page turn would
+    /// decode the whole window again — seven pages per turn with large scans or PDFs.
     func prefetch(_ requests: [(index: Int, options: ProcessingOptions)]) async {
+        startObservingMemoryWarningsIfNeeded()
+        let listed = requests.map { Key(index: $0.index, transform: $0.options.transform) }
+        var wanted: Set<Key> = []
+        var wantedCost = 0
+        // Pages of one comic are about the same size: the largest seen so far in this batch
+        // tells whether the next one can fit, without decoding it just to throw it away.
+        var largestCost = 0
         for request in requests {
+            // `.task(id: currentPage)` in ReaderView cancels the previous batch on every
+            // page change, but an actor doesn't interrupt an already-running call on its own:
+            // without this check, flipping through pages quickly would queue up multiple
+            // batches for positions already passed, which would still end up being
+            // processed before the `image(at:)` request for the page actually reached.
             guard !Task.isCancelled else { return }
             let key = Key(index: request.index, transform: request.options.transform)
             if let existing = entries[key], existing.options == request.options {
+                // The minimum is kept even over budget, as `evictIfNeeded` does.
+                guard wanted.count < minimumEntries || wantedCost + existing.cost <= costLimit else { return }
                 #if os(macOS)
                 // Keep it warm in the synchronous mirror too (it may have been evicted there).
                 readyImages.set(existing.image, at: request.index, options: request.options)
                 #endif
+                wanted.insert(key)
+                wantedCost += existing.cost
+                largestCost = max(largestCost, existing.cost)
                 continue
             }
+            guard wanted.count < minimumEntries || wantedCost + largestCost <= costLimit else { return }
             guard let processed = process(index: request.index, options: request.options) else { continue }
-            store(index: request.index, image: processed, options: request.options)
+            let cost = Self.cost(of: processed)
+            guard wanted.count < minimumEntries || wantedCost + cost <= costLimit else { return }
+            wanted.insert(key)
+            wantedCost += cost
+            largestCost = max(largestCost, cost)
+            store(index: request.index, image: processed, options: request.options, keeping: wanted, listed: listed)
+            // An actor serializes calls: without yielding here, a prefetch batch would keep
+            // the `image(at:)` request for the page the user just landed on queued for its
+            // entire duration, instead of the few milliseconds of a single page already ready.
             await Task.yield()
         }
     }
-    #endif
 
     /// To be called when the processing settings change (crop, tint, upscaling):
     /// the entries in cache were processed with the previous options.
@@ -303,7 +311,7 @@ actor PageImageCache {
         return loaded
     }
 
-    private func store(index: Int, image: PlatformImage, options: ProcessingOptions) {
+    private func store(index: Int, image: PlatformImage, options: ProcessingOptions, keeping wanted: Set<Key> = [], listed: [Key] = []) {
         let key = Key(index: index, transform: options.transform)
         if let previous = entries[key] { totalCost -= previous.cost }
         let cost = Self.cost(of: image)
@@ -313,14 +321,19 @@ actor PageImageCache {
         #if os(macOS)
         readyImages.set(image, at: index, options: options)
         #endif
-        evictIfNeeded()
+        evictIfNeeded(keeping: wanted, listed: listed)
     }
 
-    private func evictIfNeeded() {
+    /// A prefetch never evicts the pages in `wanted`. Among the others it drops the ones it
+    /// didn't list first, least recently used first, then the listed ones from the farthest:
+    /// age alone would drop the previous page, listed after pages farther ahead.
+    private func evictIfNeeded(keeping wanted: Set<Key>, listed: [Key]) {
         while totalCost > costLimit || entries.count > maximumEntries {
-            guard entries.count > minimumEntries, let oldest = accessOrder.first else { return }
+            guard entries.count > minimumEntries,
+                  let oldest = accessOrder.first(where: { !wanted.contains($0) && !listed.contains($0) })
+                    ?? listed.last(where: { entries[$0] != nil && !wanted.contains($0) }) else { return }
+            accessOrder.removeAll { $0 == oldest }
             if let removed = entries.removeValue(forKey: oldest) { totalCost -= removed.cost }
-            accessOrder.removeFirst()
             #if os(macOS)
             readyImages.remove(oldest.index)
             #endif
