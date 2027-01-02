@@ -1,0 +1,29 @@
+{
+  "ios": {
+    "it": "• Corretto: con i PDF scansionati e le pagine ad alta risoluzione, voltare pagina è più rapido e consuma meno batteria.",
+    "en-US": "• Fixed: with scanned PDFs and high-resolution pages, turning pages is faster and uses less battery.",
+    "es-ES": "• Corregido: con los PDF escaneados y las páginas de alta resolución, pasar de página es más rápido y gasta menos batería.",
+    "de-DE": "• Behoben: Bei gescannten PDFs und hochauflösenden Seiten geht das Umblättern schneller und verbraucht weniger Akku.",
+    "fr-FR": "• Corrigé : avec les PDF numérisés et les pages en haute résolution, tourner les pages est plus rapide et consomme moins de batterie.",
+    "nl-NL": "• Opgelost: bij gescande PDF’s en pagina’s met een hoge resolutie gaat bladeren sneller en kost het minder batterij.",
+    "pt-PT": "• Corrigido: com PDF digitalizados e páginas de alta resolução, mudar de página é mais rápido e gasta menos bateria."
+  },
+  "macos": {
+    "it": "• Corretto: con i PDF scansionati e le pagine ad alta risoluzione, voltare pagina è più rapido e consuma meno batteria.",
+    "en-US": "• Fixed: with scanned PDFs and high-resolution pages, turning pages is faster and uses less battery.",
+    "es-ES": "• Corregido: con los PDF escaneados y las páginas de alta resolución, pasar de página es más rápido y gasta menos batería.",
+    "de-DE": "• Behoben: Bei gescannten PDFs und hochauflösenden Seiten geht das Umblättern schneller und verbraucht weniger Akku.",
+    "fr-FR": "• Corrigé : avec les PDF numérisés et les pages en haute résolution, tourner les pages est plus rapide et consomme moins de batterie.",
+    "nl-NL": "• Opgelost: bij gescande PDF’s en pagina’s met een hoge resolutie gaat bladeren sneller en kost het minder batterij.",
+    "pt-PT": "• Corrigido: com PDF digitalizados e páginas de alta resolução, mudar de página é mais rápido e gasta menos bateria."
+  },
+  "tvos": {
+    "it": "• Corretto: con i PDF scansionati e le pagine ad alta risoluzione, voltare pagina è più rapido.",
+    "en-US": "• Fixed: with scanned PDFs and high-resolution pages, turning pages is faster.",
+    "es-ES": "• Corregido: con los PDF escaneados y las páginas de alta resolución, pasar de página es más rápido.",
+    "de-DE": "• Behoben: Bei gescannten PDFs und hochauflösenden Seiten geht das Umblättern schneller.",
+    "fr-FR": "• Corrigé : avec les PDF numérisés et les pages en haute résolution, tourner les pages est plus rapide.",
+    "nl-NL": "• Opgelost: bij gescande PDF’s en pagina’s met een hoge resolutie gaat bladeren sneller.",
+    "pt-PT": "• Corrigido: com PDF digitalizados e páginas de alta resolução, mudar de página é mais rápido."
+  }
+}
